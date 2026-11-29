@@ -11,6 +11,7 @@
       <OfflineIndicator />
 
       <span
+        ref="burgerElement"
         class="tw-flex tw-cursor-pointer tw-items-center tw-justify-center tw-p-1 tw-text-zinc-300 md:tw-hidden"
         role="button"
         tabindex="0"
@@ -21,6 +22,7 @@
       </span>
 
       <Menu
+        ref="menuComponent"
         :open="isMenuOpen"
         @close="isMenuOpen = false"
       />
@@ -29,10 +31,23 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import ListIcon from "@/gui/icons/List.vue";
 import Menu from "@/gui/layout/Menu.vue";
 import OfflineIndicator from "@/gui/ui/OfflineIndicator.vue";
 
 const isMenuOpen = ref(false);
+const burgerElement = ref<HTMLElement | null>(null);
+const menuComponent = ref<InstanceType<typeof Menu> | null>(null);
+
+const closeMenuOnOutsideClick = (event: PointerEvent) => {
+  const target = event.target as Node;
+  const isInside = burgerElement.value?.contains(target) || menuComponent.value?.$el.contains(target);
+  if (isMenuOpen.value && !isInside) {
+    isMenuOpen.value = false;
+  }
+};
+
+onMounted(() => document.addEventListener("pointerdown", closeMenuOnOutsideClick));
+onBeforeUnmount(() => document.removeEventListener("pointerdown", closeMenuOnOutsideClick));
 </script>
