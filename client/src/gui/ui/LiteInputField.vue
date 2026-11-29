@@ -3,14 +3,16 @@
     <input
       class="tw-w-full"
       ref="inputElement"
-      v-model="internalValue"
-      :type="type"
+      v-model="displayValue"
+      :type="shouldFormat ? 'text' : type"
       :inputmode="inputMode"
       :placeholder="placeholder ?? (type === 'number' ? '0.00' : undefined)"
       :disabled="disabled"
       :step="step"
       :maxlength="maxlength"
       @input="validateInput"
+      @focus="isFocused = true"
+      @blur="isFocused = false"
     >
   </div>
 </template>
@@ -18,6 +20,7 @@
 <script setup lang="ts">
 import type { PropType } from "vue";
 import { computed, ref, watch } from "vue";
+import { formatNumber } from "@/utils/number";
 
 type AllowedTypes = string | number;
 
@@ -76,14 +79,40 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  format: {
+    type: Boolean,
+    default: true,
+  },
 });
 
 const internalValue = ref<AllowedTypes | undefined>(props.modelValue);
 const inputElement = ref<HTMLInputElement | null>(null);
+const isFocused = ref(false);
 
 const inputMode = computed<AllowedInputModes | undefined>(
   () => props.inputMode ?? (props.type === "number" ? "decimal" : undefined),
 );
+
+const shouldFormat = computed(() => props.type === "number" && props.format);
+
+const displayValue = computed({
+  get: () => {
+    const value = internalValue.value;
+    if (
+      shouldFormat.value
+      && !isFocused.value
+      && value !== undefined
+      && value !== ""
+      && Number.isFinite(Number(value))
+    ) {
+      return formatNumber(Number(value));
+    }
+    return value;
+  },
+  set: value => {
+    internalValue.value = value;
+  },
+});
 
 defineExpose({
   focus: () => inputElement.value?.focus(),
