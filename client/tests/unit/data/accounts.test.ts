@@ -52,13 +52,16 @@ const createTestRouter = () => createRouter({
 });
 
 const createInputStub = () => ({
-  props: ["modelValue", "type"],
+  props: ["modelValue", "type", "error"],
   emits: ["update:modelValue"],
   template: `
-    <input
-      :value="modelValue"
-      @input="$emit('update:modelValue', type === 'number' ? Number($event.target.value) : $event.target.value)"
-    />
+    <div>
+      <input
+        :value="modelValue"
+        @input="$emit('update:modelValue', type === 'number' ? Number($event.target.value) : $event.target.value)"
+      />
+      <p v-if="error" class="error">{{ error }}</p>
+    </div>
   `,
 });
 
@@ -162,7 +165,8 @@ describe("accounts CRUD", () => {
     await inputs[0].setValue("Cash");
     await inputs[1].setValue("Cash account");
     await inputs[2].setValue("USD");
-    await inputs[3].setValue("1000");
+    await inputs[3].setValue("8");
+    await inputs[4].setValue("1000");
 
     await wrapper.find("button").trigger("click");
 
@@ -181,6 +185,7 @@ describe("accounts CRUD", () => {
       name: "Cash",
       description: "Cash account",
       currency: "USD",
+      decimals: 8,
       currentBalance: 1000,
       isDeleted: false,
     });
@@ -190,12 +195,108 @@ describe("accounts CRUD", () => {
     expect(account.updatedAt).toEqual(expect.any(String));
   });
 
+  it("creates an account with 2 decimals by default", async () => {
+    const wrapper = await mountCreateAccount();
+    const inputs = wrapper.findAll("input");
+
+    await inputs[0].setValue("Cash");
+    await inputs[2].setValue("USD");
+
+    await wrapper.find("button").trigger("click");
+
+    expect(saveReferenceData).toHaveBeenCalledOnce();
+
+    const call = vi.mocked(saveReferenceData).mock.calls[0][0];
+
+    expect(call.data.accounts[0].decimals).toBe(2);
+  });
+
+  it("trims account name and currency on create", async () => {
+    const wrapper = await mountCreateAccount();
+    const inputs = wrapper.findAll("input");
+
+    await inputs[0].setValue("  Cash  ");
+    await inputs[2].setValue("  usd  ");
+
+    await wrapper.find("button").trigger("click");
+
+    expect(saveReferenceData).toHaveBeenCalledOnce();
+
+    const account = vi.mocked(saveReferenceData).mock.calls[0][0].data.accounts[0];
+
+    expect(account.name).toBe("Cash");
+    expect(account.currency).toBe("usd");
+    expect(validateAccount(account)).toBe(true);
+  });
+
+  it("does not show required errors before the first save attempt", async () => {
+    const wrapper = await mountCreateAccount();
+
+    expect(wrapper.find(".error").exists()).toBe(false);
+  });
+
+  it("does not create an account without name and currency", async () => {
+    const wrapper = await mountCreateAccount();
+
+    await wrapper.find("button").trigger("click");
+
+    expect(wrapper.findAll(".error").map(x => x.text())).toEqual([
+      "Name is required",
+      "Currency is required",
+    ]);
+    expect(saveReferenceData).not.toHaveBeenCalled();
+  });
+
+  it("does not create an account with whitespace-only name and currency", async () => {
+    const wrapper = await mountCreateAccount();
+    const inputs = wrapper.findAll("input");
+
+    await inputs[0].setValue("   ");
+    await inputs[2].setValue("   ");
+
+    await wrapper.find("button").trigger("click");
+
+    expect(wrapper.findAll(".error").map(x => x.text())).toEqual([
+      "Name is required",
+      "Currency is required",
+    ]);
+    expect(saveReferenceData).not.toHaveBeenCalled();
+  });
+
+  it("clears the required error once the field is filled in", async () => {
+    const wrapper = await mountCreateAccount();
+
+    await wrapper.find("button").trigger("click");
+
+    expect(wrapper.findAll(".error")).toHaveLength(2);
+
+    await wrapper.findAll("input")[0].setValue("Cash");
+
+    expect(wrapper.findAll(".error").map(x => x.text())).toEqual(["Currency is required"]);
+  });
+
+  it.each(["19", "-1", "1.5"])("does not create an account with invalid decimals %s", async value => {
+    const wrapper = await mountCreateAccount();
+    const inputs = wrapper.findAll("input");
+
+    await inputs[0].setValue("Cash");
+    await inputs[2].setValue("USD");
+    await inputs[3].setValue(value);
+
+    expect(wrapper.find(".error").text()).toBe("Decimals must be an integer between 0 and 18");
+
+    await wrapper.find("button").trigger("click");
+
+    expect(saveReferenceData).not.toHaveBeenCalled();
+  });
+
   it("updates account data and corrects the current balance", async () => {
     const account = {
       id: "account-123",
       name: "Cash",
       description: "Cash account",
       currency: "USD",
+      decimals: 2,
       currentBalance: 1000,
       createdAt: "2026-08-23T00:00:00.000Z",
       updatedAt: "2026-08-23T00:00:00.000Z",
@@ -214,8 +315,9 @@ describe("accounts CRUD", () => {
 
     await inputs[0].setValue("Bank");
     await inputs[1].setValue("Bank account");
-    await inputs[3].setValue("2500");
-    await inputs[4].setValue("2000");
+    await inputs[3].setValue("8");
+    await inputs[4].setValue("2500");
+    await inputs[5].setValue("2000");
 
     await wrapper.find("button").trigger("click");
 
@@ -235,6 +337,7 @@ describe("accounts CRUD", () => {
       name: "Bank",
       description: "Bank account",
       currency: "USD",
+      decimals: 8,
       currentBalance: 2500,
       createdAt: account.createdAt,
       isDeleted: false,
@@ -258,6 +361,7 @@ describe("accounts CRUD", () => {
       name: "Cash",
       description: "Cash account",
       currency: "USD",
+      decimals: 2,
       currentBalance: 1000,
       createdAt: "2026-08-23T00:00:00.000Z",
       updatedAt: "2026-08-23T00:00:00.000Z",
@@ -272,11 +376,102 @@ describe("accounts CRUD", () => {
     const wrapper = await mountEditAccount(account.id);
     const inputs = wrapper.findAll("input");
 
-    await inputs[4].setValue("1000");
+    await inputs[5].setValue("1000");
     await wrapper.find("button").trigger("click");
 
     expect(createTransaction).not.toHaveBeenCalled();
     expect(rebuildStatistics).not.toHaveBeenCalled();
     expect(rebuildBalances).not.toHaveBeenCalled();
+  });
+
+  it("trims account name on update", async () => {
+    const account = {
+      id: "account-123",
+      name: "Cash",
+      description: "Cash account",
+      currency: "USD",
+      decimals: 2,
+      currentBalance: 1000,
+      createdAt: "2026-08-23T00:00:00.000Z",
+      updatedAt: "2026-08-23T00:00:00.000Z",
+      isDeleted: false,
+    };
+
+    getState().referenceData.accounts = {
+      ...getState().referenceData.accounts!,
+      accounts: [account],
+    };
+
+    const wrapper = await mountEditAccount(account.id);
+
+    await wrapper.findAll("input")[0].setValue("  Bank  ");
+    await wrapper.find("button").trigger("click");
+
+    expect(saveReferenceData).toHaveBeenCalledOnce();
+
+    const updatedAccount = vi.mocked(saveReferenceData).mock.calls[0][0].data.accounts[0];
+
+    expect(updatedAccount.name).toBe("Bank");
+    expect(validateAccount(updatedAccount)).toBe(true);
+  });
+
+  it.each(["", "   "])("does not update an account with empty name %j", async value => {
+    const account = {
+      id: "account-123",
+      name: "Cash",
+      description: "Cash account",
+      currency: "USD",
+      decimals: 2,
+      currentBalance: 1000,
+      createdAt: "2026-08-23T00:00:00.000Z",
+      updatedAt: "2026-08-23T00:00:00.000Z",
+      isDeleted: false,
+    };
+
+    getState().referenceData.accounts = {
+      ...getState().referenceData.accounts!,
+      accounts: [account],
+    };
+
+    const wrapper = await mountEditAccount(account.id);
+
+    expect(wrapper.find(".error").exists()).toBe(false);
+
+    await wrapper.findAll("input")[0].setValue(value);
+    await wrapper.find("button").trigger("click");
+
+    expect(wrapper.find(".error").text()).toBe("Name is required");
+    expect(saveReferenceData).not.toHaveBeenCalled();
+    expect(createTransaction).not.toHaveBeenCalled();
+  });
+
+  it.each(["19", "-1", "1.5"])("does not update an account with invalid decimals %s", async value => {
+    const account = {
+      id: "account-123",
+      name: "Cash",
+      description: "Cash account",
+      currency: "USD",
+      decimals: 2,
+      currentBalance: 1000,
+      createdAt: "2026-08-23T00:00:00.000Z",
+      updatedAt: "2026-08-23T00:00:00.000Z",
+      isDeleted: false,
+    };
+
+    getState().referenceData.accounts = {
+      ...getState().referenceData.accounts!,
+      accounts: [account],
+    };
+
+    const wrapper = await mountEditAccount(account.id);
+    const inputs = wrapper.findAll("input");
+
+    await inputs[3].setValue(value);
+
+    expect(wrapper.find(".error").text()).toBe("Decimals must be an integer between 0 and 18");
+
+    await wrapper.find("button").trigger("click");
+
+    expect(saveReferenceData).not.toHaveBeenCalled();
   });
 });

@@ -13,7 +13,7 @@
 
     <div v-if="activeTab === 'main'" class="tw-grid tw-gap-1">
       <div class="tw-grid tw-grid-cols-2 tw-gap-2">
-        <LiteInputField v-model="amount" type="number" :decimals="2" :allow-negative="false" required />
+        <LiteInputField v-model="amount" type="number" :decimals="accountDecimals" :allow-negative="false" required />
         <LiteSelect v-model="accountId" :options="accountOptions" title="Account" disabled />
       </div>
 
@@ -167,7 +167,7 @@
     >
       <div class="tw-grid tw-gap-1">
         <div>Date: {{ getLocalDatetime(originalTransaction.datetime) }}</div>
-        <div>Amount: {{ originalTransaction.amount }}</div>
+        <div>Amount: {{ formatNumber(originalTransaction.amount, accountDecimals) }}</div>
         <div>Account: {{ accountOptions.find(x => x.value === originalTransaction.accountId)?.text }}</div>
         <div class="tw-max-h-24 tw-overflow-y-auto tw-break-words">Description: {{ originalTransaction.description }}</div>
         <div class="tw-pt-2">Delete this transaction?</div>
@@ -199,6 +199,7 @@ import RecordTabs from "@/gui/views/dashboard/RecordTabs.vue";
 import { generateEntityId } from "@/utils/entity";
 import { decodeBlob, encodeBlob } from "@/utils/data";
 import { getLocalDatetime, getLocalMonth, isFutureDate as checkFutureDate } from "@/utils/date";
+import { formatNumber } from "@/utils/number";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import { useRecordAttachments, isSupportedImage } from "@/gui/composables/useRecordAttachments";
 
@@ -299,6 +300,10 @@ const accountOptions = computed<Option[]>(() =>
     value: account.id,
     text: account.name,
   })) ?? []
+);
+
+const accountDecimals = computed(() =>
+  getState().referenceData.accounts?.accounts.find(x => x.id === accountId.value)?.decimals ?? 2
 );
 
 const categoryOptions = computed<Option[]>(() => [

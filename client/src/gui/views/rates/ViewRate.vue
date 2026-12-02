@@ -4,7 +4,7 @@
 
     <p>{{ rate.from }} → {{ rate.to }}</p>
     <p>{{ rate.date }}</p>
-    <p>{{ rate.rate }}</p>
+    <p>{{ formatNumber(rate.rate, getCurrencyDecimals(rate.to)) }}</p>
 
     <ButtonGroup>
       <LiteButton @click="edit">
@@ -22,6 +22,8 @@ import { useRoute, useRouter } from "vue-router";
 import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
 import { getState } from "@/state/state";
+import { getCurrencyDecimals } from "@/utils/currency-decimals";
+import { formatNumber } from "@/utils/number";
 
 const route = useRoute();
 const router = useRouter();

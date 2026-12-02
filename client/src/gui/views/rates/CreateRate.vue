@@ -35,7 +35,7 @@
     </label>
 
     <div v-if="hasMultipleCurrencies" class="tw-mt-2 tw-mb-4 tw-text-lg">
-      1 {{ from }} = {{ rate || 0 }} {{ to }}
+      1 {{ from }} = {{ formatNumber(rate || 0, getCurrencyDecimals(to)) }} {{ to }}
     </div>
 
     <ButtonGroup>
@@ -60,6 +60,8 @@ import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import { getState } from "@/state/state";
 import { saveReferenceData } from "@/data-flow";
 import { ReferenceDataKey } from "@/types/AppState";
+import { getCurrencyDecimals } from "@/utils/currency-decimals";
+import { formatNumber } from "@/utils/number";
 
 const router = useRouter();
 const error = ref<string | null>(null);

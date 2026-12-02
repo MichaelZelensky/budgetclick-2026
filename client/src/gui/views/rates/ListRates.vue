@@ -38,10 +38,13 @@ import Datagrid from "@/gui/ui/datagrid/Datagrid.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
 import InlineAlert from "@/gui/ui/InlineAlert.vue";
 import { getState } from "@/state/state";
+import { getCurrencyDecimals } from "@/utils/currency-decimals";
+import { formatNumber } from "@/utils/number";
 
 const router = useRouter();
 const rates = computed(() => getState().referenceData.rates?.rates.map((x, index) => ({
   ...x,
+  rate: formatNumber(x.rate, getCurrencyDecimals(x.to)),
   id: index,
 })) ?? []);
 

@@ -6,6 +6,8 @@ import { migrate as migrateV5 } from "@/migrations/005/migration";
 import { migrate as migrateV6 } from "@/migrations/006/migration";
 import { migrate as migrateV7Database } from "@/migrations/007/migrateDatabase";
 import { migrate as migrateV7Storage } from "@/migrations/007/migrateStorage";
+import { migrate as migrateV8Database } from "@/migrations/008/migrateDatabase";
+import { migrate as migrateV8Storage } from "@/migrations/008/migrateStorage";
 
 export const databaseMigrations = [
   { version: 1, migrate: migrateV1 },
@@ -15,8 +17,10 @@ export const databaseMigrations = [
   { version: 5, migrate: migrateV5 },
   { version: 6, migrate: migrateV6 },
   { version: 7, migrate: migrateV7Database },
+  { version: 8, migrate: migrateV8Database },
 ];
 
 export const storageMigrations = [
   { version: 7, migrate: migrateV7Storage },
+  { version: 8, migrate: migrateV8Storage },
 ];

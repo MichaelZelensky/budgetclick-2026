@@ -2,6 +2,7 @@
   <div class="tw-mb-2">
     <input
       class="tw-w-full"
+      :class="{ '!tw-border-red-500': error }"
       ref="inputElement"
       v-model="displayValue"
       :type="shouldFormat ? 'text' : type"
@@ -10,10 +11,14 @@
       :disabled="disabled"
       :step="step"
       :maxlength="maxlength"
+      :aria-invalid="!!error"
       @input="validateInput"
       @focus="onFocus"
       @blur="isFocused = false"
     >
+    <p v-if="error" class="tw-mt-1 tw-text-sm tw-text-red-600">
+      {{ error }}
+    </p>
   </div>
 </template>
 
@@ -84,6 +89,10 @@ const props = defineProps({
   },
   decimals: {
     type: Number,
+    default: undefined,
+  },
+  error: {
+    type: String,
     default: undefined,
   },
 });

@@ -58,8 +58,8 @@ onMounted(async () => {
 const accounts = computed(() =>
   (getState().referenceData.accounts?.accounts ?? []).map(account => ({
     ...account,
-    currentBalance: formatNumber(account.currentBalance),
-    currentAccountBalance: formatNumber(getCurrentBalance(account.id)),
+    currentBalance: formatNumber(account.currentBalance, account.decimals),
+    currentAccountBalance: formatNumber(getCurrentBalance(account.id), account.decimals),
   })),
 );
 
@@ -67,6 +67,7 @@ const columns = [
   { key: "name", label: "Name", filterable: true },
   { key: "description", label: "Description", filterable: true },
   { key: "currency", label: "Currency", filterable: true },
+  { key: "decimals", label: "Decimals", filterable: true },
   {
     key: "currentBalance",
     label: "Starting balance",

@@ -4,8 +4,9 @@
 
     <p>{{ account.description }}</p>
     <p>{{ account.currency }}</p>
-    <p>Starting balance: {{ formatNumber(account.currentBalance) }}</p>
-    <p>Current balance: {{ formatNumber(currentBalance) }}</p>
+    <p>Decimals: {{ account.decimals }}</p>
+    <p>Starting balance: {{ formatNumber(account.currentBalance, account.decimals) }}</p>
+    <p>Current balance: {{ formatNumber(currentBalance, account.decimals) }}</p>
 
     <ButtonGroup>
       <LiteButton @click="edit">

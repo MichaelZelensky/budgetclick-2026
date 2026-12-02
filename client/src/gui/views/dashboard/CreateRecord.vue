@@ -11,7 +11,7 @@
 
     <div v-if="activeTab === 'main'" class="tw-grid tw-gap-1">
       <div class="tw-grid tw-grid-cols-2 tw-gap-2">
-        <LiteInputField v-model="amount" type="number" :allow-negative="false" required />
+        <LiteInputField v-model="amount" type="number" :decimals="accountDecimals" :allow-negative="false" required />
         <LiteSelect v-model="accountId" :options="accountOptions" title="Account" />
       </div>
 
@@ -247,6 +247,10 @@ const accountOptions = computed<Option[]>(() =>
     value: account.id,
     text: account.name,
   })) ?? []
+);
+
+const accountDecimals = computed(() =>
+  getState().referenceData.accounts?.accounts.find(x => x.id === accountId.value)?.decimals ?? 2
 );
 
 const categoryOptions = computed<Option[]>(() => [

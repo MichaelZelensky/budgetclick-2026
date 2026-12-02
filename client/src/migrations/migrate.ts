@@ -6,7 +6,7 @@ import { manifestKey } from "@/manifest";
 import type { LegacyManifest, Manifest } from "@/types/storage/Manifest";
 import { logger } from "@/logger";
 
-export const storageVersion = 7;
+export const storageVersion = 8;
 const legacyStorageVersion = 6;
 
 export const migrateDatabase = (database: IDBDatabase, oldVersion: number, transaction: IDBTransaction): void => {

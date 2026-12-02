@@ -10,7 +10,7 @@
 
     <label class="tw-mt-4 tw-block">
       Name
-      <LiteInputField v-model="name" />
+      <LiteInputField v-model="name" :error="nameError" />
     </label>
 
     <label class="tw-mt-4 tw-block">
@@ -20,12 +20,16 @@
 
     <label class="tw-mt-4 tw-block">
       Currency
-      <LiteInputField v-model="currency" />
+      <LiteInputField v-model="currency" placeholder="E.g. USD" :error="currencyError" />
     </label>
+
+    <p class="tw-text-sm tw-text-zinc-500">
+      You can later set the number of decimal digits for this currency in account settings. Default is 2, e.g. 0.00
+    </p>
 
     <label class="tw-mt-4 tw-block">
       Starting balance
-      <LiteInputField v-model="currentBalance" type="number" />
+      <LiteInputField v-model="currentBalance" type="number" :decimals="2" />
     </label>
 
     <ButtonGroup class="tw-mt-4">
@@ -37,7 +41,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
@@ -56,6 +60,11 @@ const name = ref("");
 const description = ref("");
 const currency = ref("");
 const currentBalance = ref(0);
+const isSubmitted = ref(false);
+
+const nameError = computed(() => isSubmitted.value && name.value.trim() === "" ? "Name is required" : undefined);
+
+const currencyError = computed(() => isSubmitted.value && currency.value.trim() === "" ? "Currency is required" : undefined);
 
 const save = async () => {
   const now = new Date().toISOString();
@@ -63,11 +72,16 @@ const save = async () => {
   if (accountsStorage === null) {
     throw new Error("Accounts have not been initialized");
   }
+  isSubmitted.value = true;
+  if (nameError.value !== undefined || currencyError.value !== undefined) {
+    return;
+  }
   const account = {
     id: generateEntityId("a"),
-    name: name.value,
+    name: name.value.trim(),
     description: description.value,
-    currency: currency.value,
+    currency: currency.value.trim(),
+    decimals: 2,
     currentBalance: currentBalance.value,
     createdAt: now,
     updatedAt: now,
@@ -82,7 +96,7 @@ const save = async () => {
   });
   const settings = {
     ...getSettings(),
-    defaultCurrency: currency.value,
+    defaultCurrency: currency.value.trim(),
   };
   updateSettings(settings);
   saveSettings(settings);

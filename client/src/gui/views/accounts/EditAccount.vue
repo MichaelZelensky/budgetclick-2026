@@ -4,7 +4,7 @@
 
     <label>
       Name
-      <LiteInputField v-model="name" />
+      <LiteInputField v-model="name" :error="nameError" />
     </label>
 
     <label>
@@ -18,8 +18,13 @@
     </label>
 
     <label>
+      Decimals
+      <LiteInputField v-model="decimals" type="number" :decimals="0" :allow-negative="false" allow-empty :error="decimalsError" />
+    </label>
+
+    <label>
       Starting balance
-      <LiteInputField v-model="startingBalance" type="number" />
+      <LiteInputField v-model="startingBalance" type="number" :decimals="balanceDecimals" />
     </label>
 
     <InlineAlert v-if="Number(startingBalance) !== account.currentBalance" variant="warning" class="tw-mb-4">
@@ -28,7 +33,7 @@
 
     <label>
       Current balance
-      <LiteInputField v-model="targetBalance" type="number" />
+      <LiteInputField v-model="targetBalance" type="number" :decimals="balanceDecimals" />
     </label>
 
     <p class="tw-mb-4 tw-text-sm tw-text-zinc-500">
@@ -47,7 +52,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import InlineAlert from "@/gui/ui/InlineAlert.vue";
@@ -61,6 +66,7 @@ import { getCurrentBalance, rebuildBalances } from "@/balance";
 import { rebuildStatistics } from "@/stats";
 import Big from "big.js";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
+import { validateDecimals } from "@/utils/currency-decimals";
 
 const route = useRoute();
 const router = useRouter();
@@ -79,9 +85,17 @@ if (!account) {
 const name = ref(account.name);
 const description = ref(account.description);
 const currency = ref(account.currency);
+const decimals = ref(String(account.decimals));
 const startingBalance = ref(String(account.currentBalance));
 const targetBalance = ref(String(account.currentBalance));
 const initialCurrentBalance = ref(account.currentBalance);
+const isSubmitted = ref(false);
+
+const nameError = computed(() => isSubmitted.value && name.value.trim() === "" ? "Name is required" : undefined);
+
+const decimalsError = computed(() => validateDecimals(decimals.value));
+
+const balanceDecimals = computed(() => decimalsError.value === undefined ? Number(decimals.value) : undefined);
 
 onMounted(() => {
   initialCurrentBalance.value = getCurrentBalance(account.id);
@@ -99,6 +113,12 @@ const save = async (): Promise<void> => {
     throw new Error("Current balance must be a valid number");
   }
 
+  isSubmitted.value = true;
+
+  if (nameError.value !== undefined || decimalsError.value !== undefined) {
+    return;
+  }
+
   const startingBalanceChanged = Number(startingBalance.value) !== account.currentBalance;
   const currentBalanceChanged = !new Big(String(target)).eq(String(initialCurrentBalance.value));
 
@@ -110,8 +130,9 @@ const save = async (): Promise<void> => {
         ...accountsStorage,
         accounts: accountsStorage.accounts.map(x => x.id === account.id ? {
           ...account,
-          name: name.value,
+          name: name.value.trim(),
           description: description.value,
+          decimals: Number(decimals.value),
           currentBalance: Number(startingBalance.value),
           updatedAt: new Date().toISOString(),
         } : x),
