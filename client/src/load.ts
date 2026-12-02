@@ -1,6 +1,7 @@
 import { dbGetChunks, dbSaveChunk } from "@/repository/transaction";
 import { getFile } from "@/storage";
 import { updateChunksState } from "@/state/state";
+import { logger } from "@/logger";
 import type { ChunkStorage } from "@/types/storage/ChunkStorage";
 import type { Manifest, ManifestEntry } from "@/types/storage/Manifest";
 import validateChunkStorage from "@/validators/default/ChunkStorage.js";
@@ -11,6 +12,7 @@ const decodeData = (body: ArrayBuffer): unknown => {
 
 const loadRemoteChunk = async (
   entry: ManifestEntry,
+  month: string,
 ): Promise<ChunkStorage | null> => {
   if (entry.version === 0) {
     return null;
@@ -22,7 +24,8 @@ const loadRemoteChunk = async (
   }
   const chunk = value as ChunkStorage;
   if (chunk.metadata.version !== entry.version) {
-    throw new Error("Remote transaction chunk version mismatch");
+    logger.debug(`Remote transaction chunk version mismatch: month=${month}, objectKey=${entry.objectKey}, manifestVersion=${entry.version}, chunkVersion=${chunk.metadata.version}, entry=${JSON.stringify(entry)}, metadata=${JSON.stringify(chunk.metadata)}`);
+    throw new Error(`Remote transaction chunk version mismatch for month ${month}. Try to resave any record of this month without changes in any client that doesn't show this error to fix this mismatch`);
   }
   return chunk;
 };
@@ -46,7 +49,7 @@ const loadChunks = async (
     let chunk = localChunks[month];
 
     if (chunk?.metadata.version !== entry.version) {
-      const remoteChunk = await loadRemoteChunk(entry);
+      const remoteChunk = await loadRemoteChunk(entry, month);
       if (remoteChunk === null) {
         continue;
       }
