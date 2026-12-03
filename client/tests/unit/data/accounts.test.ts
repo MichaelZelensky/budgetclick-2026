@@ -1,3 +1,4 @@
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createMemoryHistory, createRouter } from "vue-router";
@@ -308,7 +309,9 @@ describe("accounts CRUD", () => {
       accounts: [account],
     };
 
-    vi.mocked(getCurrentBalance).mockReturnValueOnce(1000);
+    vi.mocked(getCurrentBalance)
+      .mockReturnValueOnce(1000)
+      .mockReturnValueOnce(2500);
 
     const wrapper = await mountEditAccount(account.id);
     const inputs = wrapper.findAll("input");
@@ -347,8 +350,8 @@ describe("accounts CRUD", () => {
     expect(rebuildStatistics).toHaveBeenCalledOnce();
     expect(rebuildBalances).toHaveBeenCalledOnce();
     expect(createTransaction).toHaveBeenCalledWith({
-      direction: "in",
-      amount: 1000,
+      direction: "out",
+      amount: 500,
       accountId: account.id,
       description: "Account balance correction",
       datetime: expect.any(String),

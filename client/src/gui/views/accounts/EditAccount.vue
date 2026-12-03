@@ -1,3 +1,4 @@
+
 <template>
   <main>
     <h1>Edit Account</h1>
@@ -145,7 +146,7 @@ const save = async (): Promise<void> => {
     }
 
     if (currentBalanceChanged) {
-      const difference = new Big(String(target)).minus(String(initialCurrentBalance.value));
+      const difference = new Big(String(target)).minus(String(getCurrentBalance(account.id)));
 
       if (!difference.eq(0)) {
         await createTransaction({
