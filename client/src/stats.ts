@@ -6,23 +6,97 @@ import type { MonthlyStatistics, StatisticsStorage } from "@/types/storage/Stati
 import { saveStatisticsData } from "@/data-flow";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 
-const getCurrencyRate = (from: string, to: string, date: string): number => {
-  if (from === to) {
-    return 1;
-  }
+const getPairRates = (from: string, to: string) => {
   const rates = getState().referenceData.rates?.rates ?? [];
-  const pairRates = rates
+  return rates
     .filter(
       x =>
         (x.from === from && x.to === to) ||
         (x.from === to && x.to === from),
     )
     .sort((a, b) => b.date.localeCompare(a.date));
+};
+
+const conversionChains = new Map<string, string[]>();
+const pairRatesCache = new Map<string, ReturnType<typeof getPairRates>>();
+
+const getPairRate = (from: string, to: string, date: string): number | undefined => {
+  const pairRates = pairRatesCache.get(`${from}/${to}`) ?? getPairRates(from, to);
   const rate = pairRates.find(x => x.date <= date) ?? pairRates[pairRates.length - 1];
   if (rate === undefined) {
-    return 1;
+    return undefined;
   }
   return rate.from === from ? rate.rate : 1 / rate.rate;
+};
+
+const findConversionChain = (from: string, to: string, neighbors: Map<string, string[]>): string[] | undefined => {
+  const parents = new Map<string, string>();
+  const visited = new Set([from]);
+  const queue = [from];
+  for (const currency of queue) {
+    for (const neighbor of neighbors.get(currency) ?? []) {
+      if (visited.has(neighbor)) {
+        continue;
+      }
+      visited.add(neighbor);
+      parents.set(neighbor, currency);
+      queue.push(neighbor);
+    }
+  }
+  if (!visited.has(to)) {
+    return undefined;
+  }
+  const chain = [to];
+  let current = to;
+  while (current !== from) {
+    current = parents.get(current) ?? from;
+    chain.unshift(current);
+  }
+  return chain;
+};
+
+const buildConversionTable = (): void => {
+  const state = getState();
+  const accounts = state.referenceData.accounts?.accounts ?? [];
+  const defaultCurrency = state.settings?.defaultCurrency ?? "";
+  const rates = state.referenceData.rates?.rates ?? [];
+  const neighbors = new Map<string, string[]>();
+  for (const rate of rates) {
+    neighbors.set(rate.from, [...(neighbors.get(rate.from) ?? []), rate.to]);
+    neighbors.set(rate.to, [...(neighbors.get(rate.to) ?? []), rate.from]);
+  }
+  const currencies = [...new Set([...accounts.map(account => account.currency), defaultCurrency])];
+  conversionChains.clear();
+  pairRatesCache.clear();
+  for (const from of currencies) {
+    for (const to of currencies) {
+      if (from === to) {
+        continue;
+      }
+      const chain = findConversionChain(from, to, neighbors);
+      if (chain === undefined) {
+        continue;
+      }
+      conversionChains.set(`${from}/${to}`, chain);
+      chain.slice(1).forEach((currency, index) => {
+        pairRatesCache.set(`${chain[index]}/${currency}`, getPairRates(chain[index], currency));
+      });
+    }
+  }
+};
+
+const getCurrencyRate = (from: string, to: string, date: string): number => {
+  if (from === to) {
+    return 1;
+  }
+  const chain = conversionChains.get(`${from}/${to}`);
+  if (chain === undefined) {
+    return 1;
+  }
+  return chain.slice(1).reduce(
+    (rate, currency, index) => rate * (getPairRate(chain[index], currency, date) ?? 1),
+    1,
+  );
 };
 
 const getMonthsBetween = (firstMonth: string, lastMonth: string): string[] => {
@@ -51,22 +125,40 @@ export const hasPastPlannedTransactions = (): boolean => {
     );
 };
 
-export const hasMissingCurrencyRates = (): boolean => {
+export const getCurrencyRateGaps = () => {
+  buildConversionTable();
   const state = getState();
   const accounts = state.referenceData.accounts?.accounts ?? [];
   const defaultCurrency = state.settings?.defaultCurrency ?? "";
-  const rates = state.referenceData.rates?.rates ?? [];
+  const currencies = [
+    ...new Set(
+      accounts
+        .filter(account => !account.isDeleted && account.currency !== defaultCurrency)
+        .map(account => account.currency),
+    ),
+  ];
 
-  return accounts.some(account => {
-    if (account.isDeleted || account.currency === defaultCurrency) {
-      return false;
-    }
-    return !rates.some(
-      rate =>
-        (rate.from === account.currency && rate.to === defaultCurrency) ||
-        (rate.from === defaultCurrency && rate.to === account.currency),
-    );
-  });
+  return {
+    missing: currencies.filter(currency => !conversionChains.has(`${currency}/${defaultCurrency}`)),
+    chains: currencies.flatMap(currency => {
+      const chain = conversionChains.get(`${currency}/${defaultCurrency}`);
+      return chain !== undefined && chain.length > 2 ? [chain] : [];
+    }),
+  };
+};
+
+export const hasMissingCurrencyRates = (): boolean => {
+  buildConversionTable();
+  const state = getState();
+  const accounts = state.referenceData.accounts?.accounts ?? [];
+  const defaultCurrency = state.settings?.defaultCurrency ?? "";
+
+  return accounts.some(
+    account =>
+      !account.isDeleted
+      && account.currency !== defaultCurrency
+      && !conversionChains.has(`${account.currency}/${defaultCurrency}`),
+  );
 };
 
 const calculateMonthlyStatistics = (
@@ -167,6 +259,7 @@ export const updateStatistics = async (
     return;
   }
 
+  buildConversionTable();
   const defaultCurrency = getState().settings?.defaultCurrency ?? "";
   const currencyRate = getCurrencyRate(account.currency, defaultCurrency, month);
   const convertedIncomeDelta = incomeDelta * currencyRate;
@@ -294,6 +387,7 @@ export const rebuildStatistics = async (): Promise<void> => {
   const chunks = await loadAllChunks(manifest).finally(() => setLoadingOff(loadingId));
   const now = new Date().toISOString();
   const currentStatistics = getState().statistics;
+  buildConversionTable();
   const statistics: StatisticsStorage = {
     metadata: {
       schemaVersion: currentStatistics?.metadata.schemaVersion ?? 1,

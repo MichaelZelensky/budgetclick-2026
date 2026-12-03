@@ -418,13 +418,15 @@
     <p>
       Statistics can be rebuilt from all transaction chunks. Rebuilding
       downloads the required transaction data and recalculates the complete
-      statistics object.
+      statistics object. Planned transactions dated in the past are excluded
+      from the calculation.
     </p>
 
     <p>
       To completely rebuild statistics, use the Rebuild button
       <RefreshIcon class="tw-inline-block" /> on the Statistics Widget on the
-      <router-link to="/">Dashboard</router-link>.
+      <router-link to="/">Dashboard</router-link>. The same button also
+      rebuilds balances.
     </p>
 
     <p><a href="#" @click.prevent="scrollToTop">Back to top</a></p>
@@ -448,7 +450,12 @@
     <p>
       To completely rebuild balances, use the Rebuild button
       <RefreshIcon class="tw-inline-block" /> on the Statistics Widget on the
-      <router-link to="/">Dashboard</router-link>.
+      <router-link to="/">Dashboard</router-link>. The same button also
+      rebuilds statistics.
+    </p>
+
+    <p>
+      Balances are kept in each account's own currency and are not converted.
     </p>
 
     <p>
@@ -469,19 +476,28 @@
     <p>
       A rate has a From currency, a To currency, an effective Date, and a Rate.
       A rate in one direction is sufficient to calculate the reverse conversion.
-      If no rate exists for a currency conversion, a 1:1 rate is used.
+    </p>
+
+    <p>
+      A rate is valid from its effective date until a newer rate for the same
+      currency pair. For transactions dated before the earliest rate of a pair,
+      the earliest rate is used.
+    </p>
+
+    <p>
+      If there is no direct rate to the default currency, the shortest chain of
+      existing rates is used. For example, VND→CHF and CHF→USD give VND→USD.
+      Each step of the chain uses the rate valid on the transaction date. If no
+      chain exists, a 1:1 rate is used. Before a rebuild, the currencies using a
+      chain or 1:1 are listed for confirmation.
     </p>
 
     <p>
       The default currency is set in <router-link to="/settings">Settings</router-link> and is not persisted. For new
       storage, it is initially set to the currency of the first account. For
       existing storage, the currency of the first account in the account list is
-      used as the default currency.
-    </p>
-
-    <p>
-      When statistics are recalculated, total statistics use the current default
-      currency. The default currency can be changed in <router-link to="/settings">Settings</router-link>.
+      used as the default currency. When statistics are recalculated, total
+      statistics use the current default currency.
     </p>
 
     <p><a href="#" @click.prevent="scrollToTop">Back to top</a></p>

@@ -52,7 +52,53 @@
       @ok="confirmRecalculate"
       @cancel="cancelRecalculate"
     >
-      Some currency rates are missing. Statistics will use 1:1 for missing rates.
+      <div class="tw-flex tw-flex-col tw-gap-1 tw-text-sm">
+        <div>
+          No direct rate to default currency:
+          <span class="currency-code currency-code-default">{{ state.settings?.defaultCurrency }}</span>
+        </div>
+        <div
+          v-if="rateGaps.chains.length > 0"
+          class="tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1"
+        >
+          <span class="tw-text-zinc-400">Via chain:</span>
+          <span
+            v-for="chain in rateGaps.chains.slice(0, 3)"
+            :key="chain.join()"
+            class="tw-flex tw-items-center tw-gap-1"
+          >
+            <template
+              v-for="(code, index) in chain"
+              :key="code"
+            >
+              <span
+                v-if="index > 0"
+                class="tw-text-zinc-500"
+              >→</span>
+              <span class="currency-code currency-code-chain">{{ code }}</span>
+            </template>
+          </span>
+          <span
+            v-if="rateGaps.chains.length > 3"
+            class="tw-text-zinc-400"
+          >+{{ rateGaps.chains.length - 3 }} more</span>
+        </div>
+        <div
+          v-if="rateGaps.missing.length > 0"
+          class="tw-flex tw-flex-wrap tw-items-center tw-gap-1"
+        >
+          <span class="tw-text-zinc-400">No rate, 1:1 used:</span>
+          <span
+            v-for="code in rateGaps.missing.slice(0, 3)"
+            :key="code"
+            class="currency-code currency-code-missing"
+          >{{ code }}</span>
+          <span
+            v-if="rateGaps.missing.length > 3"
+            class="tw-text-zinc-400"
+          >+{{ rateGaps.missing.length - 3 }} more</span>
+        </div>
+      </div>
     </Modal>
   </DashboardWidget>
 </template>
@@ -72,7 +118,7 @@ import DashboardWidget from "@/gui/views/dashboard/DashboardWidget.vue";
 import LiteSelect from "@/gui/ui/lite-select/LiteSelect.vue";
 import RefreshIcon from "@/gui/icons/Refresh.vue";
 import Modal from "@/gui/ui/Modal.vue";
-import { hasMissingCurrencyRates, hasPastPlannedTransactions, rebuildStatistics } from "@/stats";
+import { getCurrencyRateGaps, hasPastPlannedTransactions, rebuildStatistics } from "@/stats";
 import { getState } from "@/state/state";
 import type { Option } from "@/gui/ui/lite-select/LiteSelect.types";
 import { rebuildBalances } from "@/balance";
@@ -123,6 +169,7 @@ const selectedAccount = ref("total");
 const selectedMetric = ref<StatisticsMetric>("balance");
 const showMissingRatesModal = ref(false);
 const showPastPlannedModal = ref(false);
+const rateGaps = ref<ReturnType<typeof getCurrencyRateGaps>>({ missing: [], chains: [] });
 
 const state = getState();
 
@@ -236,7 +283,8 @@ const confirmPastPlanned = async (): Promise<void> => {
 };
 
 const recalculateData = async (): Promise<void> => {
-  if (hasMissingCurrencyRates()) {
+  rateGaps.value = getCurrencyRateGaps();
+  if (rateGaps.value.missing.length > 0 || rateGaps.value.chains.length > 0) {
     showMissingRatesModal.value = true;
     return;
   }
@@ -262,5 +310,21 @@ const cancelRecalculate = (): void => {
 
 .chart {
   @apply tw-h-40 tw-w-full;
+}
+
+.currency-code {
+  @apply tw-rounded tw-px-1.5 tw-font-mono tw-text-xs tw-font-semibold;
+}
+
+.currency-code-default {
+  @apply tw-bg-zinc-700 tw-text-zinc-100;
+}
+
+.currency-code-chain {
+  @apply tw-bg-sky-500/20 tw-text-sky-400;
+}
+
+.currency-code-missing {
+  @apply tw-bg-red-500/20 tw-text-red-400;
 }
 </style>
