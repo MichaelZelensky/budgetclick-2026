@@ -139,6 +139,9 @@
       @ok="closeAttachmentSizeModal"
     >
       Attachments must be smaller than 5 MB.
+      <div v-if="pendingOversizedImage" class="tw-mt-2 tw-break-all tw-bg-sky-500/20 tw-text-sky-400">
+        {{ getShortFileName(pendingOversizedImage.name) }}
+      </div>
       <LiteButton
         v-if="pendingOversizedImage"
         @click="editOversizedImage"
@@ -201,7 +204,7 @@ import { decodeBlob, encodeBlob } from "@/utils/data";
 import { getLocalDatetime, getLocalMonth, isFutureDate as checkFutureDate } from "@/utils/date";
 import { formatNumber } from "@/utils/number";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
-import { useRecordAttachments, isSupportedImage } from "@/gui/composables/useRecordAttachments";
+import { useRecordAttachments, isSupportedImage, getShortFileName } from "@/gui/composables/useRecordAttachments";
 
 type Attachment = {
   id: string;

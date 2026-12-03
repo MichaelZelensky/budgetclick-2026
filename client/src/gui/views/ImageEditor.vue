@@ -44,11 +44,11 @@
 
     <div class="tw-grid tw-gap-1">
       <div>
-        Original: {{ originalWidth }} Ã— {{ originalHeight }} px,
+        Original: {{ originalWidth }} × {{ originalHeight }} px,
         {{ (originalSize / (1024 * 1024)).toFixed(2) }} MB
       </div>
       <div v-if="outputBlob">
-        Result: {{ outputWidth }} Ã— {{ outputHeight }} px,
+        Result: {{ outputWidth }} × {{ outputHeight }} px,
         {{ (outputBlob.size / (1024 * 1024)).toFixed(2) }} MB
       </div>
       <div v-else>
@@ -275,6 +275,7 @@ const cancel = async (): Promise<void> => {
     return;
   }
 
+  request.onCancel();
   clearImageEditorRequest();
   await router.replace(request.returnPath);
 };

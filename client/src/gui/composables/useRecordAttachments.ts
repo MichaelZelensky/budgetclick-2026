@@ -1,4 +1,4 @@
-import { ref, type Ref } from "vue";
+import { computed, ref, type Ref } from "vue";
 import { useRouter } from "vue-router";
 import { startImageEditor } from "@/state/imageEditor";
 
@@ -29,13 +29,31 @@ const supportedImageTypes = [
 export const isSupportedImage = (type: string): boolean =>
   supportedImageTypes.includes(type);
 
+export const getShortFileName = (fileName: string): string => {
+  if (fileName.length <= 50) {
+    return fileName;
+  }
+
+  const extensionIndex = fileName.lastIndexOf(".");
+  const extension = extensionIndex > 0 ? fileName.slice(extensionIndex) : "";
+  const name = extensionIndex > 0 ? fileName.slice(0, extensionIndex) : fileName;
+  const availableNameLength = 50 - extension.length - 3;
+
+  return availableNameLength > 0
+    ? `${name.slice(0, availableNameLength)}...${extension}`
+    : `${fileName.slice(0, 47)}...`;
+};
+
 export const useRecordAttachments = <T extends AttachmentBase>(
   options: Options<T>,
 ) => {
   const router = useRouter();
   const showDuplicateAttachmentModal = ref(false);
   const showAttachmentSizeModal = ref(false);
-  const pendingOversizedImage = ref<File | undefined>();
+  const pendingOversizedImages = ref<File[]>([]);
+  const pendingOversizedImage = computed(
+    () => pendingOversizedImages.value[0],
+  );
 
   const addAttachment = (file: File): void => {
     const duplicate = options.attachments.value.some(
@@ -55,30 +73,56 @@ export const useRecordAttachments = <T extends AttachmentBase>(
     options.onAttachmentAdded();
   };
 
-  const editImage = (file: File, onEdited: (file: File) => void = addAttachment): void => {
+  const editImage = (
+    file: File,
+    onEdited: (file: File) => void = addAttachment,
+    onCancel: () => void = () => undefined,
+  ): void => {
     startImageEditor(
       file,
       router.currentRoute.value.fullPath,
       onEdited,
+      onCancel,
     );
 
     void router.push("/editor");
   };
 
-  const closeAttachmentSizeModal = (): void => {
-    showAttachmentSizeModal.value = false;
-    pendingOversizedImage.value = undefined;
+  const advanceOversizedImageQueue = (): void => {
+    pendingOversizedImages.value = pendingOversizedImages.value.slice(1);
+    showAttachmentSizeModal.value = pendingOversizedImages.value.length > 0;
   };
 
-  const editOversizedImage = (): void => {
-    if (pendingOversizedImage.value === undefined) {
+  const closeAttachmentSizeModal = (): void => {
+    if (pendingOversizedImages.value.length > 0) {
+      advanceOversizedImageQueue();
       return;
     }
 
-    const file = pendingOversizedImage.value;
     showAttachmentSizeModal.value = false;
-    pendingOversizedImage.value = undefined;
-    editImage(file);
+  };
+
+  const editOversizedImage = (): void => {
+    const file = pendingOversizedImage.value;
+
+    if (file === undefined) {
+      return;
+    }
+
+    showAttachmentSizeModal.value = false;
+
+    const finishCurrentImage = (): void => {
+      advanceOversizedImageQueue();
+    };
+
+    editImage(
+      file,
+      editedFile => {
+        addAttachment(editedFile);
+        finishCurrentImage();
+      },
+      finishCurrentImage,
+    );
   };
 
   const selectAttachments = async (event: Event): Promise<void> => {
@@ -94,10 +138,6 @@ export const useRecordAttachments = <T extends AttachmentBase>(
     const oversizedImages = selectedFiles.filter(
       file => file.size > maxAttachmentSize
         && supportedImageTypes.includes(file.type),
-    );
-    const hasOversizedNonImage = selectedFiles.some(
-      file => file.size > maxAttachmentSize
-        && !supportedImageTypes.includes(file.type),
     );
 
     const selectedAttachments = selectedFiles.filter(file => {
@@ -121,12 +161,16 @@ export const useRecordAttachments = <T extends AttachmentBase>(
       ...selectedAttachments.map(options.createAttachment),
     ];
 
-    if (hasOversizedNonImage || oversizedImages.length > 0) {
-      showAttachmentSizeModal.value = true;
-    }
+    pendingOversizedImages.value = [
+      ...pendingOversizedImages.value,
+      ...oversizedImages,
+    ];
 
-    if (oversizedImages.length > 0) {
-      pendingOversizedImage.value = oversizedImages[0];
+    if (
+      pendingOversizedImages.value.length > 0
+      || selectedFiles.some(file => file.size > maxAttachmentSize)
+    ) {
+      showAttachmentSizeModal.value = true;
     }
 
     input.value = "";
@@ -136,6 +180,7 @@ export const useRecordAttachments = <T extends AttachmentBase>(
     showDuplicateAttachmentModal,
     showAttachmentSizeModal,
     pendingOversizedImage,
+    getShortFileName,
     closeAttachmentSizeModal,
     editOversizedImage,
     editImage,

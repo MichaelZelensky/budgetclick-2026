@@ -3,6 +3,7 @@ export type ImageEditorRequest = {
   file: File;
   returnPath: string;
   onConfirm: (file: File) => void;
+  onCancel: () => void;
 };
 
 const imageEditorState: {
@@ -15,11 +16,13 @@ export const startImageEditor = (
   file: File,
   returnPath: string,
   onConfirm: (file: File) => void,
+  onCancel: () => void = () => undefined,
 ): void => {
   imageEditorState.request = {
     file,
     returnPath,
     onConfirm,
+    onCancel,
   };
 };
 
