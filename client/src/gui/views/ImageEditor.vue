@@ -1,3 +1,4 @@
+
 <template>
   <main class="image-editor">
     <h1 class="tw-text-lg tw-font-semibold">Edit Image</h1>
@@ -43,11 +44,11 @@
 
     <div class="tw-grid tw-gap-1">
       <div>
-        Original: {{ originalWidth }} × {{ originalHeight }} px,
+        Original: {{ originalWidth }} Ã— {{ originalHeight }} px,
         {{ (originalSize / (1024 * 1024)).toFixed(2) }} MB
       </div>
       <div v-if="outputBlob">
-        Result: {{ outputWidth }} × {{ outputHeight }} px,
+        Result: {{ outputWidth }} Ã— {{ outputHeight }} px,
         {{ (outputBlob.size / (1024 * 1024)).toFixed(2) }} MB
       </div>
       <div v-else>
@@ -82,6 +83,10 @@ import {
   clearImageEditorRequest,
   getImageEditorRequest,
 } from "@/state/imageEditor";
+import {
+  setLoadingOff,
+  setLoadingOn,
+} from "@/state/loading";
 
 type CropperInstance = {
   getResult: () => {
@@ -105,6 +110,19 @@ const outputWidth = ref(0);
 const outputHeight = ref(0);
 const maxAttachmentSize = 3 * 1024 * 1024;
 const renderVersion = ref(0);
+const loadingId = request !== null ? setLoadingOn() : null;
+const isOriginalImageLoaded = ref(false);
+const isInitialRenderComplete = ref(false);
+
+const finishLoading = (): void => {
+  if (
+    isOriginalImageLoaded.value
+    && isInitialRenderComplete.value
+    && loadingId !== null
+  ) {
+    setLoadingOff(loadingId);
+  }
+};
 
 if (request === null) {
   void router.replace("/");
@@ -115,6 +133,13 @@ if (request === null) {
   originalImage.onload = () => {
     originalWidth.value = originalImage.naturalWidth;
     originalHeight.value = originalImage.naturalHeight;
+    isOriginalImageLoaded.value = true;
+    finishLoading();
+  };
+  originalImage.onerror = () => {
+    isOriginalImageLoaded.value = true;
+    isInitialRenderComplete.value = true;
+    finishLoading();
   };
   originalImage.src = imageUrl.value;
 }
@@ -207,16 +232,25 @@ const renderEditedImage = async (): Promise<void> => {
     return;
   }
 
-  const resizedCanvas = resizeCanvas(canvas, maxDimension.value);
-  const blob = await compressCanvas(resizedCanvas, quality.value / 100);
+  try {
+    const resizedCanvas = resizeCanvas(canvas, maxDimension.value);
+    const blob = await compressCanvas(resizedCanvas, quality.value / 100);
 
-  if (version !== renderVersion.value) {
-    return;
+    if (version !== renderVersion.value) {
+      return;
+    }
+
+    outputBlob.value = blob;
+    outputWidth.value = resizedCanvas.width;
+    outputHeight.value = resizedCanvas.height;
+    isInitialRenderComplete.value = true;
+    finishLoading();
+  } catch {
+    if (version === renderVersion.value) {
+      isInitialRenderComplete.value = true;
+      finishLoading();
+    }
   }
-
-  outputBlob.value = blob;
-  outputWidth.value = resizedCanvas.width;
-  outputHeight.value = resizedCanvas.height;
 };
 
 const rotateLeft = (): void => {
@@ -275,6 +309,11 @@ watch([maxDimension, quality], () => {
 
 onBeforeUnmount(() => {
   renderVersion.value++;
+
+  if (loadingId !== null) {
+    setLoadingOff(loadingId);
+  }
+
   if (imageUrl.value !== "") {
     URL.revokeObjectURL(imageUrl.value);
   }
