@@ -1,7 +1,7 @@
 <template>
   <nav
     aria-label="Main navigation"
-    class="tw-absolute tw-right-0 tw-top-8 tw-z-50 tw-flex tw-w-full tw-flex-col tw-items-end tw-border-b tw-border-zinc-700 tw-bg-zinc-900 tw-px-4 tw-py-2 md:tw-static md:tw-ml-6 md:tw-w-auto md:tw-flex-row md:tw-items-center md:tw-gap-4 md:tw-border-0 md:tw-p-0"
+    class="tw-absolute tw-right-0 tw-top-8 tw-z-50 tw-flex tw-h-[calc(100dvh-2rem)] tw-w-64 tw-flex-col tw-items-stretch tw-gap-3 tw-overflow-y-auto tw-border-l tw-border-b tw-border-zinc-700 tw-bg-zinc-900 tw-px-5 tw-py-5 tw-text-lg md:tw-static md:tw-ml-6 md:tw-h-auto md:tw-w-auto md:tw-flex-row md:tw-items-center md:tw-gap-4 md:tw-overflow-visible md:tw-border-0 md:tw-p-0 md:tw-text-base"
     :class="{ 'tw-hidden': !open, 'md:tw-flex': true }"
   >
     <RouterLink to="/accounts" @click="close">
@@ -24,12 +24,22 @@
       Recurrences
     </RouterLink>
 
-    <RouterLink to="/settings" @click="close">
-      <GearIcon class="tw-h-4 tw-w-4" />
+    <RouterLink
+      to="/settings"
+      class="tw-flex tw-items-center tw-gap-3"
+      @click="close"
+    >
+      <GearIcon class="tw-h-5 tw-w-5 md:tw-h-4 md:tw-w-4" />
+      <span class="md:tw-hidden">Settings</span>
     </RouterLink>
 
-    <RouterLink to="/help" @click="close">
-      <HelpIcon class="tw-h-4 tw-w-4" />
+    <RouterLink
+      to="/help"
+      class="tw-flex tw-items-center tw-gap-3"
+      @click="close"
+    >
+      <HelpIcon class="tw-h-5 tw-w-5 md:tw-h-4 md:tw-w-4" />
+      <span class="md:tw-hidden">Help</span>
     </RouterLink>
   </nav>
 </template>
@@ -37,6 +47,7 @@
 <script setup lang="ts">
 import GearIcon from "@/gui/icons/Gear.vue";
 import HelpIcon from "@/gui/icons/QuestionCircleFill.vue";
+
 defineProps<{
   open: boolean;
 }>();
