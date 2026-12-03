@@ -28,7 +28,7 @@
       <LiteInputField v-model="settings.clientId" />
     </label>
 
-    <p v-if="settings.clientId !== '-'">
+    <p v-if="settings.clientId !== '-'" class="tw-text-sm tw-text-zinc-500 tw-mb-4">
       <em>
         Memorize or write down this Client ID. You can enter it again after
         reinstalling the application to restore this client identity.
@@ -46,7 +46,9 @@
       Default currency
       <LiteSelect v-model="settings.defaultCurrency" :options="currencyOptions" />
     </label>
-
+    <p class="tw-text-sm tw-text-zinc-500">
+      Default currency is used for statistics and reports. It does not affect the currency of existing accounts or transactions.
+    </p>
     <div class="tw-my-8">
       <label>
         Import/Export Data
