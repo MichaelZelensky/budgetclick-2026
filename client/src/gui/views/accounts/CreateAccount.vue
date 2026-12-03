@@ -66,6 +66,15 @@ const decimalsError = computed(() => validateDecimals(decimals.value));
 
 const balanceDecimals = computed(() => decimalsError.value === undefined ? Number(decimals.value) : undefined);
 
+const resetForm = () => {
+  name.value = "";
+  description.value = "";
+  currency.value = "";
+  decimals.value = 2;
+  currentBalance.value = 0;
+  isSubmitted.value = false;
+};
+
 const save = async () => {
   const now = new Date().toISOString();
   const accountsStorage = getState().referenceData.accounts;
@@ -99,10 +108,12 @@ const save = async () => {
       accounts: [...accountsStorage.accounts, account],
     },
   });
+  resetForm();
   router.push("/accounts");
 };
 
 const back = () => {
+  resetForm();
   router.push("/accounts");
 };
 </script>
