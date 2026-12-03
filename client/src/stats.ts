@@ -4,6 +4,7 @@ import { loadAllChunks } from "@/sync";
 import type { ChunkStorage } from "@/types/storage/ChunkStorage";
 import type { MonthlyStatistics, StatisticsStorage } from "@/types/storage/StatisticsStorage";
 import { saveStatisticsData } from "@/data-flow";
+import { setLoadingOff, setLoadingOn } from "@/state/loading";
 
 const getCurrencyRate = (from: string, to: string, date: string): number => {
   if (from === to) {
@@ -289,7 +290,8 @@ export const updateStatistics = async (
 
 export const rebuildStatistics = async (): Promise<void> => {
   const manifest = getManifest();
-  const chunks = await loadAllChunks(manifest);
+  const loadingId = setLoadingOn();
+  const chunks = await loadAllChunks(manifest).finally(() => setLoadingOff(loadingId));
   const now = new Date().toISOString();
   const currentStatistics = getState().statistics;
   const statistics: StatisticsStorage = {

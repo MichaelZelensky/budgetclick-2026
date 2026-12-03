@@ -7,6 +7,7 @@ import type { ChunkStorage } from "@/types/storage/ChunkStorage";
 import type { BalanceStorage } from "@/types/storage/BalanceStorage";
 import { saveBalancesData } from "@/data-flow";
 import { rebuildStatistics } from "@/stats";
+import { setLoadingOff, setLoadingOn } from "@/state/loading";
 
 const calculateBalances = (
   chunks: Record<string, ChunkStorage>,
@@ -184,7 +185,8 @@ export const updateBalance = async (
 
 export const rebuildBalances = async (): Promise<void> => {
   const manifest = getManifest();
-  const chunks = await loadAllChunks(manifest);
+  const loadingId = setLoadingOn();
+  const chunks = await loadAllChunks(manifest).finally(() => setLoadingOff(loadingId));
   const now = new Date().toISOString();
   const currentBalances = getState().balances;
   const balances: BalanceStorage = {
