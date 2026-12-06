@@ -38,7 +38,7 @@
             Delete
           </LiteButton>
 
-          <LiteButton @click="saveRecord" variant="primary">
+          <LiteButton @click="saveRecordNoArgs" variant="primary">
             Save
           </LiteButton>
         </div>
@@ -78,7 +78,7 @@
         </div>
       </div>
       <div class="tw-flex tw-items-center tw-gap-6">
-        <LiteButton @click="saveRecord" variant="primary" class="tw-ml-auto">
+        <LiteButton @click="saveRecordNoArgs" variant="primary" class="tw-ml-auto">
           Save
         </LiteButton>
       </div>
@@ -88,7 +88,7 @@
       <LiteSelect v-model="categoryId" :options="categoryOptions" title="Category" />
       <LiteSelect v-model="contractorId" :options="contractorOptions" title="Contractor" />
       <div class="tw-flex tw-items-center tw-gap-6">
-        <LiteButton @click="saveRecord" variant="primary" class="tw-ml-auto">
+        <LiteButton @click="saveRecordNoArgs" variant="primary" class="tw-ml-auto">
           Save
         </LiteButton>
       </div>
@@ -97,7 +97,7 @@
     <div v-if="activeTab === 'comment'" class="tw-grid tw-gap-2 tw-pt-2">
       <LiteTextarea v-model="comment" placeholder="Comment" :rows="4" :maxlength="2000" />
       <div class="tw-flex tw-items-center tw-gap-6">
-        <LiteButton @click="saveRecord" variant="primary" class="tw-ml-auto">
+        <LiteButton @click="saveRecordNoArgs" variant="primary" class="tw-ml-auto">
           Save
         </LiteButton>
       </div>
@@ -117,12 +117,22 @@
     </div>
 
     <Modal
-      v-if="showMonthChangeModal"
-      title="Cannot Change Month"
-      @close="showMonthChangeModal = false"
-      @ok="showMonthChangeModal = false"
+      v-if="showDateChangeModal"
+      title="Change Date?"
+      secondary-button-label="Cancel"
+      @close="showDateChangeModal = false"
+      @cancel="showDateChangeModal = false"
+      @ok="confirmDateChange"
     >
-      Changing the transaction month is not supported.
+      <div class="tw-grid tw-gap-1">
+        <div>
+          {{ formatNumber(originalTransaction.amount, accountDecimals) }}
+          {{ getShortDescription(originalTransaction.description) }}
+        </div>
+        <div>
+          {{ getLocalDatetime(originalTransaction.datetime) }} -> {{ datetime }}
+        </div>
+      </div>
     </Modal>
     <Modal
       v-if="showDuplicateAttachmentModal"
@@ -193,7 +203,7 @@ import { dbGetAttachment } from "@/repository/attachment";
 import { updateStatistics } from "@/stats";
 import { updateBalance } from "@/balance";
 import { describeRecurrence } from "@/recurrence";
-import { commentMaxLength, deleteTransaction, descriptionMaxLength } from "@/transaction";
+import { commentMaxLength, createTransaction, deleteTransaction, descriptionMaxLength } from "@/transaction";
 import { getState } from "@/state/state";
 import type { Option } from "@/gui/ui/lite-select/LiteSelect.types";
 import type { Transaction, TransactionDirection } from "@/types/data/Transaction";
@@ -235,7 +245,7 @@ const comment = ref("");
 const datetime = ref("");
 const direction = ref<TransactionDirection>("out");
 const isActual = ref(true);
-const showMonthChangeModal = ref(false);
+const showDateChangeModal = ref(false);
 const showRemoveAttachmentModal = ref(false);
 const showDeleteModal = ref(false);
 const attachmentToRemove = ref<string | undefined>();
@@ -490,7 +500,19 @@ const confirmDeleteTransaction = async (): Promise<void> => {
   }
 };
 
-const saveRecord = async (): Promise<void> => {
+const getShortDescription = (value: string): string =>
+  value.length > 50 ? `${value.slice(0, 47)}...` : value;
+  
+const confirmDateChange = async (): Promise<void> => {
+  showDateChangeModal.value = false;
+  await saveRecord(true);
+};
+
+const saveRecordNoArgs = async (): Promise<void> => {
+  await saveRecord();
+};
+
+const saveRecord = async (dateChangeConfirmed = false): Promise<void> => {
   if (
     description.value.trim() === ""
     || amount.value === ""
@@ -499,22 +521,37 @@ const saveRecord = async (): Promise<void> => {
   ) {
     throw new Error("Required fields are missing");
   }
+
+  const transactionDatetime = new Date(datetime.value);
+  if (Number.isNaN(transactionDatetime.getTime())) {
+    throw new Error("Datetime must be valid");
+  }
+
+  const originalDatetime = getLocalDatetime(originalTransaction.value.datetime);
+  const dateChanged = datetime.value.slice(0, 10) !== originalDatetime.slice(0, 10);
+
+  console.log("dateChanged", dateChanged, "dateChangeConfirmed", dateChangeConfirmed);
+  if (dateChanged && !dateChangeConfirmed) {
+    showDateChangeModal.value = true;
+    return;
+  }
+
   const loadingId = setLoadingOn();
   try {
-    const transactionDatetime = new Date(datetime.value);
-    if (Number.isNaN(transactionDatetime.getTime())) {
-      throw new Error("Datetime must be valid");
-    }
     const month = getLocalMonth(originalTransaction.value.datetime);
     const updatedMonth = getLocalMonth(transactionDatetime.toISOString());
-    if (updatedMonth !== month) {
-      showMonthChangeModal.value = true;
-      return;
-    }
     const chunk = getState().chunks[month];
     if (!chunk) {
       throw new Error(`Chunk not found: ${month}`);
     }
+
+    const originalExists = chunk.transactions.some(
+      transaction => transaction.id === originalTransaction.value.id,
+    );
+    if (!originalExists) {
+      throw new Error(`Transaction not found in chunk: ${originalTransaction.value.id}`);
+    }
+
     for (const attachment of attachments.value) {
       if (attachment.file !== undefined && !attachment.deleted) {
         await saveAttachment(attachment.id, {
@@ -524,6 +561,7 @@ const saveRecord = async (): Promise<void> => {
         });
       }
     }
+
     const updatedAttachments = [
       ...originalTransaction.value.attachments
         .filter(attachment =>
@@ -547,6 +585,7 @@ const saveRecord = async (): Promise<void> => {
           && attachments.value.some(item => item.id === attachment.id && !item.deleted)
         ),
     ];
+
     const updatedTransaction: Transaction = {
       ...originalTransaction.value,
       updatedAt: new Date().toISOString(),
@@ -561,32 +600,60 @@ const saveRecord = async (): Promise<void> => {
       isActual: isFutureDate.value ? false : isActual.value,
       comment: comment.value.slice(0, commentMaxLength),
     };
-    await saveChunkData({
-      key: month,
-      data: {
-        ...chunk,
-        transactions: chunk.transactions.map(transaction =>
-          transaction.id === originalTransaction.value.id
-            ? updatedTransaction
-            : transaction
-        ),
-      },
-    });
-    await updateStatistics(
-      month,
-      originalTransaction.value.accountId,
-      (updatedTransaction.direction === "in" ? updatedTransaction.amount : 0) -
-        (originalTransaction.value.direction === "in" ? originalTransaction.value.amount : 0),
-      (updatedTransaction.direction === "out" ? updatedTransaction.amount : 0) -
-        (originalTransaction.value.direction === "out" ? originalTransaction.value.amount : 0),
-    );
+
     const balanceDelta = (transaction: Transaction): number =>
       transaction.direction === "in" ? transaction.amount : -transaction.amount;
-    await updateBalance(
-      month,
-      originalTransaction.value.accountId,
-      balanceDelta(updatedTransaction) - balanceDelta(originalTransaction.value),
-    );
+    const incomeDelta = (transaction: Transaction): number =>
+      transaction.direction === "in" ? transaction.amount : 0;
+    const outcomeDelta = (transaction: Transaction): number =>
+      transaction.direction === "out" ? transaction.amount : 0;
+
+    if (updatedMonth === month) {
+      await saveChunkData({
+        key: month,
+        data: {
+          ...chunk,
+          transactions: chunk.transactions.map(transaction =>
+            transaction.id === originalTransaction.value.id
+              ? updatedTransaction
+              : transaction
+          ),
+        },
+      });
+
+      await updateStatistics(
+        month,
+        originalTransaction.value.accountId,
+        incomeDelta(updatedTransaction) - incomeDelta(originalTransaction.value),
+        outcomeDelta(updatedTransaction) - outcomeDelta(originalTransaction.value),
+      );
+      await updateBalance(
+        month,
+        originalTransaction.value.accountId,
+        balanceDelta(updatedTransaction) - balanceDelta(originalTransaction.value),
+      );
+    } else {
+      await deleteTransaction(originalTransaction.value, false);
+
+      /**
+       *  *DO NOT REMOVE THIS COMMENT* 
+       * Moving creates a new transaction ID. This is safe while transaction IDs
+       * are not referenced by other entities.
+       */
+      await createTransaction({
+        direction: updatedTransaction.direction,
+        amount: updatedTransaction.amount,
+        accountId: updatedTransaction.accountId,
+        description: updatedTransaction.description,
+        datetime: updatedTransaction.datetime,
+        attachments: updatedTransaction.attachments,
+        categoryId: updatedTransaction.categoryId,
+        contractorId: updatedTransaction.contractorId,
+        isActual: updatedTransaction.isActual,
+        comment: updatedTransaction.comment,
+      });
+    }
+
     originalTransaction.value = updatedTransaction;
   } finally {
     setLoadingOff(loadingId);

@@ -1,4 +1,3 @@
-
 import { getState } from "@/state/state";
 import { deleteAttachment, saveChunkData } from "@/data-flow";
 import { updateStatistics } from "@/stats";
@@ -91,7 +90,14 @@ export const createTransaction = async (
   );
 };
 
-export const deleteTransaction = async (transaction: Transaction) => {
+/**
+ * 
+ * @param deleteAttachments - used for moving transactions, where attachments are not deleted
+ */
+export const deleteTransaction = async (
+  transaction: Transaction,
+  deleteAttachments = true,
+) => {
   const month = getLocalMonth(transaction.datetime);
   const chunk = getState().chunks[month];
 
@@ -113,7 +119,7 @@ export const deleteTransaction = async (transaction: Transaction) => {
     },
   });
 
-  if (!transaction.isActual) {
+  if (!transaction.isActual && deleteAttachments) {
     for (const attachment of transaction.attachments) {
       await deleteAttachment(attachment.id);
     }

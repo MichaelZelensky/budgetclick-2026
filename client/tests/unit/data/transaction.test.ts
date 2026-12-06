@@ -1,3 +1,4 @@
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import CreateRecord from "@/gui/views/dashboard/CreateRecord.vue";
@@ -397,6 +398,16 @@ describe("transactions CRUD", () => {
     await findSaveButton(wrapper)?.trigger("click");
     await flushPromises();
 
+    const dialog = wrapper.find('[role="dialog"]');
+
+    expect(dialog.exists()).toBe(true);
+    expect(dialog.text()).toContain("Change Date?");
+    expect(saveChunkData).not.toHaveBeenCalled();
+
+    await dialog.findAll("button")[0].trigger("click");
+    await flushPromises();
+
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
     expect(saveAttachment).not.toHaveBeenCalled();
     expect(saveChunkData).toHaveBeenCalledOnce();
 
