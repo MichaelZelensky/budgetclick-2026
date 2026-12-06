@@ -135,7 +135,7 @@
       @ok="closeAttachmentSizeModal"
     >
       Attachments must be smaller than 5 MB.
-      <div v-if="pendingOversizedImage" class="tw-mt-2 tw-break-all tw-bg-sky-500/20 tw-text-sky-400">
+      <div v-if="pendingOversizedImage" class="tw-mt-2 tw-break-all accent accent-info">
         {{ getShortFileName(pendingOversizedImage.name) }}
       </div>
       <LiteButton

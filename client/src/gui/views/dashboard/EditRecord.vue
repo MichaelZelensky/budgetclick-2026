@@ -124,13 +124,15 @@
       @cancel="showDateChangeModal = false"
       @ok="confirmDateChange"
     >
-      <div class="tw-grid tw-gap-1">
-        <div>
-          {{ formatNumber(originalTransaction.amount, accountDecimals) }}
+      <div class="tw-grid tw-gap-2 tw-text-sm">
+        <div class="tw-break-all">
+          <span class="accent accent-neutral tw-font-normal">{{ formatNumber(originalTransaction.amount, accountDecimals) }} {{ accountCurrency }}</span>
           {{ getShortDescription(originalTransaction.description) }}
         </div>
-        <div>
-          {{ getLocalDatetime(originalTransaction.datetime) }} -> {{ datetime }}
+        <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+          <span class="accent accent-neutral">{{ formatDate(originalTransaction.datetime) }}</span>
+          <span class="tw-text-base tw-text-zinc-400">&rarr;</span>
+          <span class="accent accent-info">{{ formatDate(datetime) }}</span>
         </div>
       </div>
     </Modal>
@@ -149,7 +151,7 @@
       @ok="closeAttachmentSizeModal"
     >
       Attachments must be smaller than 5 MB.
-      <div v-if="pendingOversizedImage" class="tw-mt-2 tw-break-all tw-bg-sky-500/20 tw-text-sky-400">
+      <div v-if="pendingOversizedImage" class="tw-mt-2 tw-break-all accent accent-info">
         {{ getShortFileName(pendingOversizedImage.name) }}
       </div>
       <LiteButton
@@ -317,6 +319,10 @@ const accountOptions = computed<Option[]>(() =>
 
 const accountDecimals = computed(() =>
   getState().referenceData.accounts?.accounts.find(x => x.id === accountId.value)?.decimals ?? 2
+);
+
+const accountCurrency = computed(() =>
+  getState().referenceData.accounts?.accounts.find(x => x.id === accountId.value)?.currency ?? ""
 );
 
 const categoryOptions = computed<Option[]>(() => [
@@ -502,6 +508,9 @@ const confirmDeleteTransaction = async (): Promise<void> => {
 
 const getShortDescription = (value: string): string =>
   value.length > 50 ? `${value.slice(0, 47)}...` : value;
+
+const formatDate = (value: string): string =>
+  new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
   
 const confirmDateChange = async (): Promise<void> => {
   showDateChangeModal.value = false;

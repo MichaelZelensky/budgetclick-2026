@@ -84,3 +84,19 @@ p {
     min-width: 60rem;
   }
 }
+
+.accent {
+  @apply tw-rounded tw-px-1.5 tw-font-mono tw-text-xs tw-font-semibold;
+}
+
+.accent-neutral {
+  @apply tw-bg-zinc-700 tw-text-zinc-100;
+}
+
+.accent-info {
+  @apply tw-bg-sky-500/20 tw-text-sky-400;
+}
+
+.accent-danger {
+  @apply tw-bg-red-500/20 tw-text-red-400;
+}
