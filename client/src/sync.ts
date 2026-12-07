@@ -28,10 +28,7 @@ import validateStatisticsStorage from "@/validators/default/StatisticsStorage.js
 import validateBalanceStorage from "@/validators/default/BalanceStorage.js";
 import { dbGetStatistics, dbSaveStatistics } from "@/repository/statistics";
 import { StatisticsStorage } from "@/types/storage/StatisticsStorage";
-
-const decodeData = (body: ArrayBuffer): unknown => {
-  return JSON.parse(new TextDecoder().decode(body));
-};
+import { decodeData } from "./utils/data";
 
 const loadRemoteObject = async <T>(
   entry: ManifestEntry,
@@ -42,7 +39,7 @@ const loadRemoteObject = async <T>(
     return null;
   }
   const body = await getFile(entry.objectKey);
-  const value = decodeData(body);
+  const value = decodeData<unknown>(body);
   if (!validator(value)) {
     throw new Error(`Invalid ${name}`);
   }

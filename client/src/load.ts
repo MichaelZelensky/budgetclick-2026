@@ -5,10 +5,7 @@ import { logger } from "@/logger";
 import type { ChunkStorage } from "@/types/storage/ChunkStorage";
 import type { Manifest, ManifestEntry } from "@/types/storage/Manifest";
 import validateChunkStorage from "@/validators/default/ChunkStorage.js";
-
-const decodeData = (body: ArrayBuffer): unknown => {
-  return JSON.parse(new TextDecoder().decode(body));
-};
+import { decodeData } from "@/utils/data";
 
 const loadRemoteChunk = async (
   entry: ManifestEntry,
@@ -18,7 +15,7 @@ const loadRemoteChunk = async (
     return null;
   }
   const body = await getFile(entry.objectKey);
-  const value = decodeData(body);
+  const value = decodeData<unknown>(body);
   if (!validateChunkStorage(value)) {
     throw new Error("Invalid transaction chunk");
   }
