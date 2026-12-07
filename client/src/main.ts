@@ -12,8 +12,26 @@ const main = async () => {
     .mount("#app");
 };
 
+const clearCacheAndRestart = async () => {
+  try {
+    const registrations = await navigator.serviceWorker?.getRegistrations() ?? [];
+    await Promise.all(registrations.map(r => r.unregister()));
+    const keys = await caches.keys();
+    await Promise.all(keys.map(k => caches.delete(k)));
+  } catch (e) {
+    logger.error(e);
+  }
+  location.replace(`${location.pathname}?_r=${Date.now()}`);
+};
+
 main().catch(error => {
   logger.error(error);
-  document.body.innerHTML = `         <h1>Startup failed</h1>         <pre>${String(error)}</pre>
-    `;
+  document.body.innerHTML = `
+    <h1>Startup failed</h1>
+    <pre></pre>
+    <button id="fix">Try to clear cache and restart/reinstall the app</button>
+    <p>Your data is not deleted. Only the app cache is cleared.</p>
+  `;
+  document.querySelector("pre")!.textContent = String(error);
+  document.getElementById("fix")!.onclick = () => void clearCacheAndRestart();
 });
