@@ -1,31 +1,42 @@
 import { getDatabase } from "@/database";
-import { dbGetAccounts } from "@/repository/account";
+import { dbGetAccounts, dbSaveAccounts } from "@/repository/account";
 import { dbGetBalances } from "@/repository/balance";
-import { dbGetCategories } from "@/repository/category";
-import { dbGetContractors } from "@/repository/contractor";
+import { dbGetCategories, dbSaveCategories } from "@/repository/category";
+import { dbGetContractors, dbSaveContractors } from "@/repository/contractor";
 import { dbGetChunks } from "@/repository/transaction";
 import { dbGetStatistics } from "@/repository/statistics";
-import { dbGetRates } from "@/repository/rates";
-import { dbGetRecurrences } from "@/repository/recurrence";
+import { dbGetRates, dbSaveRates } from "@/repository/rates";
+import { dbGetRecurrences, dbSaveRecurrences } from "@/repository/recurrence";
 import { updateReferenceDataState, updateState } from "@/state/state";
-import { ReferenceDataKey } from "@/types/AppState";
+import { ReferenceDataKey, ReferenceDataTypes } from "@/types/AppState";
 
 const encryptionKeyStore = "encryptionKeys";
 
+export const referenceDataGetters: { [K in ReferenceDataKey]: () => Promise<ReferenceDataTypes[K] | null | undefined> } = {
+  [ReferenceDataKey.Accounts]: dbGetAccounts,
+  [ReferenceDataKey.Categories]: dbGetCategories,
+  [ReferenceDataKey.Contractors]: dbGetContractors,
+  [ReferenceDataKey.Rates]: dbGetRates,
+  [ReferenceDataKey.Recurrences]: dbGetRecurrences,
+};
+
+export const referenceDataSavers: { [K in ReferenceDataKey]: (data: ReferenceDataTypes[K]) => Promise<void> } = {
+  [ReferenceDataKey.Accounts]: dbSaveAccounts,
+  [ReferenceDataKey.Categories]: dbSaveCategories,
+  [ReferenceDataKey.Contractors]: dbSaveContractors,
+  [ReferenceDataKey.Rates]: dbSaveRates,
+  [ReferenceDataKey.Recurrences]: dbSaveRecurrences,
+};
+
+const initializeReferenceData = async <K extends ReferenceDataKey>(key: K): Promise<void> => {
+  updateReferenceDataState(key, (await referenceDataGetters[key]()) ?? null);
+};
+
 export const initializeData = async (): Promise<void> => {
-  const accounts = await dbGetAccounts();
-  const categories = await dbGetCategories();
-  const contractors = await dbGetContractors();
+  await Promise.all(Object.values(ReferenceDataKey).map(x => initializeReferenceData(x)));
   const chunks = await dbGetChunks();
   const statistics = await dbGetStatistics();
   const balances = await dbGetBalances();
-  const rates = await dbGetRates();
-  const recurrences = await dbGetRecurrences();
-  updateReferenceDataState(ReferenceDataKey.Accounts, accounts);
-  updateReferenceDataState(ReferenceDataKey.Categories, categories);
-  updateReferenceDataState(ReferenceDataKey.Contractors, contractors);
-  updateReferenceDataState(ReferenceDataKey.Rates, rates);
-  updateReferenceDataState(ReferenceDataKey.Recurrences, recurrences);
   updateState("chunks", chunks);
   updateState("statistics", statistics);
   updateState("balances", balances);

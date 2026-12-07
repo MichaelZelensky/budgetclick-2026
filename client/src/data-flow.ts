@@ -2,11 +2,7 @@ import { toRaw } from "vue";
 import { getState, updateReferenceDataState, updateChunksState, updateState } from "@/state/state";
 import { getManifest, saveManifest, clearManifestPending, manifestKey } from "@/manifest";
 import { deleteFile, getFile, putFile } from "@/storage";
-import { dbSaveAccounts } from "@/repository/account";
-import { dbSaveCategories } from "@/repository/category";
-import { dbSaveContractors } from "@/repository/contractor";
-import { dbSaveRates } from "@/repository/rates";
-import { dbSaveRecurrences } from "@/repository/recurrence";
+import { referenceDataSavers } from "@/repository/data";
 import { dbSaveChunk } from "@/repository/transaction";
 import { dbDeleteAttachment, dbGetAttachment, dbSaveAttachment } from "@/repository/attachment";
 import { dbSaveStatistics } from "@/repository/statistics";
@@ -84,14 +80,6 @@ const updateStorageMetadata = <T extends AccountsStorage | CategoriesStorage | C
 
 const getErrorMessage = (error: unknown): string => {
   return error instanceof Error ? error.message : "Failed to save data";
-};
-
-const referenceDataSavers: { [K in ReferenceDataKey]: (data: ReferenceDataTypes[K]) => Promise<void> } = {
-  [ReferenceDataKey.Accounts]: dbSaveAccounts,
-  [ReferenceDataKey.Categories]: dbSaveCategories,
-  [ReferenceDataKey.Contractors]: dbSaveContractors,
-  [ReferenceDataKey.Rates]: dbSaveRates,
-  [ReferenceDataKey.Recurrences]: dbSaveRecurrences,
 };
 
 export const saveReferenceData = async <K extends ReferenceDataKey>({ key, data }: SaveDataInput<K>): Promise<void> => {

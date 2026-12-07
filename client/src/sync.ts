@@ -1,21 +1,12 @@
-import { dbGetAccounts, dbSaveAccounts } from "@/repository/account";
 import { dbGetBalances, dbSaveBalances } from "@/repository/balance";
-import { dbGetCategories, dbSaveCategories } from "@/repository/category";
-import { dbGetContractors, dbSaveContractors } from "@/repository/contractor";
-import { dbGetRates, dbSaveRates } from "@/repository/rates";
-import { dbGetRecurrences, dbSaveRecurrences } from "@/repository/recurrence";
 import { dbGetChunks, dbSaveChunk } from "@/repository/transaction";
+import { referenceDataGetters, referenceDataSavers } from "@/repository/data";
 import { getManifest } from "@/manifest";
 import { getFile } from "@/storage";
 import { loadInitialTransactionChunks } from "@/load";
 import { updateChunksState, updateReferenceDataState, updateState } from "@/state/state";
-import { ReferenceDataKey } from "@/types/AppState";
-import type { AccountsStorage } from "@/types/storage/AccountsStorage";
+import { ReferenceDataKey, ReferenceDataTypes } from "@/types/AppState";
 import type { BalanceStorage } from "@/types/storage/BalanceStorage";
-import type { CategoriesStorage } from "@/types/storage/CategoriesStorage";
-import type { ContractorsStorage } from "@/types/storage/ContractorsStorage";
-import type { CurrencyRatesStorage } from "@/types/storage/CurrencyRatesStorage";
-import type { RecurrencesStorage } from "@/types/storage/RecurrencesStorage";
 import type { ChunkStorage } from "@/types/storage/ChunkStorage";
 import type { Manifest, ManifestEntry } from "@/types/storage/Manifest";
 import validateAccountsStorage from "@/validators/default/AccountsStorage.js";
@@ -28,7 +19,15 @@ import validateStatisticsStorage from "@/validators/default/StatisticsStorage.js
 import validateBalanceStorage from "@/validators/default/BalanceStorage.js";
 import { dbGetStatistics, dbSaveStatistics } from "@/repository/statistics";
 import { StatisticsStorage } from "@/types/storage/StatisticsStorage";
-import { decodeData } from "./utils/data";
+import { decodeData } from "@/utils/data";
+
+const referenceDataValidators: { [K in ReferenceDataKey]: { validator: (value: unknown) => boolean; name: string } } = {
+  [ReferenceDataKey.Accounts]: { validator: validateAccountsStorage, name: "accounts" },
+  [ReferenceDataKey.Categories]: { validator: validateCategoriesStorage, name: "categories" },
+  [ReferenceDataKey.Contractors]: { validator: validateContractorsStorage, name: "contractors" },
+  [ReferenceDataKey.Rates]: { validator: validateCurrencyRatesStorage, name: "currency rates" },
+  [ReferenceDataKey.Recurrences]: { validator: validateRecurrencesStorage, name: "recurrences" },
+};
 
 const loadRemoteObject = async <T>(
   entry: ManifestEntry,
@@ -50,33 +49,25 @@ const loadRemoteObject = async <T>(
   return data;
 };
 
+const loadRemoteReference = <K extends ReferenceDataKey>(manifest: Manifest, key: K) => {
+  const { validator, name } = referenceDataValidators[key];
+  return loadRemoteObject<ReferenceDataTypes[K]>(manifest.references[key], validator, name);
+};
+
+const saveReference = async <K extends ReferenceDataKey>(key: K, data: ReferenceDataTypes[K] | null): Promise<void> => {
+  if (data !== null) {
+    await referenceDataSavers[key](data);
+  }
+  updateReferenceDataState(key, data);
+};
+
 export const importRemoteData = async (manifest: Manifest): Promise<void> => {
   const [accounts, categories, contractors, rates, recurrences, chunks, balances, statistics] = await Promise.all([
-    loadRemoteObject<AccountsStorage>(
-      manifest.references.accounts,
-      validateAccountsStorage,
-      "accounts",
-    ),
-    loadRemoteObject<CategoriesStorage>(
-      manifest.references.categories,
-      validateCategoriesStorage,
-      "categories",
-    ),
-    loadRemoteObject<ContractorsStorage>(
-      manifest.references.contractors,
-      validateContractorsStorage,
-      "contractors",
-    ),
-    loadRemoteObject<CurrencyRatesStorage>(
-      manifest.references.rates,
-      validateCurrencyRatesStorage,
-      "currency rates",
-    ),
-    loadRemoteObject<RecurrencesStorage>(
-      manifest.references.recurrences,
-      validateRecurrencesStorage,
-      "recurrences",
-    ),
+    loadRemoteReference(manifest, ReferenceDataKey.Accounts),
+    loadRemoteReference(manifest, ReferenceDataKey.Categories),
+    loadRemoteReference(manifest, ReferenceDataKey.Contractors),
+    loadRemoteReference(manifest, ReferenceDataKey.Rates),
+    loadRemoteReference(manifest, ReferenceDataKey.Recurrences),
     loadInitialTransactionChunks(manifest),
     loadRemoteObject<BalanceStorage>(
       manifest.balances,
@@ -89,21 +80,11 @@ export const importRemoteData = async (manifest: Manifest): Promise<void> => {
       "statistics",
     ),
   ]);
-  if (accounts !== null) {
-    await dbSaveAccounts(accounts);
-  }
-  if (categories !== null) {
-    await dbSaveCategories(categories);
-  }
-  if (contractors !== null) {
-    await dbSaveContractors(contractors);
-  }
-  if (rates !== null) {
-    await dbSaveRates(rates);
-  }
-  if (recurrences !== null) {
-    await dbSaveRecurrences(recurrences);
-  }
+  await saveReference(ReferenceDataKey.Accounts, accounts);
+  await saveReference(ReferenceDataKey.Categories, categories);
+  await saveReference(ReferenceDataKey.Contractors, contractors);
+  await saveReference(ReferenceDataKey.Rates, rates);
+  await saveReference(ReferenceDataKey.Recurrences, recurrences);
   if (balances !== null) {
     await dbSaveBalances(balances);
   }
@@ -114,78 +95,23 @@ export const importRemoteData = async (manifest: Manifest): Promise<void> => {
     await dbSaveChunk(month, chunk);
     updateChunksState(month, chunk);
   }
-  updateReferenceDataState(ReferenceDataKey.Accounts, accounts);
-  updateReferenceDataState(ReferenceDataKey.Categories, categories);
-  updateReferenceDataState(ReferenceDataKey.Contractors, contractors);
-  updateReferenceDataState(ReferenceDataKey.Rates, rates);
-  updateReferenceDataState(ReferenceDataKey.Recurrences, recurrences);
   updateState("balances", balances);
   updateState("statistics", statistics);
 };
 
+const synchronizeReferenceItem = async <K extends ReferenceDataKey>(manifest: Manifest, key: K): Promise<void> => {
+  const local = await referenceDataGetters[key]();
+  if (manifest.references[key].version <= (local?.metadata.version ?? 0)) {
+    return;
+  }
+  const remote = await loadRemoteReference(manifest, key);
+  if (remote !== null) {
+    await saveReference(key, remote);
+  }
+};
+
 const synchronizeReferenceData = async (manifest: Manifest): Promise<void> => {
-  const [accounts, categories, contractors, rates, recurrences] = await Promise.all([
-    dbGetAccounts(),
-    dbGetCategories(),
-    dbGetContractors(),
-    dbGetRates(),
-    dbGetRecurrences(),
-  ]);
-  if (manifest.references.accounts.version > (accounts?.metadata.version ?? 0)) {
-    const remoteAccounts = await loadRemoteObject<AccountsStorage>(
-      manifest.references.accounts,
-      validateAccountsStorage,
-      "accounts",
-    );
-    if (remoteAccounts !== null) {
-      await dbSaveAccounts(remoteAccounts);
-      updateReferenceDataState(ReferenceDataKey.Accounts, remoteAccounts);
-    }
-  }
-  if (manifest.references.categories.version > (categories?.metadata.version ?? 0)) {
-    const remoteCategories = await loadRemoteObject<CategoriesStorage>(
-      manifest.references.categories,
-      validateCategoriesStorage,
-      "categories",
-    );
-    if (remoteCategories !== null) {
-      await dbSaveCategories(remoteCategories);
-      updateReferenceDataState(ReferenceDataKey.Categories, remoteCategories);
-    }
-  }
-  if (manifest.references.contractors.version > (contractors?.metadata.version ?? 0)) {
-    const remoteContractors = await loadRemoteObject<ContractorsStorage>(
-      manifest.references.contractors,
-      validateContractorsStorage,
-      "contractors",
-    );
-    if (remoteContractors !== null) {
-      await dbSaveContractors(remoteContractors);
-      updateReferenceDataState(ReferenceDataKey.Contractors, remoteContractors);
-    }
-  }
-  if (manifest.references.rates.version > (rates?.metadata.version ?? 0)) {
-    const remoteRates = await loadRemoteObject<CurrencyRatesStorage>(
-      manifest.references.rates,
-      validateCurrencyRatesStorage,
-      "currency rates",
-    );
-    if (remoteRates !== null) {
-      await dbSaveRates(remoteRates);
-      updateReferenceDataState(ReferenceDataKey.Rates, remoteRates);
-    }
-  }
-  if (manifest.references.recurrences.version > (recurrences?.metadata.version ?? 0)) {
-    const remoteRecurrences = await loadRemoteObject<RecurrencesStorage>(
-      manifest.references.recurrences,
-      validateRecurrencesStorage,
-      "recurrences",
-    );
-    if (remoteRecurrences !== null) {
-      await dbSaveRecurrences(remoteRecurrences);
-      updateReferenceDataState(ReferenceDataKey.Recurrences, remoteRecurrences);
-    }
-  }
+  await Promise.all(Object.values(ReferenceDataKey).map(x => synchronizeReferenceItem(manifest, x)));
 };
 
 const synchronizeChunks = async (manifest: Manifest): Promise<void> => {

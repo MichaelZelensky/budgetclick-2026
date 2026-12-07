@@ -23,14 +23,17 @@ vi.mock("@/storage", () => ({
 }));
 
 vi.mock("@/repository/account", () => ({
+  dbGetAccounts: vi.fn(),
   dbSaveAccounts: vi.fn(),
 }));
 
 vi.mock("@/repository/category", () => ({
+  dbGetCategories: vi.fn(),
   dbSaveCategories: vi.fn(),
 }));
 
 vi.mock("@/repository/contractor", () => ({
+  dbGetContractors: vi.fn(),
   dbSaveContractors: vi.fn(),
 }));
 
