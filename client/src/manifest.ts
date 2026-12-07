@@ -93,11 +93,6 @@ export const getRawManifest = (): Promise<ArrayBuffer | null> => {
   return getRawFile(manifestKey);
 };
 
-export const decryptRemoteManifest = async (body: ArrayBuffer): Promise<Manifest> => {
-  const decrypted = await decryptData(body);
-  return validateManifestData(decodeData<Manifest>(decrypted));
-};
-
 export const initializeManifest = async (): Promise<boolean> => {
   try {
     const body = await getFile(manifestKey);
