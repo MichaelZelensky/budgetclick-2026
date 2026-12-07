@@ -4,6 +4,11 @@ import { createRecurrence, createRecurrenceForm, createRecurrenceFormFromTransac
 import { getLocalDatetime, getLocalMonth } from "@/utils/date";
 import type { Recurrence } from "@/types/data/Recurrence";
 import type { Transaction } from "@/types/data/Transaction";
+import { loadAllChunks } from "@/load";
+
+vi.mock("@/load", () => ({
+  loadAllChunks: vi.fn(),
+}));
 
 const mocks = vi.hoisted(() => ({
   counter: { value: 0 },
@@ -20,7 +25,7 @@ vi.mock("@/data-flow", () => ({
   saveReferenceData: mocks.saveReferenceData,
 }));
 
-vi.mock("@/sync", () => ({
+vi.mock("@/load", () => ({
   loadAllChunks: mocks.loadAllChunks,
 }));
 

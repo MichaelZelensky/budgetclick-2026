@@ -2,12 +2,51 @@ import { dbGetChunks, dbSaveChunk } from "@/repository/transaction";
 import { getFile } from "@/storage";
 import { updateChunksState } from "@/state/state";
 import { logger } from "@/logger";
+import { ReferenceDataKey, ReferenceDataTypes } from "@/types/AppState";
+import { decodeData } from "@/utils/data";
 import type { ChunkStorage } from "@/types/storage/ChunkStorage";
 import type { Manifest, ManifestEntry } from "@/types/storage/Manifest";
+import validateAccountsStorage from "@/validators/default/AccountsStorage.js";
+import validateCategoriesStorage from "@/validators/default/CategoriesStorage.js";
+import validateContractorsStorage from "@/validators/default/ContractorsStorage.js";
+import validateCurrencyRatesStorage from "@/validators/default/CurrencyRatesStorage.js";
+import validateRecurrencesStorage from "@/validators/default/RecurrencesStorage.js";
 import validateChunkStorage from "@/validators/default/ChunkStorage.js";
-import { decodeData } from "@/utils/data";
 
-const loadRemoteChunk = async (
+const referenceDataValidators: { [K in ReferenceDataKey]: { validator: (value: unknown) => boolean; name: string } } = {
+  [ReferenceDataKey.Accounts]: { validator: validateAccountsStorage, name: "accounts" },
+  [ReferenceDataKey.Categories]: { validator: validateCategoriesStorage, name: "categories" },
+  [ReferenceDataKey.Contractors]: { validator: validateContractorsStorage, name: "contractors" },
+  [ReferenceDataKey.Rates]: { validator: validateCurrencyRatesStorage, name: "currency rates" },
+  [ReferenceDataKey.Recurrences]: { validator: validateRecurrencesStorage, name: "recurrences" },
+};
+
+export const loadRemoteObject = async <T>(
+  entry: ManifestEntry,
+  validator: (value: unknown) => boolean,
+  name: string,
+): Promise<T | null> => {
+  if (entry.version === 0) {
+    return null;
+  }
+  const body = await getFile(entry.objectKey);
+  const value = decodeData<unknown>(body);
+  if (!validator(value)) {
+    throw new Error(`Invalid ${name}`);
+  }
+  const data = value as T & { metadata: { version: number } };
+  if (data.metadata.version !== entry.version) {
+    throw new Error(`Remote ${name} version mismatch`);
+  }
+  return data;
+};
+
+export const loadRemoteReference = <K extends ReferenceDataKey>(manifest: Manifest, key: K) => {
+  const { validator, name } = referenceDataValidators[key];
+  return loadRemoteObject<ReferenceDataTypes[K]>(manifest.references[key], validator, name);
+};
+
+export const loadRemoteChunk = async (
   entry: ManifestEntry,
   month: string,
 ): Promise<ChunkStorage | null> => {
@@ -64,6 +103,10 @@ const loadChunks = async (
   }
 
   return chunks;
+};
+
+export const loadAllChunks = (manifest: Manifest): Promise<Record<string, ChunkStorage>> => {
+  return loadChunks(manifest, Object.keys(manifest.chunks), Infinity);
 };
 
 const getCurrentDate = (): string => {

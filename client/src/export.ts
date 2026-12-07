@@ -7,7 +7,7 @@ import { dbGetRates } from "@/repository/rates";
 import { dbGetRecurrences } from "@/repository/recurrence";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import { getManifest } from "@/manifest";
-import { loadAllChunks } from "@/sync";
+import { loadAllChunks } from "@/load";
 import { getFile } from "@/storage";
 import { decodeBlob, decodeData } from "@/utils/data";
 

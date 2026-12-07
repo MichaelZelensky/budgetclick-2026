@@ -8,7 +8,7 @@ import { dbGetContractors } from "@/repository/contractor";
 import { dbGetRates } from "@/repository/rates";
 import { dbGetRecurrences } from "@/repository/recurrence";
 import { getManifest } from "@/manifest";
-import { loadAllChunks } from "@/sync";
+import { loadAllChunks } from "@/load";
 import { getFile } from "@/storage";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 
@@ -40,7 +40,7 @@ const manifestMocks = vi.hoisted(() => ({
   getManifest: vi.fn(),
 }));
 
-const syncMocks = vi.hoisted(() => ({
+const loadMocks = vi.hoisted(() => ({
   loadAllChunks: vi.fn(),
 }));
 
@@ -72,7 +72,7 @@ vi.mock("@/repository/recurrence", () => recurrenceMocks);
 
 vi.mock("@/manifest", () => manifestMocks);
 
-vi.mock("@/sync", () => syncMocks);
+vi.mock("@/load", () => loadMocks);
 
 vi.mock("@/storage", () => storageMocks);
 

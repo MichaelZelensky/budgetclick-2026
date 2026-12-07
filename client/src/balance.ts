@@ -1,7 +1,7 @@
 import Big from "big.js";
 import { getManifest } from "@/manifest";
 import { getState } from "@/state/state";
-import { loadAllChunks } from "@/sync";
+import { loadAllChunks } from "@/load";
 import type { Balance } from "@/types/data/Balance";
 import type { ChunkStorage } from "@/types/storage/ChunkStorage";
 import type { BalanceStorage } from "@/types/storage/BalanceStorage";

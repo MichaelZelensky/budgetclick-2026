@@ -1,6 +1,6 @@
 import { getManifest } from "@/manifest";
 import { getState } from "@/state/state";
-import { loadAllChunks } from "@/sync";
+import { loadAllChunks } from "@/load";
 import type { ChunkStorage } from "@/types/storage/ChunkStorage";
 import type { MonthlyStatistics, StatisticsStorage } from "@/types/storage/StatisticsStorage";
 import { saveStatisticsData } from "@/data-flow";

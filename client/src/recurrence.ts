@@ -1,7 +1,7 @@
 import { getState } from "@/state/state";
 import { saveChunkData, saveReferenceData } from "@/data-flow";
 import { getManifest } from "@/manifest";
-import { loadAllChunks } from "@/sync";
+import { loadAllChunks } from "@/load";
 import { rebuildStatistics } from "@/stats";
 import { rebuildBalances } from "@/balance";
 import { ReferenceDataKey } from "@/types/AppState";
