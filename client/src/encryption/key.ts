@@ -40,16 +40,15 @@ const deriveEncryptionKey = async (
   );
 };
 
-const getStoredEncryptionKey = (): Promise<EncryptionKeyRecord | undefined> => {
-  return new Promise(async (resolve, reject) => {
-    const transaction = (await getDatabase()).transaction(encryptionKeyStore, "readonly");
-    const request = transaction.objectStore(encryptionKeyStore).get(encryptionKeyId);
-    request.onsuccess = () => {
-      resolve(request.result as EncryptionKeyRecord | undefined);
-    };
-    request.onerror = () => {
-      reject(request.error ?? new Error("Failed to load encryption key"));
-    };
+const getStoredEncryptionKey = async (): Promise<EncryptionKeyRecord | undefined> => {
+  const db = await getDatabase();
+  return new Promise((resolve, reject) => {
+    const request = db
+      .transaction(encryptionKeyStore, "readonly")
+      .objectStore(encryptionKeyStore)
+      .get(encryptionKeyId);
+    request.onsuccess = () => resolve(request.result as EncryptionKeyRecord | undefined);
+    request.onerror = () => reject(request.error ?? new Error("Failed to load encryption key"));
   });
 };
 
