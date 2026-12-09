@@ -187,13 +187,13 @@ const selectedTransactions = computed<Transaction[]>(() => {
   );
 
   const currentAndFutureTransactions = cachedTransactions
-    .filter(transaction => getLocalDate(transaction.datetime) >= currentDateString)
+    .filter(transaction => !transaction.isDeleted && getLocalDate(transaction.datetime) >= currentDateString)
     .sort((a, b) => a.datetime.localeCompare(b.datetime));
 
   const initialTransactions = currentAndFutureTransactions.length > 0
     ? currentAndFutureTransactions.slice(0, 20)
     : cachedTransactions
-        .filter(transaction => getLocalDate(transaction.datetime) < currentDateString)
+        .filter(transaction => !transaction.isDeleted && getLocalDate(transaction.datetime) < currentDateString)
         .sort((a, b) => b.datetime.localeCompare(a.datetime))
         .slice(0, 20);
 
@@ -204,12 +204,12 @@ const selectedTransactions = computed<Transaction[]>(() => {
     ...earlierTransactions.value
       .map(transaction => cachedTransactionsById.get(transaction.id))
       .filter((transaction): transaction is Transaction =>
-        transaction !== undefined && !initialTransactionIds.has(transaction.id)
+        transaction !== undefined && !transaction.isDeleted && !initialTransactionIds.has(transaction.id)
       ),
     ...laterTransactions.value
       .map(transaction => cachedTransactionsById.get(transaction.id))
       .filter((transaction): transaction is Transaction =>
-        transaction !== undefined && !initialTransactionIds.has(transaction.id)
+        transaction !== undefined && !transaction.isDeleted && !initialTransactionIds.has(transaction.id)
       ),
   ];
 });
@@ -223,6 +223,7 @@ const transactions = computed<SpreadsheetRow[]>(() => {
   const balances = new Map<string, Big>();
   const chunkTransactions = Object.values(state.chunks)
     .flatMap(chunk => chunk.transactions)
+    .filter(transaction => !transaction.isDeleted)
     .sort((a, b) => a.datetime.localeCompare(b.datetime));
 
   const currentDateTime = new Date().toISOString();
@@ -307,7 +308,7 @@ const canLoadEarlier = computed(() => {
   const chunk = state.chunks[month];
 
   return chunk?.transactions.some(
-    transaction => transaction.datetime < earliestTransaction.datetime,
+    transaction => !transaction.isDeleted && transaction.datetime < earliestTransaction.datetime,
   ) || Object.keys(getManifest().chunks).some(item => item < month);
 });
 
@@ -322,7 +323,7 @@ const canLoadLater = computed(() => {
   const chunk = state.chunks[month];
 
   return chunk?.transactions.some(
-    transaction => transaction.datetime > latestTransaction.datetime,
+    transaction => !transaction.isDeleted && transaction.datetime > latestTransaction.datetime,
   ) || Object.keys(getManifest().chunks).some(item => item > month);
 });
 
@@ -344,7 +345,7 @@ const loadEarlier = async (): Promise<void> => {
 
   const earliestMonth = getLocalMonth(earliestTransaction.datetime);
   const sameMonthTransactions = (state.chunks[earliestMonth]?.transactions ?? [])
-    .filter(transaction => transaction.datetime < earliestTransaction.datetime)
+    .filter(transaction => !transaction.isDeleted && transaction.datetime < earliestTransaction.datetime)
     .sort((a, b) => b.datetime.localeCompare(a.datetime));
 
   const existingIds = new Set(selectedTransactions.value.map(transaction => transaction.id));
@@ -364,6 +365,7 @@ const loadEarlier = async (): Promise<void> => {
 
       const loadedTransactions = months
         .flatMap(month => state.chunks[month]?.transactions ?? [])
+        .filter(transaction => !transaction.isDeleted)
         .sort((a, b) => b.datetime.localeCompare(a.datetime));
 
       newTransactions.push(
@@ -397,7 +399,7 @@ const loadLater = async (): Promise<void> => {
 
   const latestMonth = getLocalMonth(latestTransaction.datetime);
   const sameMonthTransactions = (state.chunks[latestMonth]?.transactions ?? [])
-    .filter(transaction => transaction.datetime > latestTransaction.datetime)
+    .filter(transaction => !transaction.isDeleted && transaction.datetime > latestTransaction.datetime)
     .sort((a, b) => a.datetime.localeCompare(b.datetime));
 
   const existingIds = new Set(selectedTransactions.value.map(transaction => transaction.id));
@@ -416,6 +418,7 @@ const loadLater = async (): Promise<void> => {
 
       const loadedTransactions = months
         .flatMap(month => state.chunks[month]?.transactions ?? [])
+        .filter(transaction => !transaction.isDeleted)
         .sort((a, b) => a.datetime.localeCompare(b.datetime));
 
       newTransactions.push(
@@ -437,7 +440,7 @@ const onSelectionChange = (ids: string[]): void => {
   const transaction = selectedId
     ? Object.values(state.chunks)
         .flatMap(chunk => chunk.transactions)
-        .find(item => item.id === selectedId) ?? null
+        .find(item => item.id === selectedId && !item.isDeleted) ?? null
     : null;
 
   selectedRecurrenceId.value = transaction?.recurrenceId ?? null;
