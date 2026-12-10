@@ -34,6 +34,7 @@ import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
 import Modal from "@/gui/ui/Modal.vue";
 import RecurrenceForm from "@/gui/views/recurrences/RecurrenceForm.vue";
+import { useFormGuard } from "@/gui/form-guard";
 import { getState } from "@/state/state";
 import { replaceRecurrenceTransactions, toRecurrenceFormData, updateRecurrence } from "@/recurrence";
 
@@ -47,6 +48,8 @@ if (!recurrence) {
 
 const form = ref(toRecurrenceFormData(recurrence));
 const showRebuildModal = ref(false);
+
+useFormGuard([form]);
 
 const save = async () => {
   await updateRecurrence(recurrence.id, form.value);

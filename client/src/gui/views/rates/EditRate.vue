@@ -49,6 +49,7 @@ import LiteSelect from "@/gui/ui/lite-select/LiteSelect.vue";
 import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import { getState } from "@/state/state";
 import { saveReferenceData } from "@/data-flow";
+import { useFormGuard } from "@/gui/form-guard";
 import { ReferenceDataKey } from "@/types/AppState";
 
 const route = useRoute();
@@ -79,6 +80,8 @@ const from = ref(rateRecord.from);
 const to = ref(rateRecord.to);
 const date = ref(rateRecord.date);
 const rate = ref(rateRecord.rate);
+
+useFormGuard([from, to, date, rate]);
 
 const save = async () => {
   if (from.value === to.value) {

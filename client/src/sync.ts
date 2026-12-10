@@ -1,9 +1,14 @@
 import { dbGetBalances, dbSaveBalances } from "@/repository/balance";
 import { dbGetChunks, dbSaveChunk } from "@/repository/transaction";
+import { dbGetOfflineSync } from "@/repository/offline-sync";
 import { referenceDataGetters, referenceDataSavers } from "@/repository/data";
-import { getManifest } from "@/manifest";
+import { applyManifest, fetchManifest, getManifest } from "@/manifest";
 import { loadInitialTransactionChunks, loadRemoteChunk, loadRemoteObject, loadRemoteReference } from "@/load";
-import { updateChunksState, updateReferenceDataState, updateState } from "@/state/state";
+import { getState, updateChunksState, updateReferenceDataState, updateState } from "@/state/state";
+import { setLoadingOff, setLoadingOn } from "@/state/loading";
+import { showError } from "@/state/error";
+import { closeNotification, getNotifications, showNotification } from "@/state/notification";
+import { logger } from "@/logger";
 import { ReferenceDataKey, ReferenceDataTypes } from "@/types/AppState";
 import type { BalanceStorage } from "@/types/storage/BalanceStorage";
 import type { Manifest } from "@/types/storage/Manifest";
@@ -11,6 +16,29 @@ import validateStatisticsStorage from "@/validators/default/StatisticsStorage.js
 import validateBalanceStorage from "@/validators/default/BalanceStorage.js";
 import { dbGetStatistics, dbSaveStatistics } from "@/repository/statistics";
 import { StatisticsStorage } from "@/types/storage/StatisticsStorage";
+
+const syncIntervalMs = 300000;
+const syncFollowUpDelayMs = 10000;
+let lastCheckedAt = 0;
+let pendingCheck: Promise<void> | null = null;
+let remoteChangesNotificationId: number | null = null;
+let syncIntervalId: number | null = null;
+
+type CheckRemoteChangesOptions = {
+  withCooldown: boolean;
+};
+
+export type RemoteChangesError = Error & { name: "RemoteChangesError" };
+
+export const createRemoteChangesError = (): RemoteChangesError => {
+  const error = new Error("Data changed on another device") as RemoteChangesError;
+  error.name = "RemoteChangesError";
+  return error;
+};
+
+export const isRemoteChangesError = (error: unknown): error is RemoteChangesError => {
+  return error instanceof Error && error.name === "RemoteChangesError";
+};
 
 const saveReference = async <K extends ReferenceDataKey>(key: K, data: ReferenceDataTypes[K] | null): Promise<void> => {
   if (data !== null) {
@@ -88,8 +116,7 @@ const synchronizeChunks = async (manifest: Manifest): Promise<void> => {
   }
 };
 
-export const synchronizeRemoteData = async (): Promise<void> => {
-  const manifest = getManifest();
+export const synchronizeRemoteData = async (manifest = getManifest()): Promise<void> => {
   await Promise.all([
     synchronizeReferenceData(manifest),
     synchronizeChunks(manifest),
@@ -131,4 +158,129 @@ const synchronizeBalances = async (manifest: Manifest): Promise<void> => {
   }
   await dbSaveBalances(remoteBalances);
   updateState("balances", remoteBalances);
+};
+
+const compareRemoteManifest = async (): Promise<void> => {
+  if ((await dbGetOfflineSync()).manifest !== null) {
+    return;
+  }
+  logger.debug("Checking sync");
+  const remoteManifest = await fetchManifest();
+  lastCheckedAt = Date.now();
+  if (remoteManifest.version > getManifest().version) {
+    getState().sync.hasRemoteChanges = true;
+  }
+};
+
+export const checkRemoteChanges = async ({ withCooldown }: CheckRemoteChangesOptions): Promise<boolean> => {
+  const state = getState();
+  if (state.sync.hasRemoteChanges) {
+    return true;
+  }
+  if (!state.isOnline || state.manifest === null) {
+    return false;
+  }
+  if (withCooldown && Date.now() - lastCheckedAt < (state.config?.syncCooldownMs ?? 0)) {
+    return false;
+  }
+  if (pendingCheck === null) {
+    pendingCheck = compareRemoteManifest()
+      .catch(x => logger.warn("Remote changes check failed", x))
+      .finally(() => {
+        pendingCheck = null;
+      });
+  }
+  await pendingCheck;
+  return state.sync.hasRemoteChanges;
+};
+
+export const syncRemoteChanges = async (): Promise<void> => {
+  const loadingId = setLoadingOn();
+  try {
+    const remoteManifest = await fetchManifest();
+    await synchronizeRemoteData(remoteManifest);
+    applyManifest(remoteManifest);
+    const state = getState();
+    state.sync.hasRemoteChanges = false;
+    state.sync.isFormDirty = false;
+    state.sync.syncVersion++;
+    if (remoteChangesNotificationId !== null) {
+      closeNotification(remoteChangesNotificationId);
+      window.setTimeout(() => void handleInterval(), syncFollowUpDelayMs);
+    }
+  } catch (error) {
+    showError(error instanceof Error ? error.message : "Failed to synchronize data");
+  } finally {
+    setLoadingOff(loadingId);
+  }
+};
+
+export const requestSync = (): void => {
+  if (!getState().sync.isFormDirty) {
+    void syncRemoteChanges();
+    return;
+  }
+  showNotification({
+    title: "Unsaved changes",
+    message: "Unsaved changes will be lost. Sync anyway?",
+    isBlocking: true,
+    variant: "warning",
+    actions: [{ label: "Sync", handler: syncRemoteChanges }, { label: "Cancel" }],
+  });
+};
+
+export const notifyRemoteChanges = (isBlocking: boolean, hasUnsavedChanges = getState().sync.isFormDirty): void => {
+  if (remoteChangesNotificationId !== null) {
+    closeNotification(remoteChangesNotificationId);
+    window.setTimeout(() => void handleInterval(), syncFollowUpDelayMs);
+  }
+  remoteChangesNotificationId = showNotification({
+    title: "Data changed on another device",
+    message: hasUnsavedChanges ? "Saving is unavailable until you sync. Unsaved changes will be lost." : "Sync to load the latest data.",
+    isBlocking,
+    variant: hasUnsavedChanges ? "warning" : "info",
+    actions: isBlocking && hasUnsavedChanges
+      ? [{ label: "Sync", handler: syncRemoteChanges }, { label: "Cancel", handler: () => notifyRemoteChanges(false) }]
+      : [{ label: "Sync", handler: requestSync }],
+  });
+};
+
+const isRemoteChangesNotified = (): boolean => {
+  return remoteChangesNotificationId !== null && getNotifications().some(x => x.id === remoteChangesNotificationId);
+};
+
+export const blockOnRemoteChanges = async (options: CheckRemoteChangesOptions): Promise<void> => {
+  if (await checkRemoteChanges(options)) {
+    notifyRemoteChanges(true);
+  }
+};
+
+const handleInterval = async (): Promise<void> => {
+  if (document.visibilityState !== "visible") {
+    return;
+  }
+  if ((await checkRemoteChanges({ withCooldown: false })) && !isRemoteChangesNotified()) {
+    notifyRemoteChanges(false);
+  }
+};
+
+const handleVisibilityChange = async (): Promise<void> => {
+  if (document.visibilityState !== "visible" || !(await checkRemoteChanges({ withCooldown: false }))) {
+    return;
+  }
+  if (!getState().sync.isFormDirty) {
+    await syncRemoteChanges();
+    return;
+  }
+  if (!isRemoteChangesNotified()) {
+    notifyRemoteChanges(false);
+  }
+};
+
+export const startSyncTriggers = (): void => {
+  if (syncIntervalId !== null) {
+    return;
+  }
+  syncIntervalId = window.setInterval(() => void handleInterval(), syncIntervalMs);
+  document.addEventListener("visibilitychange", () => void handleVisibilityChange());
 };

@@ -1,4 +1,3 @@
-
 <template>
   <main class="tw-flex tw-h-full tw-min-h-0 tw-flex-col">
     <div class="tw-hidden tw-h-full tw-min-h-0 md:tw-flex">
@@ -25,7 +24,7 @@
           <EditRecord
             v-if="selectedTransaction"
             :transaction="selectedTransaction"
-            @new="selectedTransaction = null; selectionVersion++"
+            @new="startNewRecord"
           />
           <CreateRecord v-else />
 
@@ -48,7 +47,7 @@
             <EditRecord
               v-if="selectedTransaction"
               :transaction="selectedTransaction"
-              @new="selectedTransaction = null; selectionVersion++"
+              @new="startNewRecord"
             />
             <CreateRecord v-else />
 
@@ -61,7 +60,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from "vue";
+import { onActivated, onBeforeUnmount, ref, watch } from "vue";
 
 import CreateRecord from "@/gui/views/dashboard/CreateRecord.vue";
 import EditRecord from "@/gui/views/dashboard/EditRecord.vue";
@@ -69,11 +68,43 @@ import Spreadsheet from "@/gui/views/dashboard/Spreadsheet.vue";
 import Statistics from "@/gui/views/dashboard/Statistics.vue";
 import LiteTabs from "@/gui/ui/tabs/LiteTabs.vue";
 import Tab from "@/gui/ui/tabs/Tab.vue";
+import { getState } from "@/state/state";
+import { blockOnRemoteChanges } from "@/sync";
 import type { Transaction } from "@/types/data/Transaction";
 
+const state = getState();
 const leftWidth = ref(65);
 const selectedTransaction = ref<Transaction | null>(null);
 const selectionVersion = ref(0);
+
+watch(selectedTransaction, x => {
+  if (x !== null) {
+    void blockOnRemoteChanges({ withCooldown: true });
+  }
+});
+
+watch(() => state.sync.syncVersion, () => {
+  const id = selectedTransaction.value?.id;
+  if (id === undefined) {
+    return;
+  }
+  selectedTransaction.value = Object.values(state.chunks)
+    .flatMap(x => x.transactions)
+    .find(x => x.id === id && !x.isDeleted) ?? null;
+  if (selectedTransaction.value === null) {
+    selectionVersion.value++;
+  }
+});
+
+onActivated(() => {
+  void blockOnRemoteChanges({ withCooldown: false });
+});
+
+const startNewRecord = () => {
+  selectedTransaction.value = null;
+  selectionVersion.value++;
+  void blockOnRemoteChanges({ withCooldown: true });
+};
 
 const resize = (event: MouseEvent) => {
   const width = (event.clientX / window.innerWidth) * 100;

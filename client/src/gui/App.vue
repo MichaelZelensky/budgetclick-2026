@@ -1,4 +1,3 @@
-
 <template>
   <div class="tw-flex tw-h-[100dvh] tw-flex-col tw-w-full tw-max-w-full tw-overflow-hidden">
     <Header />
@@ -11,14 +10,15 @@
       ]"
     >
       <RouterView v-slot="{ Component, route }">
-        <KeepAlive :exclude="['ImageEditor']">
-          <component :is="Component" :key="route.path" />
+        <KeepAlive :exclude="['ImageEditor']" :max="20">
+          <component :is="Component" :key="route.path === '/' ? route.path : `${route.path}-${state.sync.syncVersion}`" />
         </KeepAlive>
       </RouterView>
     </main>
     <Footer />
     <SpinnerOverlay />
     <ErrorOverlay />
+    <Notifications />
   </div>
 </template>
 
@@ -27,10 +27,13 @@ import { computed } from "vue";
 import ErrorOverlay from "@/gui/ui/overlays/ErrorOverlay.vue";
 import Footer from "@/gui/layout/Footer.vue";
 import Header from "@/gui/layout/Header.vue";
+import Notifications from "@/gui/ui/Notifications.vue";
 import SpinnerOverlay from "@/gui/ui/overlays/SpinnerOverlay.vue";
 import { useRoute } from "vue-router";
+import { getState } from "@/state/state";
 
 const route = useRoute();
+const state = getState();
 
 const isDashboard = computed(() => route.path === "/");
 </script>

@@ -59,6 +59,7 @@ import LiteSelect from "@/gui/ui/lite-select/LiteSelect.vue";
 import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import { getState } from "@/state/state";
 import { saveReferenceData } from "@/data-flow";
+import { useFormGuard } from "@/gui/form-guard";
 import { ReferenceDataKey } from "@/types/AppState";
 import { getCurrencyDecimals } from "@/utils/currency-decimals";
 import { formatNumber } from "@/utils/number";
@@ -80,6 +81,8 @@ const from = ref(currencyOptions.value[0]?.value ?? "");
 const to = ref(currencyOptions.value[1]?.value ?? currencyOptions.value[0]?.value ?? "");
 const date = ref(new Date().toISOString().slice(0, 10));
 const rate = ref(0);
+
+useFormGuard([from, to, date, rate]);
 
 const save = async () => {
   if (!hasMultipleCurrencies.value) {

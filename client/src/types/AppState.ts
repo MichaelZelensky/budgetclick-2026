@@ -25,6 +25,11 @@ export type AppState = {
   chunks: Record<string, ChunkStorage>;
   statistics: StatisticsStorage | null;
   balances: BalanceStorage | null;
+  sync: {
+    hasRemoteChanges: boolean;
+    isFormDirty: boolean;
+    syncVersion: number;
+  };
 };
 
 export enum ReferenceDataKey {

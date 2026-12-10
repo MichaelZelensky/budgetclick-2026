@@ -1,6 +1,7 @@
-import { computed, ref, type Ref } from "vue";
+import { computed, ref, shallowRef, type Ref } from "vue";
 import { useRouter } from "vue-router";
 import { startImageEditor } from "@/state/imageEditor";
+import { setLoadingOff, setLoadingOn } from "@/state/loading";
 
 type AttachmentBase = {
   id: string;
@@ -15,9 +16,13 @@ type Options<T extends AttachmentBase> = {
   isDuplicate: (attachment: T, file: File) => boolean;
   onAttachmentAdded: () => void;
   prepareAttachments?: () => Promise<void>;
+  getFile: (attachment: T) => Promise<File>;
+  replaceFile: (attachment: T, file: File) => void;
 };
 
 const maxAttachmentSize = 5 * 1024 * 1024;
+const compressMaxDimension = 2048;
+const compressQuality = 0.8;
 const supportedImageTypes = [
   "image/jpeg",
   "image/png",
@@ -44,12 +49,61 @@ export const getShortFileName = (fileName: string): string => {
     : `${fileName.slice(0, 47)}...`;
 };
 
+export const compressImage = async (file: File): Promise<File> => {
+  const bitmap = await createImageBitmap(file);
+
+  try {
+    const scale = Math.min(
+      1,
+      compressMaxDimension / Math.max(bitmap.width, bitmap.height),
+    );
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+
+    const context = canvas.getContext("2d");
+
+    if (context === null) {
+      throw new Error("Canvas is not supported");
+    }
+
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, width, height);
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(bitmap, 0, 0, width, height);
+
+    const blob = await new Promise<Blob | null>(resolve =>
+      canvas.toBlob(resolve, "image/jpeg", compressQuality),
+    );
+
+    if (blob === null) {
+      throw new Error("Image compression failed");
+    }
+
+    const extensionIndex = file.name.lastIndexOf(".");
+    const baseName = extensionIndex > 0 ? file.name.slice(0, extensionIndex) : file.name;
+
+    return new File([blob], `${baseName}.jpg`, {
+      type: "image/jpeg",
+      lastModified: Date.now(),
+    });
+  } finally {
+    bitmap.close();
+  }
+};
+
 export const useRecordAttachments = <T extends AttachmentBase>(
   options: Options<T>,
 ) => {
   const router = useRouter();
   const showDuplicateAttachmentModal = ref(false);
   const showAttachmentSizeModal = ref(false);
+  const showCompressModal = ref(false);
+  const showCompressNoGainModal = ref(false);
+  const attachmentToCompress = shallowRef<T | undefined>(undefined);
   const pendingOversizedImages = ref<File[]>([]);
   const pendingOversizedImage = computed(
     () => pendingOversizedImages.value[0],
@@ -86,6 +140,41 @@ export const useRecordAttachments = <T extends AttachmentBase>(
     );
 
     void router.push("/editor");
+  };
+
+  const requestCompressAttachment = (attachment: T): void => {
+    attachmentToCompress.value = attachment;
+    showCompressModal.value = true;
+  };
+
+  const cancelCompressAttachment = (): void => {
+    attachmentToCompress.value = undefined;
+    showCompressModal.value = false;
+  };
+
+  const confirmCompressAttachment = async (): Promise<void> => {
+    const attachment = attachmentToCompress.value;
+    showCompressModal.value = false;
+    attachmentToCompress.value = undefined;
+
+    if (attachment === undefined) {
+      return;
+    }
+
+    const loadingId = setLoadingOn();
+    try {
+      const file = await options.getFile(attachment);
+      const compressedFile = await compressImage(file);
+
+      if (compressedFile.size >= file.size) {
+        showCompressNoGainModal.value = true;
+        return;
+      }
+
+      options.replaceFile(attachment, compressedFile);
+    } finally {
+      setLoadingOff(loadingId);
+    }
   };
 
   const advanceOversizedImageQueue = (): void => {
@@ -179,11 +268,17 @@ export const useRecordAttachments = <T extends AttachmentBase>(
   return {
     showDuplicateAttachmentModal,
     showAttachmentSizeModal,
+    showCompressModal,
+    showCompressNoGainModal,
+    attachmentToCompress,
     pendingOversizedImage,
     getShortFileName,
     closeAttachmentSizeModal,
     editOversizedImage,
     editImage,
     selectAttachments,
+    requestCompressAttachment,
+    cancelCompressAttachment,
+    confirmCompressAttachment,
   };
 };

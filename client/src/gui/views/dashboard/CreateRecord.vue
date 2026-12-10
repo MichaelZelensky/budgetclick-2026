@@ -64,16 +64,27 @@
           <span class="tw-text-sm tw-text-gray-500">
             {{ formatFileSize(attachment.size) }}
           </span>
-          <button
+          <LiteButton
             v-if="isSupportedImage(attachment.type)"
-            type="button"
+            title="Compress"
+            aria-label="Compress"
+            @click="requestCompressAttachment(attachment)"
+          >
+            <FileEarmarkZip :size="14" />
+          </LiteButton>
+          <LiteButton
+            v-if="isSupportedImage(attachment.type)"
             @click="editAttachment(attachment)"
           >
             Edit
-          </button>
-          <button type="button" @click="requestRemoveAttachment(attachment.id)">
+          </LiteButton>
+          <LiteButton
+            title="Remove"
+            aria-label="Remove"
+            @click="requestRemoveAttachment(attachment.id)"
+          >
             ×
-          </button>
+          </LiteButton>
         </div>
       </div>
       <div class="tw-flex tw-items-center tw-gap-6">
@@ -146,6 +157,30 @@
       </LiteButton>
     </Modal>
     <Modal
+      v-if="showCompressModal"
+      title="Compress Image"
+      secondary-button-label="Cancel"
+      @close="cancelCompressAttachment"
+      @cancel="cancelCompressAttachment"
+      @ok="confirmCompressAttachment"
+    >
+      <div class="tw-grid tw-gap-2 tw-text-sm">
+        <div v-if="attachmentToCompress" class="tw-break-all">
+          <span class="accent accent-info">{{ getShortFileName(attachmentToCompress.name) }}</span>
+          {{ formatFileSize(attachmentToCompress.size) }}
+        </div>
+        <div>Reduce the file size? The image will be resized and saved at lower quality. This can't be undone.</div>
+      </div>
+    </Modal>
+    <Modal
+      v-if="showCompressNoGainModal"
+      title="Compress Image"
+      @close="showCompressNoGainModal = false"
+      @ok="showCompressNoGainModal = false"
+    >
+      This image can't be compressed further.
+    </Modal>
+    <Modal
       v-if="showRemoveAttachmentModal"
       title="Remove Attachment"
       secondary-button-label="Cancel"
@@ -153,7 +188,13 @@
       @cancel="showRemoveAttachmentModal = false"
       @ok="confirmRemoveAttachment"
     >
-      Remove this attachment?
+      <div class="tw-grid tw-gap-2 tw-text-sm">
+        <div v-if="attachmentToRemoveItem" class="tw-break-all">
+          <span class="accent accent-info">{{ getShortFileName(attachmentToRemoveItem.name) }}</span>
+          {{ formatFileSize(attachmentToRemoveItem.size) }}
+        </div>
+        <div>Remove this attachment?</div>
+      </div>
     </Modal>
   </DashboardWidget>
 </template>
@@ -169,6 +210,7 @@ import LiteToggle from "@/gui/ui/LiteToggle.vue";
 import Modal from "@/gui/ui/Modal.vue";
 import RecordTabs from "@/gui/views/dashboard/RecordTabs.vue";
 import { saveAttachment } from "@/data-flow";
+import { useDirtyGuard } from "@/gui/form-guard";
 import { commentMaxLength, createTransaction, descriptionMaxLength } from "@/transaction";
 import { getState } from "@/state/state";
 import type { Option } from "@/gui/ui/lite-select/LiteSelect.types";
@@ -178,6 +220,7 @@ import { encodeBlob } from "@/utils/data";
 import { getLocalDatetime, isFutureDate as checkFutureDate } from "@/utils/date";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import { useRecordAttachments, isSupportedImage, getShortFileName } from "@/gui/composables/useRecordAttachments";
+import FileEarmarkZip from "@/gui/icons/FileEarmarkZip.vue";
 
 type Attachment = {
   id: string;
@@ -212,14 +255,41 @@ const showDocumentOnlyModal = ref(false);
 const attachmentToRemove = ref<string | undefined>();
 const attachments = ref<Attachment[]>([]);
 
+const attachmentToRemoveItem = computed(() =>
+  attachments.value.find(item => item.id === attachmentToRemove.value),
+);
+
+const replaceAttachmentFile = (attachment: Attachment, file: File): void => {
+  const currentAttachment = attachments.value.find(
+    item => item.id === attachment.id,
+  );
+
+  if (currentAttachment === undefined) {
+    return;
+  }
+
+  URL.revokeObjectURL(currentAttachment.url);
+  currentAttachment.file = file;
+  currentAttachment.name = file.name;
+  currentAttachment.type = file.type;
+  currentAttachment.size = file.size;
+  currentAttachment.url = URL.createObjectURL(file);
+};
+
 const {
   showDuplicateAttachmentModal,
   showAttachmentSizeModal,
+  showCompressModal,
+  showCompressNoGainModal,
+  attachmentToCompress,
   pendingOversizedImage,
   closeAttachmentSizeModal,
   editOversizedImage,
   editImage,
   selectAttachments,
+  requestCompressAttachment,
+  cancelCompressAttachment,
+  confirmCompressAttachment,
 } = useRecordAttachments<Attachment>({
   attachments,
   createAttachment: file => ({
@@ -235,7 +305,18 @@ const {
   onAttachmentAdded: () => {
     activeTab.value = "attachments";
   },
+  getFile: async attachment => attachment.file,
+  replaceFile: replaceAttachmentFile,
 });
+
+useDirtyGuard(() =>
+  String(amount.value) !== ""
+  || description.value !== ""
+  || comment.value !== ""
+  || categoryId.value !== ""
+  || contractorId.value !== ""
+  || attachments.value.length > 0
+);
 
 const isFutureDate = computed(() => checkFutureDate(datetime.value));
 
@@ -315,20 +396,7 @@ const formatFileSize = (size: number): string =>
 
 const editAttachment = (attachment: Attachment): void => {
   editImage(attachment.file, editedFile => {
-    const currentAttachment = attachments.value.find(
-      item => item.id === attachment.id,
-    );
-
-    if (currentAttachment === undefined) {
-      return;
-    }
-
-    URL.revokeObjectURL(currentAttachment.url);
-    currentAttachment.file = editedFile;
-    currentAttachment.name = editedFile.name;
-    currentAttachment.type = editedFile.type;
-    currentAttachment.size = editedFile.size;
-    currentAttachment.url = URL.createObjectURL(editedFile);
+    replaceAttachmentFile(attachment, editedFile);
   });
 };
 

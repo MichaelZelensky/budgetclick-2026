@@ -1,0 +1,78 @@
+<template>
+  <div>
+    <Modal
+      v-for="x in blockingNotifications"
+      :key="x.id"
+      :title="x.title"
+      :primary-button-label="x.actions[0]?.label"
+      :secondary-button-label="x.actions[1]?.label"
+      @ok="runAction(x, 0)"
+      @cancel="runAction(x, 1)"
+    >
+      <div
+        class="tw-border-l-4 tw-py-1 tw-pl-3"
+        :class="accentClasses[x.variant ?? 'info']"
+      >
+        {{ x.message }}
+      </div>
+    </Modal>
+
+    <div
+      class="tw-pointer-events-none tw-fixed tw-bottom-4 tw-right-4 tw-z-50 tw-flex tw-max-w-sm tw-flex-col tw-gap-2"
+    >
+      <div
+        v-for="x in toasts"
+        :key="x.id"
+        class="tw-pointer-events-auto tw-flex tw-items-center tw-gap-3 tw-rounded tw-border-l-4 tw-px-3 tw-py-1.5 tw-text-sm tw-shadow-lg"
+        :class="toastClasses[x.variant ?? 'info']"
+      >
+        <span class="tw-min-w-0 tw-flex-1">
+          <span v-if="x.title" class="tw-mr-1 tw-font-semibold"
+            >{{ x.title }}.</span
+          >
+          {{ x.message }}
+        </span>
+
+        <button
+          v-for="(action, index) in x.actions"
+          :key="index"
+          type="button"
+          class="!tw-px-2 !tw-py-0.5 !tw-text-xs"
+          @click="runAction(x, index)"
+        >
+          {{ action.label }}
+        </button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from "vue";
+import Modal from "@/gui/ui/Modal.vue";
+import { closeNotification, getNotifications } from "@/state/notification";
+import type { AppNotification } from "@/state/notification";
+
+const accentClasses = {
+  info: "tw-border-sky-500",
+  warning: "tw-border-amber-500",
+};
+
+const toastClasses = {
+  info: "tw-border-sky-500 tw-bg-sky-950 tw-text-sky-100",
+  warning: "tw-border-amber-500 tw-bg-amber-950 tw-text-amber-100",
+};
+
+const notifications = getNotifications();
+
+const blockingNotifications = computed(() =>
+  notifications.filter((x) => x.isBlocking).slice(0, 1)
+);
+
+const toasts = computed(() => notifications.filter((x) => !x.isBlocking));
+
+const runAction = (notification: AppNotification, index: number) => {
+  closeNotification(notification.id);
+  notification.actions[index]?.handler?.();
+};
+</script>

@@ -29,6 +29,7 @@ import {
   setReferenceDataPending,
   setObjectPending,
 } from "@/offline-sync";
+import { checkRemoteChanges, createRemoteChangesError, isRemoteChangesError, notifyRemoteChanges } from "@/sync";
 import { generateObjectKey } from "@/utils/key";
 import { logger } from "@/logger";
 
@@ -82,9 +83,24 @@ const getErrorMessage = (error: unknown): string => {
   return error instanceof Error ? error.message : "Failed to save data";
 };
 
+const assertRemoteUnchanged = async (): Promise<void> => {
+  if (await checkRemoteChanges({ withCooldown: false })) {
+    throw createRemoteChangesError();
+  }
+};
+
+const handleSaveError = (error: unknown): void => {
+  if (isRemoteChangesError(error)) {
+    notifyRemoteChanges(true);
+    return;
+  }
+  showError(getErrorMessage(error));
+};
+
 export const saveReferenceData = async <K extends ReferenceDataKey>({ key, data }: SaveDataInput<K>): Promise<void> => {
   const loadingId = setLoadingOn();
   try {
+    await assertRemoteUnchanged();
     const plainData = toPlain(data);
     const updatedData = updateStorageMetadata(plainData);
     const manifest = getManifest();
@@ -111,7 +127,7 @@ export const saveReferenceData = async <K extends ReferenceDataKey>({ key, data 
       }
     }
   } catch (error) {
-    showError(getErrorMessage(error));
+    handleSaveError(error);
     throw error;
   } finally {
     setLoadingOff(loadingId);
@@ -173,6 +189,7 @@ export const getAttachment = async (id: string): Promise<Attachment> => {
 export const saveChunkData = async ({ key, data }: SaveTransactionDataInput): Promise<void> => {
   const loadingId = setLoadingOn();
   try {
+    await assertRemoteUnchanged();
     const plainData = toPlain(data);
     const now = new Date().toISOString();
     const manifest = getManifest();
@@ -206,7 +223,7 @@ export const saveChunkData = async ({ key, data }: SaveTransactionDataInput): Pr
       }
     }
   } catch (error) {
-    showError(getErrorMessage(error));
+    handleSaveError(error);
     throw error;
   } finally {
     setLoadingOff(loadingId);

@@ -45,6 +45,7 @@ import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
 import LiteInputField from "@/gui/ui/LiteInputField.vue";
 import { saveReferenceData } from "@/data-flow";
+import { useFormGuard } from "@/gui/form-guard";
 import { getState } from "@/state/state";
 import { ReferenceDataKey } from "@/types/AppState";
 import { generateEntityId } from "@/utils/entity";
@@ -57,6 +58,8 @@ const currency = ref("");
 const decimals = ref(2);
 const currentBalance = ref(0);
 const isSubmitted = ref(false);
+
+useFormGuard([name, description, currency, decimals, currentBalance]);
 
 const nameError = computed(() => isSubmitted.value && name.value.trim() === "" ? "Name is required" : undefined);
 

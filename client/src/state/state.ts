@@ -17,6 +17,11 @@ const state = reactive<AppState>({
   chunks: {},
   statistics: null,
   balances: null,
+  sync: {
+    hasRemoteChanges: false,
+    isFormDirty: false,
+    syncVersion: 0,
+  },
 });
 
 export const initializeState = (): void => {
@@ -36,6 +41,8 @@ export const resetStateData = (): void => {
   state.chunks = {};
   state.statistics = null;
   state.balances = null;
+  state.sync.hasRemoteChanges = false;
+  state.sync.isFormDirty = false;
 };
 
 export const getState = (): AppState => {

@@ -30,6 +30,7 @@ import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
 import LiteInputField from "@/gui/ui/LiteInputField.vue";
 import { saveReferenceData } from "@/data-flow";
+import { useFormGuard } from "@/gui/form-guard";
 import { getState } from "@/state/state";
 import { ReferenceDataKey } from "@/types/AppState";
 import { generateEntityId } from "@/utils/entity";
@@ -37,6 +38,8 @@ import { generateEntityId } from "@/utils/entity";
 const router = useRouter();
 const name = ref("");
 const description = ref("");
+
+useFormGuard([name, description]);
 
 const save = async () => {
   const now = new Date().toISOString();

@@ -2,7 +2,6 @@ import type { Manifest } from "@/types/storage/Manifest";
 import validateManifest from "@/validators/default/Manifest.js";
 import { getState } from "@/state/state";
 import { getFile, getRawFile, isFileNotFoundError, isStorageUnavailableError, putFile } from "@/storage";
-import { decryptData } from "@/encryption/encryption";
 import { dbGetOfflineSync, dbSaveOfflineSync } from "@/repository/offline-sync";
 import { decodeData, encodeData } from "@/utils/data";
 import { generateObjectKey } from "@/utils/key";
@@ -34,8 +33,9 @@ const getCachedManifest = (): Manifest | null => {
   }
 };
 
-const cacheManifest = (manifest: Manifest): void => {
+export const applyManifest = (manifest: Manifest): void => {
   localStorage.setItem(cachedManifestKey, JSON.stringify(manifest));
+  getState().manifest = structuredClone(manifest);
 };
 
 export const createManifest = (clientId: string): Manifest => {
@@ -93,12 +93,13 @@ export const getRawManifest = (): Promise<ArrayBuffer | null> => {
   return getRawFile(manifestKey);
 };
 
+export const fetchManifest = async (): Promise<Manifest> => {
+  return validateManifestData(decodeData<Manifest>(await getFile(manifestKey)));
+};
+
 export const initializeManifest = async (): Promise<boolean> => {
   try {
-    const body = await getFile(manifestKey);
-    const manifest = validateManifestData(decodeData<Manifest>(body));
-    cacheManifest(manifest);
-    getState().manifest = structuredClone(manifest);
+    applyManifest(await fetchManifest());
     return true;
   } catch (error) {
     if (isFileNotFoundError(error)) {
@@ -132,8 +133,7 @@ export const saveManifest = async (manifest: Manifest): Promise<void> => {
     ...offlineSync,
     manifest: validatedManifest,
   });
-  cacheManifest(validatedManifest);
-  getState().manifest = structuredClone(validatedManifest);
+  applyManifest(validatedManifest);
 };
 
 export const clearManifestPending = async (): Promise<void> => {

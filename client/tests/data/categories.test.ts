@@ -12,6 +12,10 @@ vi.mock("@/data-flow", () => ({
   saveReferenceData: vi.fn(),
 }));
 
+vi.mock("@/gui/form-guard", () => ({
+  useFormGuard: vi.fn(),
+}));
+
 const push = vi.fn();
 
 vi.mock("vue-router", () => ({

@@ -7,6 +7,7 @@ import { initializeSettings } from "@/state/settings";
 import { initializeState } from "@/state/state";
 import { initializeOfflineSync } from "@/offline-sync";
 import { initializeStorageData } from "@/init-storage";
+import { startSyncTriggers } from "@/sync";
 
 export const initializeApplication = async () => {
   initializeState();
@@ -18,4 +19,5 @@ export const initializeApplication = async () => {
   await initializeDatabase();
   initializeOfflineSync();
   await initializeStorageData();
+  startSyncTriggers();
 };

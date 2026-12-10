@@ -4,6 +4,7 @@ export type Config = {
   migrationVersion: number;
   encryptionVersion: number;
   logLevel: LogLevel;
+  syncCooldownMs: number;
   kdf: KdfConfig;
   cipher: CipherConfig;
 };

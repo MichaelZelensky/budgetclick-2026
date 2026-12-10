@@ -34,6 +34,7 @@ import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
 import Modal from "@/gui/ui/Modal.vue";
 import RecurrenceForm from "@/gui/views/recurrences/RecurrenceForm.vue";
+import { useFormGuard } from "@/gui/form-guard";
 import { createRecurrence, createRecurrenceForm, createRecurrenceFormFromTransaction, replaceRecurrenceTransactions } from "@/recurrence";
 import type { Recurrence } from "@/types/data/Recurrence";
 
@@ -42,6 +43,8 @@ const router = useRouter();
 const form = ref(createRecurrenceForm());
 const showGenerateModal = ref(false);
 const createdRecurrence = ref<Recurrence | undefined>();
+
+useFormGuard([form]);
 
 watch(
   () => route.query.transactionId,

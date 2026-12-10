@@ -1,4 +1,3 @@
-
 <template>
   <main>
     <h1>Edit Account</h1>
@@ -61,6 +60,7 @@ import LiteButton from "@/gui/ui/LiteButton.vue";
 import LiteInputField from "@/gui/ui/LiteInputField.vue";
 import { getState } from "@/state/state";
 import { saveReferenceData } from "@/data-flow";
+import { useFormGuard } from "@/gui/form-guard";
 import { ReferenceDataKey } from "@/types/AppState";
 import { createTransaction } from "@/transaction";
 import { getCurrentBalance, rebuildBalances } from "@/balance";
@@ -91,6 +91,8 @@ const startingBalance = ref(String(account.currentBalance));
 const targetBalance = ref(String(account.currentBalance));
 const initialCurrentBalance = ref(account.currentBalance);
 const isSubmitted = ref(false);
+
+useFormGuard([name, description, decimals, startingBalance, targetBalance]);
 
 const nameError = computed(() => isSubmitted.value && name.value.trim() === "" ? "Name is required" : undefined);
 

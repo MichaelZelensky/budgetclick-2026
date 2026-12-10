@@ -31,6 +31,7 @@ import LiteButton from "@/gui/ui/LiteButton.vue";
 import LiteInputField from "@/gui/ui/LiteInputField.vue";
 import { getState } from "@/state/state";
 import { saveReferenceData } from "@/data-flow";
+import { useFormGuard } from "@/gui/form-guard";
 import { ReferenceDataKey } from "@/types/AppState";
 
 const route = useRoute();
@@ -49,6 +50,8 @@ if (!category) {
 
 const name = ref(category.name);
 const description = ref(category.description);
+
+useFormGuard([name, description]);
 
 const save = async () => {
   await saveReferenceData({

@@ -65,16 +65,27 @@
           <span class="tw-text-sm tw-text-gray-500">
             {{ formatFileSize(attachment.size) }}
           </span>
-          <button
+          <LiteButton
             v-if="isSupportedImage(attachment.type)"
-            type="button"
+            title="Compress"
+            aria-label="Compress"
+            @click="requestCompressAttachment(attachment)"
+          >
+            <FileEarmarkZip :size="14" />
+          </LiteButton>
+          <LiteButton
+            v-if="isSupportedImage(attachment.type)"
             @click="editAttachment(attachment)"
           >
             Edit
-          </button>
-          <button type="button" @click="requestRemoveAttachment(attachment.id)">
+          </LiteButton>
+          <LiteButton
+            title="Remove"
+            aria-label="Remove"
+            @click="requestRemoveAttachment(attachment.id)"
+          >
             ×
-          </button>
+          </LiteButton>
         </div>
       </div>
       <div class="tw-flex tw-items-center tw-gap-6">
@@ -163,6 +174,30 @@
       </LiteButton>
     </Modal>
     <Modal
+      v-if="showCompressModal"
+      title="Compress Image"
+      secondary-button-label="Cancel"
+      @close="cancelCompressAttachment"
+      @cancel="cancelCompressAttachment"
+      @ok="confirmCompressAttachment"
+    >
+      <div class="tw-grid tw-gap-2 tw-text-sm">
+        <div v-if="attachmentToCompress" class="tw-break-all">
+          <span class="accent accent-info">{{ getShortFileName(attachmentToCompress.name) }}</span>
+          {{ formatFileSize(attachmentToCompress.size) }}
+        </div>
+        <div>Reduce the file size? The image will be resized and saved at lower quality. This can't be undone.</div>
+      </div>
+    </Modal>
+    <Modal
+      v-if="showCompressNoGainModal"
+      title="Compress Image"
+      @close="showCompressNoGainModal = false"
+      @ok="showCompressNoGainModal = false"
+    >
+      This image can't be compressed further.
+    </Modal>
+    <Modal
       v-if="showRemoveAttachmentModal"
       title="Remove Attachment"
       secondary-button-label="Cancel"
@@ -170,7 +205,13 @@
       @cancel="showRemoveAttachmentModal = false"
       @ok="confirmRemoveAttachment"
     >
-      Remove this attachment?
+      <div class="tw-grid tw-gap-2 tw-text-sm">
+        <div v-if="attachmentToRemoveItem" class="tw-break-all">
+          <span class="accent accent-info">{{ getShortFileName(attachmentToRemoveItem.name) }}</span>
+          {{ formatFileSize(attachmentToRemoveItem.size) }}
+        </div>
+        <div>Remove this attachment?</div>
+      </div>
     </Modal>
     <Modal
       v-if="showDeleteModal"
@@ -180,12 +221,16 @@
       @cancel="showDeleteModal = false"
       @ok="confirmDeleteTransaction"
     >
-      <div class="tw-grid tw-gap-1">
-        <div>Date: {{ getLocalDatetime(originalTransaction.datetime) }}</div>
-        <div>Amount: {{ formatNumber(originalTransaction.amount, accountDecimals) }}</div>
-        <div>Account: {{ accountOptions.find(x => x.value === originalTransaction.accountId)?.text }}</div>
-        <div class="tw-max-h-24 tw-overflow-y-auto tw-break-words">Description: {{ originalTransaction.description }}</div>
-        <div class="tw-pt-2">Delete this transaction?</div>
+      <div class="tw-grid tw-gap-2 tw-text-sm">
+        <div class="tw-break-all">
+          <span class="accent accent-neutral tw-font-normal">{{ formatNumber(originalTransaction.amount, accountDecimals) }} {{ accountCurrency }}</span>
+          {{ getShortDescription(originalTransaction.description) }}
+        </div>
+        <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+          <span class="accent accent-neutral">{{ formatDateTime(originalTransaction.datetime) }}</span>
+          <span v-if="accountName" class="accent accent-neutral">{{ accountName }}</span>
+        </div>
+        <div class="tw-pt-1">Delete this transaction?</div>
       </div>
     </Modal>
   </DashboardWidget>
@@ -201,6 +246,7 @@ import LiteSelect from "@/gui/ui/lite-select/LiteSelect.vue";
 import LiteToggle from "@/gui/ui/LiteToggle.vue";
 import LiteTextarea from "@/gui/ui/LiteTextarea.vue";
 import { getAttachment, saveAttachment, saveChunkData } from "@/data-flow";
+import { useDirtyGuard } from "@/gui/form-guard";
 import { dbGetAttachment } from "@/repository/attachment";
 import { updateStatistics } from "@/stats";
 import { updateBalance } from "@/balance";
@@ -217,6 +263,7 @@ import { getLocalDatetime, getLocalMonth, isFutureDate as checkFutureDate } from
 import { formatNumber } from "@/utils/number";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import { useRecordAttachments, isSupportedImage, getShortFileName } from "@/gui/composables/useRecordAttachments";
+import FileEarmarkZip from "@/gui/icons/FileEarmarkZip.vue";
 
 type Attachment = {
   id: string;
@@ -253,15 +300,66 @@ const showDeleteModal = ref(false);
 const attachmentToRemove = ref<string | undefined>();
 const originalTransaction = ref(props.transaction);
 const attachments = ref<Attachment[]>([]);
+const baseline = ref("");
+const isPopulating = ref(false);
+
+const attachmentToRemoveItem = computed(() =>
+  attachments.value.find(item => item.id === attachmentToRemove.value),
+);
+
+const getSnapshot = (): string => JSON.stringify([
+  description.value,
+  Number(amount.value),
+  datetime.value,
+  direction.value,
+  isActual.value,
+  categoryId.value ?? "",
+  contractorId.value ?? "",
+  comment.value,
+  attachments.value.map(x => [x.id, x.deleted, x.file?.size, x.file?.lastModified]),
+]);
+
+const getAttachmentFile = async (attachment: Attachment): Promise<File> => {
+  if (attachment.file !== undefined) {
+    return attachment.file;
+  }
+
+  const data = await getAttachment(attachment.id);
+
+  return new File([decodeBlob(data.data)], data.name, { type: data.type });
+};
+
+const replaceAttachmentFile = (attachment: Attachment, file: File): void => {
+  const currentAttachment = attachments.value.find(
+    item => item.id === attachment.id,
+  );
+
+  if (currentAttachment === undefined) {
+    return;
+  }
+
+  URL.revokeObjectURL(currentAttachment.url);
+  currentAttachment.name = file.name;
+  currentAttachment.type = file.type;
+  currentAttachment.file = file;
+  currentAttachment.size = file.size;
+  currentAttachment.url = URL.createObjectURL(file);
+};
 
 const {
   showDuplicateAttachmentModal,
   showAttachmentSizeModal,
+  showCompressModal,
+  showCompressNoGainModal,
+  attachmentToCompress,
   pendingOversizedImage,
   closeAttachmentSizeModal,
   editOversizedImage,
   editImage,
   selectAttachments,
+  requestCompressAttachment,
+  cancelCompressAttachment,
+  confirmCompressAttachment,
 } = useRecordAttachments<Attachment>({
   attachments,
   createAttachment: file => ({
@@ -294,6 +392,8 @@ const {
       }),
     );
   },
+  getFile: getAttachmentFile,
+  replaceFile: replaceAttachmentFile,
 });
 
 const isFutureDate = computed(() => checkFutureDate(datetime.value));
@@ -325,6 +425,10 @@ const accountCurrency = computed(() =>
   getState().referenceData.accounts?.accounts.find(x => x.id === accountId.value)?.currency ?? ""
 );
 
+const accountName = computed(() =>
+  getState().referenceData.accounts?.accounts.find(x => x.id === accountId.value)?.name ?? ""
+);
+
 const categoryOptions = computed<Option[]>(() => [
   { value: "", text: "Select category" },
   ...(getState().referenceData.categories?.categories.map(category => ({
@@ -347,6 +451,7 @@ const formatFileSize = (size: number): string =>
     : `${(size / (1024 * 1024)).toFixed(2)} MB`;
 
 const populateEditor = async (transaction: Transaction): Promise<void> => {
+  isPopulating.value = true;
   originalTransaction.value = transaction;
   description.value = transaction.description;
   amount.value = String(transaction.amount);
@@ -374,6 +479,8 @@ const populateEditor = async (transaction: Transaction): Promise<void> => {
         };
       }),
   );
+  baseline.value = getSnapshot();
+  isPopulating.value = false;
 };
 
 watch(
@@ -384,6 +491,8 @@ watch(
   },
   { immediate: true },
 );
+
+useDirtyGuard(() => !isPopulating.value && getSnapshot() !== baseline.value);
 
 const setIncome = (value: boolean): void => {
   direction.value = value ? "in" : "out";
@@ -404,30 +513,10 @@ const editRecurrence = (): void => {
 };
 
 const editAttachment = async (attachment: Attachment): Promise<void> => {
-  const data = attachment.file === undefined
-    ? await getAttachment(attachment.id)
-    : undefined;
-  const file = attachment.file ?? new File(
-    [decodeBlob(data!.data)],
-    data!.name,
-    { type: data!.type },
-  );
+  const file = await getAttachmentFile(attachment);
 
   editImage(file, editedFile => {
-    const currentAttachment = attachments.value.find(
-      item => item.id === attachment.id,
-    );
-
-    if (currentAttachment === undefined) {
-      return;
-    }
-
-    URL.revokeObjectURL(currentAttachment.url);
-    currentAttachment.name = editedFile.name;
-    currentAttachment.type = editedFile.type;
-    currentAttachment.file = editedFile;
-    currentAttachment.size = editedFile.size;
-    currentAttachment.url = URL.createObjectURL(editedFile);
+    replaceAttachmentFile(attachment, editedFile);
   });
 };
 
@@ -511,7 +600,16 @@ const getShortDescription = (value: string): string =>
 
 const formatDate = (value: string): string =>
   new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-  
+
+const formatDateTime = (value: string): string =>
+  new Date(value).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
 const confirmDateChange = async (): Promise<void> => {
   showDateChangeModal.value = false;
   await saveRecord(true);
@@ -539,7 +637,6 @@ const saveRecord = async (dateChangeConfirmed = false): Promise<void> => {
   const originalDatetime = getLocalDatetime(originalTransaction.value.datetime);
   const dateChanged = datetime.value.slice(0, 10) !== originalDatetime.slice(0, 10);
 
-  console.log("dateChanged", dateChanged, "dateChangeConfirmed", dateChangeConfirmed);
   if (dateChanged && !dateChangeConfirmed) {
     showDateChangeModal.value = true;
     return;
@@ -664,6 +761,7 @@ const saveRecord = async (dateChangeConfirmed = false): Promise<void> => {
     }
 
     originalTransaction.value = updatedTransaction;
+    baseline.value = getSnapshot();
   } finally {
     setLoadingOff(loadingId);
   }

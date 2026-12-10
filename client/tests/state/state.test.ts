@@ -29,6 +29,11 @@ describe("state", () => {
       chunks: {},
       statistics: null,
       balances: null,
+      sync: {
+        hasRemoteChanges: false,
+        isFormDirty: false,
+        syncVersion: 0,
+      },
     });
   });
 
@@ -150,6 +155,11 @@ describe("state", () => {
       chunks: {},
       statistics: null,
       balances: null,
+      sync: {
+        hasRemoteChanges: false,
+        isFormDirty: false,
+        syncVersion: 0,
+      },
     });
   });
 });

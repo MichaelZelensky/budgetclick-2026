@@ -3,13 +3,18 @@ import App from "@/gui/App.vue";
 import { initializeApplication } from "@/init";
 import { logger } from "@/logger.js";
 import { router } from "@/router";
+import { isRemoteChangesError } from "@/sync";
 import "@/styles/main.scss";
 
 const main = async () => {
   await initializeApplication();
-  createApp(App)
-    .use(router)
-    .mount("#app");
+  const app = createApp(App).use(router);
+  app.config.errorHandler = error => {
+    if (!isRemoteChangesError(error)) {
+      logger.error(error);
+    }
+  };
+  app.mount("#app");
 };
 
 const clearCacheAndRestart = async () => {
