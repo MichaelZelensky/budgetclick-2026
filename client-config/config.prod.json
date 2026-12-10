@@ -12,5 +12,6 @@
   "cipher": {
     "algorithm": "AES-GCM",
     "ivLength": 12
-  }
+  },
+  "syncCooldownMs": 30000
 }
