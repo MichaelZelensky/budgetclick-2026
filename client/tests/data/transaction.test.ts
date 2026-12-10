@@ -1,8 +1,8 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
-import CreateRecord from "@/gui/views/dashboard/CreateRecord.vue";
-import EditRecord from "@/gui/views/dashboard/EditRecord.vue";
+import CreateRecord from "@/gui/views/dashboard/record/CreateRecord.vue";
+import EditRecord from "@/gui/views/dashboard/record/EditRecord.vue";
 import { saveAttachment, saveChunkData } from "@/data-flow";
 import { dbGetAttachment } from "@/repository/attachment";
 import { getState, initializeState } from "@/state/state";

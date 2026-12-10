@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, type PropType } from "vue";
 import { getState, initializeState } from "@/state/state";
-import EditRecord from "@/gui/views/dashboard/EditRecord.vue";
+import EditRecord from "@/gui/views/dashboard/record/EditRecord.vue";
 import type { Transaction } from "@/types/data/Transaction";
 
 const mocks = vi.hoisted(() => ({
