@@ -46,48 +46,14 @@
     </div>
 
     <div v-if="activeTab === 'attachments'" class="tw-grid tw-gap-2 tw-pt-2">
-      <input type="file" multiple @change="selectAttachments" />
-
-      <div v-if="attachments.some(attachment => !attachment.deleted)" class="tw-grid tw-gap-1">
-        <div
-          v-for="attachment in attachments.filter(item => !item.deleted)"
-          :key="attachment.id"
-          class="tw-flex tw-items-center tw-gap-2"
-        >
-          <a
-            :href="attachment.url"
-            target="_blank"
-            rel="noopener"
-            @click="openAttachment(attachment, $event)"
-          >
-            {{ attachment.name }}
-          </a>
-          <span class="tw-text-sm tw-text-gray-500">
-            {{ formatFileSize(attachment.size) }}
-          </span>
-          <LiteButton
-            v-if="isSupportedImage(attachment.type)"
-            title="Compress"
-            aria-label="Compress"
-            @click="requestCompressAttachment(attachment)"
-          >
-            <FileEarmarkZip :size="14" />
-          </LiteButton>
-          <LiteButton
-            v-if="isSupportedImage(attachment.type)"
-            @click="editAttachment(attachment)"
-          >
-            <PencilSquare :size="14" />
-          </LiteButton>
-          <LiteButton
-            title="Remove"
-            aria-label="Remove"
-            @click="requestRemoveAttachment(attachment.id)"
-          >
-            ×
-          </LiteButton>
-        </div>
-      </div>
+      <RecordAttachments
+        :attachments="attachments.filter(item => !item.deleted)"
+        @select="selectAttachments"
+        @open="openAttachment"
+        @compress="requestCompressAttachment"
+        @edit="editAttachment"
+        @remove="requestRemoveAttachment"
+      />
       <div class="tw-flex tw-items-center tw-gap-6">
         <LiteButton @click="saveRecordNoArgs" variant="primary" class="tw-ml-auto">
           Save
@@ -257,14 +223,13 @@ import type { Option } from "@/gui/ui/lite-select/LiteSelect.types";
 import type { Transaction, TransactionDirection } from "@/types/data/Transaction";
 import Modal from "@/gui/ui/Modal.vue";
 import RecordTabs from "@/gui/views/dashboard/RecordTabs.vue";
+import RecordAttachments from "@/gui/views/dashboard/RecordAttachments.vue";
 import { generateEntityId } from "@/utils/entity";
 import { decodeBlob, encodeBlob } from "@/utils/data";
 import { getLocalDatetime, getLocalMonth, isFutureDate as checkFutureDate } from "@/utils/date";
 import { formatNumber } from "@/utils/number";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
-import { useRecordAttachments, isSupportedImage, getShortFileName } from "@/gui/composables/useRecordAttachments";
-import FileEarmarkZip from "@/gui/icons/FileEarmarkZip.vue";
-import PencilSquare from "@/gui/icons/PencilSquare.vue";
+import { useRecordAttachments, getShortFileName } from "@/gui/composables/useRecordAttachments";
 
 type Attachment = {
   id: string;
