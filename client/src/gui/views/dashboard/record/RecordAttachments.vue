@@ -56,23 +56,22 @@
   </div>
 </template>
 
-<script setup lang="ts" generic="T extends AttachmentItem">
+<script setup lang="ts" generic="T extends {
+  id: string;
+  name: string;
+  type: string;
+  url: string;
+  size: number;
+}">
 import { ref } from "vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
-import AttachmentTypeIcon from "@/gui/views/dashboard/AttachmentTypeIcon.vue";
+import AttachmentTypeIcon from "@/gui/views/dashboard/record/AttachmentTypeIcon.vue";
 import { isSupportedImage } from "@/gui/composables/useRecordAttachments";
 import FileEarmarkZip from "@/gui/icons/FileEarmarkZip.vue";
 import PencilSquare from "@/gui/icons/PencilSquare.vue";
 import PlusLg from "@/gui/icons/PlusLg.vue";
 import X from "@/gui/icons/X.vue";
 
-type AttachmentItem = {
-  id: string;
-  name: string;
-  type: string;
-  url: string;
-  size: number;
-};
 
 defineProps<{
   attachments: T[];
