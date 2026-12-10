@@ -77,7 +77,7 @@
             v-if="isSupportedImage(attachment.type)"
             @click="editAttachment(attachment)"
           >
-            Edit
+            <PencilSquare :size="14" />
           </LiteButton>
           <LiteButton
             title="Remove"
@@ -264,6 +264,7 @@ import { formatNumber } from "@/utils/number";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import { useRecordAttachments, isSupportedImage, getShortFileName } from "@/gui/composables/useRecordAttachments";
 import FileEarmarkZip from "@/gui/icons/FileEarmarkZip.vue";
+import PencilSquare from "@/gui/icons/PencilSquare.vue";
 
 type Attachment = {
   id: string;
