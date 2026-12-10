@@ -8,6 +8,7 @@
       v-bind="$attrs"
       :type="type"
       :disabled="disabled"
+      :class="variantClasses[variant]"
       @click="onClick"
     >
       <slot />
@@ -29,6 +30,8 @@
 <script setup lang="ts">
 import type { PropType } from "vue";
 
+type ButtonVariant = "default" | "primary";
+
 const emit = defineEmits<{
   click: [event: MouseEvent];
 }>();
@@ -44,6 +47,10 @@ const props = defineProps({
     type: String as PropType<"button" | "submit" | "link">,
     default: "button",
   },
+  variant: {
+    type: String as PropType<ButtonVariant>,
+    default: "default",
+  },
   href: {
     type: String,
     default: undefined,
@@ -53,6 +60,11 @@ const props = defineProps({
     default: false,
   },
 });
+
+const variantClasses: Record<ButtonVariant, string> = {
+  default: "",
+  primary: "tw-border-sky-600 tw-bg-sky-600 tw-text-white hover:tw-border-sky-700 hover:tw-bg-sky-700 hover:tw-text-white disabled:tw-opacity-50 disabled:tw-cursor-not-allowed",
+};
 
 const onClick = (event: MouseEvent) => {
   if (!props.disabled) {
