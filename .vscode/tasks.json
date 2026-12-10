@@ -64,15 +64,6 @@
       "problemMatcher": []
     },
     {
-      "label": "[Dev] Build Server Lambdas",
-      "type": "shell",
-      "command": "pnpm",
-      "args": [
-        "build-server"
-      ],
-      "problemMatcher": []
-    },
-    {
       "label": "[Vue] Run dev client",
       "type": "shell",
       "command": "pnpm",
