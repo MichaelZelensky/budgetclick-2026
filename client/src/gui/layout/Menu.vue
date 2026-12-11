@@ -41,12 +41,27 @@
       <HelpIcon class="tw-h-5 tw-w-5 md:tw-h-4 md:tw-w-4" />
       <span class="md:tw-hidden">Help</span>
     </RouterLink>
+
+    <a
+      :href="premiumUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="tw-flex tw-items-center tw-gap-3 tw-no-underline md:tw-ml-[-6px]"
+      title="BudgetClick Premium"
+      aria-label="BudgetClick Premium"
+      @click="close"
+    >
+      <span class="tw-flex tw-h-5 tw-w-5 tw-translate-x-[2px] tw-translate-y-[-2px] tw-items-center tw-justify-center tw-text-2xl tw-leading-none tw-text-amber-400 hover:tw-text-amber-300 md:tw-h-5 md:tw-w-5 md:tw-text-xl" aria-hidden="true">★</span>
+      <span class="md:tw-hidden">Premium</span>
+    </a>
   </nav>
 </template>
 
 <script setup lang="ts">
 import GearIcon from "@/gui/icons/Gear.vue";
 import HelpIcon from "@/gui/icons/QuestionCircleFill.vue";
+
+const premiumUrl = "https://budgetclick.com/premium?utm_source=app&utm_medium=menu&utm_campaign=premium";
 
 defineProps<{
   open: boolean;

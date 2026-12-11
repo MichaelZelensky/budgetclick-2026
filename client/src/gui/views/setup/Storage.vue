@@ -25,6 +25,25 @@
         Continue
       </LiteButton>
     </ButtonGroup>
+
+    <div class="tw-mt-8 tw-rounded tw-border tw-border-zinc-700 tw-bg-zinc-800 tw-p-4 tw-text-sm">
+      <p class="tw-font-semibold tw-text-zinc-200">
+        <span class="tw-text-amber-400" aria-hidden="true">★</span>
+        No bucket yet?
+      </p>
+      <p class="tw-mt-2 tw-text-zinc-400">
+        BudgetClick Premium will offer managed encrypted storage with no setup. Your data is still encrypted on your device first.
+      </p>
+      <p class="tw-mt-2">
+        <a
+          :href="premiumUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Join the Premium waitlist
+        </a>
+      </p>
+    </div>
   </main>
 </template>
 
@@ -43,6 +62,8 @@ import { getRawManifest } from "@/manifest";
 import { getSetupState } from "@/state/setup";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import QuestionCircleFill from "@/gui/icons/QuestionCircleFill.vue";
+
+const premiumUrl = "https://budgetclick.com/premium?utm_source=app&utm_medium=setup_storage&utm_campaign=premium";
 
 const router = useRouter();
 const storage = ref(getSettings().storage === "-" ? "" : getSettings().storage);
