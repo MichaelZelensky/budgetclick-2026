@@ -1,13 +1,18 @@
 <template>
-  <section :class="[`width-${width}`, `height-${height}`]">
+  <section
+    :class="`height-${height}`"
+    :style="{ gridColumn: `span ${span} / span ${span}` }"
+  >
     <slot />
   </section>
 </template>
 
 <script setup lang="ts">
+import { computed, inject, ref } from "vue";
 import type { PropType } from "vue";
+import { DASHBOARD_COLUMNS_KEY } from "@/gui/views/dashboard/DashboardGrid.vue";
 
-defineProps({
+const props = defineProps({
   width: {
     type: String as PropType<"x1" | "x2" | "x3" | "x4">,
     default: "x1",
@@ -17,27 +22,18 @@ defineProps({
     default: "x1",
   },
 });
+
+const columns = inject(DASHBOARD_COLUMNS_KEY, ref(Number.POSITIVE_INFINITY));
+
+const span = computed(() => {
+  const requested = Number(props.width.slice(1));
+  return Math.max(1, Math.min(requested, columns.value));
+});
 </script>
 
 <style scoped lang="scss">
 section {
   @apply tw-min-w-0 tw-overflow-auto tw-rounded-md tw-border tw-border-zinc-700 tw-bg-zinc-800 tw-p-4;
-}
-
-.width-x1 {
-  @apply tw-col-span-1;
-}
-
-.width-x2 {
-  @apply tw-col-span-2;
-}
-
-.width-x3 {
-  @apply tw-col-span-3;
-}
-
-.width-x4 {
-  @apply tw-col-span-4;
 }
 
 .height-x1 {

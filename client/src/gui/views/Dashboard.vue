@@ -20,7 +20,7 @@
         class="tw-min-w-0 tw-overflow-auto tw-p-2"
         :style="{ width: `${100 - leftWidth}%` }"
       >
-        <div class="tw-grid tw-auto-rows-[240px] tw-grid-cols-[repeat(auto-fit,minmax(280px,1fr))] tw-gap-4">
+        <DashboardGrid>
           <EditRecord
             v-if="selectedTransaction"
             :transaction="selectedTransaction"
@@ -29,7 +29,7 @@
           <CreateRecord v-else />
 
           <Statistics />
-        </div>
+        </DashboardGrid>
       </div>
     </div>
 
@@ -43,7 +43,7 @@
         </Tab>
 
         <Tab label="Actions">
-          <div class="tw-grid tw-gap-4">
+          <DashboardGrid auto-rows="auto">
             <EditRecord
               v-if="selectedTransaction"
               :transaction="selectedTransaction"
@@ -52,7 +52,7 @@
             <CreateRecord v-else />
 
             <Statistics />
-          </div>
+          </DashboardGrid>
         </Tab>
       </LiteTabs>
     </div>
@@ -64,6 +64,7 @@ import { onActivated, onBeforeUnmount, ref, watch } from "vue";
 
 import CreateRecord from "@/gui/views/dashboard/record/CreateRecord.vue";
 import EditRecord from "@/gui/views/dashboard/record/EditRecord.vue";
+import DashboardGrid from "@/gui/views/dashboard/DashboardGrid.vue";
 import Spreadsheet from "@/gui/views/dashboard/Spreadsheet.vue";
 import Statistics from "@/gui/views/dashboard/Statistics.vue";
 import LiteTabs from "@/gui/ui/tabs/LiteTabs.vue";
