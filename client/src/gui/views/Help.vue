@@ -24,6 +24,11 @@
         >
       </li>
       <li>
+        <a href="#multi-device-sync" @click.prevent="scrollTo('multi-device-sync')"
+          >Multiple devices and synchronization</a
+        >
+      </li>
+      <li>
         <a href="#creating-record" @click.prevent="scrollTo('creating-record')"
           >Creating a record</a
         >
@@ -250,6 +255,41 @@
         they are lost.
       </p>
     </InlineAlert>
+
+    <p><a href="#" @click.prevent="scrollToTop">Back to top</a></p>
+
+    <h2 id="multi-device-sync" class="tw-mt-8">Multiple devices and synchronization</h2>
+
+    <p>
+      You can use the same storage bucket from multiple BudgetClick installations.
+      Changes made on a device are uploaded when storage is reachable, and other
+      devices can download remote changes during synchronization.
+    </p>
+
+    <InlineAlert variant="warning">
+      <p>
+        Synchronization does not merge concurrent changes or download the latest
+        remote data before uploading pending local changes. If two devices change
+        the same data object, the later upload can replace the earlier change.
+        A device reconnecting with pending changes can also publish an older
+        manifest, making another device's changes unavailable to other clients
+        even if the underlying objects remain in storage.
+      </p>
+    </InlineAlert>
+
+    <p>
+      Statistics and balances are synchronized separately from transaction
+      chunks. After conflicting changes, they may no longer match the transaction
+      history. Use the Rebuild button on the Statistics Widget to recalculate
+      them from transaction data.
+    </p>
+
+    <p>
+      To reduce conflicts, avoid editing the same storage from multiple devices
+      at the same time. When switching devices, allow the first device to finish
+      synchronizing before making changes on the next one. Keep independent
+      exports as backups.
+    </p>
 
     <p><a href="#" @click.prevent="scrollToTop">Back to top</a></p>
 
