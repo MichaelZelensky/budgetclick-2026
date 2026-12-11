@@ -14,7 +14,7 @@
     </label>
 
     <p class="tw-mt-2 tw-text-sm">
-      <a href="https://budgetclick.com/docs#storage" target="_blank" rel="noopener noreferrer" class="tw-whitespace-nowrap">
+      <a :href="storageHelpUrl" target="_blank" rel="noopener noreferrer" class="tw-whitespace-nowrap">
         <QuestionCircleFill class="tw-inline tw-mr-1" />
         Storage setup help
       </a>
@@ -62,8 +62,10 @@ import { getRawManifest } from "@/manifest";
 import { getSetupState } from "@/state/setup";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import QuestionCircleFill from "@/gui/icons/QuestionCircleFill.vue";
+import { siteLink } from "@/utils/link";
 
-const premiumUrl = "https://budgetclick.com/premium?utm_source=app&utm_medium=setup_storage&utm_campaign=premium";
+const premiumUrl = siteLink("/premium", "setup_storage", "premium");
+const storageHelpUrl = siteLink("/docs#storage", "setup_storage_help");
 
 const router = useRouter();
 const storage = ref(getSettings().storage === "-" ? "" : getSettings().storage);

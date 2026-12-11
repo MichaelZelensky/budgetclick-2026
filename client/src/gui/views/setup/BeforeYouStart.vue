@@ -11,13 +11,13 @@
     <label class="tw-mt-4 tw-block tw-rounded" :class="{ 'tw-ring-1 tw-ring-red-600': submitted && !termsAccepted }">
       <input v-model="termsAccepted" type="checkbox" />
       I agree to the
-      <a href="https://budgetclick.com/terms" target="_blank" rel="noopener noreferrer">Terms of Use</a>
+      <a :href="termsUrl" target="_blank" rel="noopener noreferrer">Terms of Use</a>
     </label>
 
     <label class="tw-mt-4 tw-block tw-rounded" :class="{ 'tw-ring-1 tw-ring-red-600': submitted && !privacyAccepted }">
       <input v-model="privacyAccepted" type="checkbox" />
       I have read the
-      <a href="https://budgetclick.com/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+      <a :href="privacyUrl" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
     </label>
 
     <ButtonGroup class="tw-mt-4">
@@ -37,6 +37,10 @@ import SetupProgress from "@/gui/SetupProgress.vue";
 import { currentTermsVersion } from "@/setup";
 import { getSettings, updateSettings } from "@/state/settings";
 import { saveSettings } from "@/settings";
+import { siteLink } from "@/utils/link";
+
+const termsUrl = siteLink("/terms", "setup_terms");
+const privacyUrl = siteLink("/privacy", "setup_privacy");
 
 const router = useRouter();
 const termsAccepted = ref(false);

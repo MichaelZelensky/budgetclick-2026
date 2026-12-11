@@ -60,8 +60,9 @@
 <script setup lang="ts">
 import GearIcon from "@/gui/icons/Gear.vue";
 import HelpIcon from "@/gui/icons/QuestionCircleFill.vue";
+import { siteLink } from "@/utils/link";
 
-const premiumUrl = "https://budgetclick.com/premium?utm_source=app&utm_medium=menu&utm_campaign=premium";
+const premiumUrl = siteLink("/premium", "menu", "premium");
 
 defineProps<{
   open: boolean;
