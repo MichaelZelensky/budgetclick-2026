@@ -6,7 +6,12 @@ import type { Recurrence } from "@/types/data/Recurrence";
 import type { Transaction } from "@/types/data/Transaction";
 
 export type ExportData = {
-  formatVersion: 2;
+  
+  /**
+   * @minimum 1
+   * @type integer
+   */
+  formatVersion: number;
   exportedAt: string;
   accounts: Account[];
   categories: Category[];

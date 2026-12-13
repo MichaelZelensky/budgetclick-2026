@@ -2,7 +2,7 @@
 
 # Design Principles
 
-Migrations are immutable once shipped, append-only, deterministic, uniquely versioned, and never corrupt data on failure. Local and remote migrations are independent. Storage migration is exclusive and safely recoverable if interrupted.
+Migrations are immutable once shipped, append-only, deterministic, uniquely versioned, and never corrupt data on failure. Local, remote, and export data migrations are independent. Storage migration is exclusive and safely recoverable if interrupted.
 
 # Migration Version
 
@@ -12,6 +12,7 @@ The client's supported version lives in `Settings.migrationVersion`; the remote 
 
 - **Local:** migrates IndexedDB (schema, indexes, local config) before the app starts.
 - **Storage:** migrates remote data (manifest, reference objects, chunks, statistics, attachments, layout) before sync; sync is blocked until it completes.
+- **Export data:** migrates the content of an export file in memory during import.
 
 # Storage Migration Lock
 
@@ -20,6 +21,8 @@ Migration state lives in the manifest (`{ "migration": { "version": 5, "state": 
 # Migration Programs
 
 Each version is an independent program under `client/src/migrations/<version>/`, responsible for its own transformations, layout updates, manifest updates, validation, and cleanup. Migrations run sequentially until the manifest version matches the client version.
+
+A version contains only the programs it needs: `migrateDatabase.ts` (local), `migrateStorage.ts` (storage), `migrateExportData.ts` (export data). All are registered in `client/src/migrations/migrations.ts`.
 
 # Migration Rules
 
@@ -35,6 +38,18 @@ For a new installation, migrations only prepare the local database. After storag
 
 On startup: read the local schema version → apply required migrations → store the new version.
 
+# Export Data Migration
+
+Starting with version `8`, `formatVersion` in `data.json` equals `storageVersion` of the client that created the export.
+
+On import: parse `data.json` → apply export data migrations newer than `formatVersion`, up to `storageVersion` → validate the result against the `ExportData` schema → replace database, state, and storage.
+
+- Nothing is deleted or saved before migration and validation succeed.
+- Existing exports use `formatVersion` `2`, so all export data migrations are applied to them.
+- Versions newer than `storageVersion` are rejected and require an app update.
+- Export data migrations are pure functions: no database, storage, state, or lock access.
+- A version that does not change the export shape has no `migrateExportData.ts`.
+
 # New Storage Initialization
 
 For a new storage location: initialize encryption, create the manifest, load the seeded local storage objects, and save those objects to remote storage using the manifest references.
@@ -49,4 +64,4 @@ Required for every migration: forward migration, deterministic output, idempoten
 
 # Future Compatibility
 
-Expected future migrations: storage layout, encryption, schema, attachment format, key hierarchy updates — without requiring data resets.
+Expected future migrations: storage layout, encryption, schema, attachment format, key hierarchy updates - without requiring data resets.

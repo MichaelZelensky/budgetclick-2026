@@ -10,6 +10,7 @@ import { getManifest } from "@/manifest";
 import { loadAllChunks } from "@/load";
 import { getFile } from "@/storage";
 import { decodeBlob, decodeData } from "@/utils/data";
+import { storageVersion } from "@/migrations/migrate";
 
 export const exportData = async (includeAttachments: boolean): Promise<void> => {
   const loadingId = setLoadingOn();
@@ -61,7 +62,7 @@ export const exportData = async (includeAttachments: boolean): Promise<void> => 
     }
 
     const data = {
-      formatVersion: 2,
+      formatVersion: storageVersion,
       exportedAt: new Date().toISOString(),
       accounts: accounts?.accounts ?? [],
       categories: categories?.categories ?? [],

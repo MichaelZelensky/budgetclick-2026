@@ -25,6 +25,8 @@ import { getSettings, updateSettings } from "@/state/settings";
 import { saveSettings } from "@/settings";
 import { createMetadata } from "@/utils/metadata";
 import { logger } from "@/logger";
+import { migrateExportData } from "@/migrations/import";
+import validateExportData from "@/validators/default/ExportData.js";
 
 const toPlain = <T>(data: T): T => {
   return JSON.parse(JSON.stringify(data));
@@ -47,38 +49,22 @@ const parseData = (files: Record<string, Uint8Array>): ExportData => {
     throw new Error("Import file does not contain data.json");
   }
 
-  const data = JSON.parse(strFromU8(dataFile)) as {
-    formatVersion: number;
-    exportedAt?: string;
-    accounts: ExportData["accounts"];
-    categories: ExportData["categories"];
-    contractors: ExportData["contractors"];
-    rates: ExportData["rates"];
-    recurrences?: ExportData["recurrences"];
-    transactions: ExportData["transactions"];
-    attachments: ExportData["attachments"];
-  };
-
-  if (
-    (data.formatVersion !== 1 && data.formatVersion !== 2) ||
-    !Array.isArray(data.accounts) ||
-    !Array.isArray(data.categories) ||
-    !Array.isArray(data.contractors) ||
-    !Array.isArray(data.rates) ||
-    (data.formatVersion === 2 && !Array.isArray(data.recurrences)) ||
-    !Array.isArray(data.transactions) ||
-    data.attachments === null ||
-    typeof data.attachments !== "object"
-  ) {
-    throw new Error("Invalid import data");
+  const data = JSON.parse(strFromU8(dataFile)) as ExportData;
+  if (!Array.isArray(data?.accounts)) {
+    throw new Error("Invalid import data: /accounts must be array");
   }
 
-  return {
+  const migratedData = migrateExportData({
     ...data,
-    formatVersion: 2,
     exportedAt: data.exportedAt ?? new Date().toISOString(),
-    recurrences: data.recurrences ?? [],
-  };
+  });
+  console.debug("Migrated import data", migratedData);
+  if (!validateExportData(migratedData)) {
+    const details = validateExportData.errors?.map(x => `${x.instancePath || "/"} ${x.message} ${JSON.stringify(x.params)}`).join("; ");
+    throw new Error(`Invalid import data: ${details}`);
+  }
+
+  return migratedData;
 };
 
 const getChunks = (transactions: Transaction[], clientId: string): Record<string, ChunkStorage> => {
