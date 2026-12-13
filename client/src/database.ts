@@ -3,7 +3,7 @@ import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import { logger } from "@/logger";
 
 const databaseName = "budgetclick";
-const databaseVersion = 7;
+const databaseVersion = 8;
 const probeTimeoutMs = 3000;
 const databaseState = {
   database: null as IDBDatabase | null,
