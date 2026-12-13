@@ -148,6 +148,7 @@ export const importData = async (file: File): Promise<Blob | null> => {
       version: manifest.version + 1,
       updatedAt: now,
       updatedBy: clientId,
+      resetAt: now,
       references: {
         accounts: {
           objectKey: objectKeys.accounts,

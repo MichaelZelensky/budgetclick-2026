@@ -1,10 +1,10 @@
 import { dbGetBalances, dbSaveBalances } from "@/repository/balance";
 import { dbGetChunks, dbSaveChunk } from "@/repository/transaction";
 import { dbGetOfflineSync } from "@/repository/offline-sync";
-import { referenceDataGetters, referenceDataSavers } from "@/repository/data";
+import { clearData, referenceDataGetters, referenceDataSavers } from "@/repository/data";
 import { applyManifest, fetchManifest, getManifest } from "@/manifest";
 import { loadInitialTransactionChunks, loadRemoteChunk, loadRemoteObject, loadRemoteReference } from "@/load";
-import { getState, updateChunksState, updateReferenceDataState, updateState } from "@/state/state";
+import { getState, resetStateData, updateChunksState, updateReferenceDataState, updateState } from "@/state/state";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import { showError } from "@/state/error";
 import { closeNotification, getNotifications, showNotification } from "@/state/notification";
@@ -15,7 +15,7 @@ import type { Manifest } from "@/types/storage/Manifest";
 import validateStatisticsStorage from "@/validators/default/StatisticsStorage.js";
 import validateBalanceStorage from "@/validators/default/BalanceStorage.js";
 import { dbGetStatistics, dbSaveStatistics } from "@/repository/statistics";
-import { StatisticsStorage } from "@/types/storage/StatisticsStorage";
+import type { StatisticsStorage } from "@/types/storage/StatisticsStorage";
 
 const syncIntervalMs = 300000;
 const syncFollowUpDelayMs = 10000;
@@ -198,7 +198,14 @@ export const syncRemoteChanges = async (): Promise<void> => {
   const loadingId = setLoadingOn();
   try {
     const remoteManifest = await fetchManifest();
-    await synchronizeRemoteData(remoteManifest);
+    const localManifest = getManifest();
+    if (remoteManifest.resetAt !== undefined && remoteManifest.resetAt !== localManifest.resetAt) {
+      await clearData();
+      resetStateData();
+      await importRemoteData(remoteManifest);
+    } else {
+      await synchronizeRemoteData(remoteManifest);
+    }
     applyManifest(remoteManifest);
     const state = getState();
     state.sync.hasRemoteChanges = false;

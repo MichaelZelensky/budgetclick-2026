@@ -1,4 +1,4 @@
-# BudgetClick 2026 — Synchronization Specification (Condensed)
+# BudgetClick 2026 - Synchronization Specification (Condensed)
 
 ## Principles
 
@@ -69,6 +69,16 @@ Transactions are stored in full monthly chunks (never trimmed individually):
 The same selection rule is used during existing-storage setup/import and app startup. Missing or outdated chunks needed by the rule are downloaded from remote storage and saved to IndexedDB.
 
 Additional historical chunks load on-demand when the user navigates or sync requires them.
+
+## Reset After Import
+
+An import sets `manifest.resetAt` to the import timestamp. On sync, if the remote manifest has a `resetAt` value different from the local manifest, the client:
+
+1. Clears its local data and application state.
+2. Reloads remote reference data, initial transaction chunks, balances, and statistics.
+3. Applies the remote manifest locally.
+
+Applying the manifest records the reset timestamp locally, so the reset is performed only once per import timestamp on each client.
 
 ## Conflict Handling
 

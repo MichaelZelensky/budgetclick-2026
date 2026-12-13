@@ -11,6 +11,7 @@ import { getManifest } from "@/manifest";
 import { loadAllChunks } from "@/load";
 import { getFile } from "@/storage";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
+import { storageVersion } from "@/migrations/migrate";
 
 const attachmentMocks = vi.hoisted(() => ({
   dbGetAttachment: vi.fn(),
@@ -59,25 +60,15 @@ const fflateMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/repository/attachment", () => attachmentMocks);
-
 vi.mock("@/repository/account", () => accountMocks);
-
 vi.mock("@/repository/category", () => categoryMocks);
-
 vi.mock("@/repository/contractor", () => contractorMocks);
-
 vi.mock("@/repository/rates", () => ratesMocks);
-
 vi.mock("@/repository/recurrence", () => recurrenceMocks);
-
 vi.mock("@/manifest", () => manifestMocks);
-
 vi.mock("@/load", () => loadMocks);
-
 vi.mock("@/storage", () => storageMocks);
-
 vi.mock("@/state/loading", () => loadingMocks);
-
 vi.mock("fflate", () => fflateMocks);
 
 const mockedDbGetAttachment = vi.mocked(dbGetAttachment);
@@ -176,7 +167,7 @@ describe("exportData", () => {
     const files = mockedZipSync.mock.calls[0][0];
     const data = JSON.parse(new TextDecoder().decode(files["data.json"]));
 
-    expect(data.formatVersion).toBe(2);
+    expect(data.formatVersion).toBe(storageVersion);
     expect(data.accounts).toStrictEqual([{ id: "account-1" }]);
     expect(data.categories).toStrictEqual([{ id: "category-1" }]);
     expect(data.contractors).toStrictEqual([{ id: "contractor-1" }]);
