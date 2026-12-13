@@ -83,6 +83,7 @@ import { generateSalt, encodeBytes, saveSalt } from "@/encryption/salt";
 import { initializeEncryptionKey } from "@/encryption/key";
 import { initializeNewManifest } from "@/manifest";
 import { initializeData } from "@/repository/data";
+import { ensureBalanceData } from "@/balance";
 import { getSettings } from "@/state/settings";
 import { getSetupState } from "@/state/setup";
 import { showError } from "@/state/error";
@@ -125,6 +126,7 @@ const confirmSave = async () => {
     await saveSalt(generatedSalt);
     await initializeNewManifest(getSettings().clientId);
     await initializeData();
+    await ensureBalanceData();
     await saveInitialStorageObjects();
 
     const setupState = getSetupState();

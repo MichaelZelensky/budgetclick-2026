@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   migrateStorage: vi.fn(),
   importRemoteData: vi.fn(),
   saveInitialStorageObjects: vi.fn(),
+  ensureBalanceData: vi.fn(),
   updateSettings: vi.fn(),
   saveSettings: vi.fn(),
 }));
@@ -88,6 +89,10 @@ vi.mock("@/repository/data", () => ({
   initializeData: vi.fn(),
 }));
 
+vi.mock("@/balance", () => ({
+  ensureBalanceData: mocks.ensureBalanceData,
+}));
+
 vi.mock("@/state/setup", () => ({
   getSetupState: () => setupState,
 }));
@@ -137,6 +142,7 @@ describe("setup UI", () => {
     mocks.migrateStorage.mockReset();
     mocks.importRemoteData.mockReset();
     mocks.saveInitialStorageObjects.mockReset();
+    mocks.ensureBalanceData.mockReset();
     mocks.updateSettings.mockReset();
     mocks.saveSettings.mockReset();
 
@@ -258,26 +264,27 @@ describe("setup UI", () => {
       print.mockRestore();
     });
 
-    it("continues to account setup after confirmation", async () => {
+    it("initializes statistics and balances before saving initial storage objects", async () => {
+      mocks.ensureBalanceData.mockResolvedValue(undefined);
       mocks.saveInitialStorageObjects.mockResolvedValue(undefined);
 
       const wrapper = mount(PassphraseCreate);
 
       await findInput(wrapper, 0).setValue("secret");
       await findInput(wrapper, 1).setValue("secret");
-
       await wrapper.find("button").trigger("click");
 
       const okButton = wrapper
         .findAll("button")
         .find(button => button.text() === "OK");
 
-      expect(okButton).toBeDefined();
-
       await okButton!.trigger("click");
       await flushPromises();
 
+      expect(mocks.ensureBalanceData).toHaveBeenCalledOnce();
       expect(mocks.saveInitialStorageObjects).toHaveBeenCalledOnce();
+      expect(mocks.ensureBalanceData.mock.invocationCallOrder[0])
+        .toBeLessThan(mocks.saveInitialStorageObjects.mock.invocationCallOrder[0]);
       expect(mocks.push).toHaveBeenCalledWith("/setup/account");
     });
   });
