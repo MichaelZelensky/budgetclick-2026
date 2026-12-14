@@ -3,61 +3,83 @@
     <h1>Help</h1>
 
     <ul>
-      <li>
-        <a href="#client-id" @click.prevent="scrollTo('client-id')"
-          >Client ID</a
-        >
-      </li>
-      <li>
-        <a href="#storage" @click.prevent="scrollTo('storage')">Storage</a>
-      </li>
-      <li>
-        <a
-          href="#encryption-passphrase"
-          @click.prevent="scrollTo('encryption-passphrase')"
-          >Encryption passphrase</a
-        >
-      </li>
-      <li>
-        <a href="#offline-use" @click.prevent="scrollTo('offline-use')"
-          >Offline use</a
-        >
-      </li>
-      <li>
-        <a href="#multi-device-sync" @click.prevent="scrollTo('multi-device-sync')"
-          >Multiple devices and synchronization</a
-        >
-      </li>
-      <li>
-        <a href="#creating-record" @click.prevent="scrollTo('creating-record')"
-          >Creating a record</a
-        >
-      </li>
-      <li>
-        <a href="#import-export" @click.prevent="scrollTo('import-export')"
-          >Import and export</a
-        >
-      </li>
-      <li>
-        <a href="#statistics" @click.prevent="scrollTo('statistics')"
-          >Statistics</a
-        >
-      </li>
-      <li>
-        <a href="#balances" @click.prevent="scrollTo('balances')">Balances</a>
-      </li>
-      <li>
-        <a href="#currency-rates" @click.prevent="scrollTo('currency-rates')"
-          >Currency Rates</a
-        >
+      <li v-for="section in sections" :key="section.id">
+        <a :href="`#${section.id}`" @click.prevent="scrollTo(section.id)">{{ section.title }}</a>
       </li>
     </ul>
+
+    <h2 id="storage-modes" class="tw-mt-8">Bucket or this device only</h2>
+
+    <p>
+      You choose where your data is kept at the start of setup.
+    </p>
+
+    <ul class="tw-list-disc tw-pl-5">
+      <li>
+        <strong>My own bucket</strong> — encrypted data is stored in your
+        S3-compatible bucket and can be synchronized between devices.
+      </li>
+      <li>
+        <strong>This device only</strong> — no bucket or Client ID to set up.
+        Data stays in this browser and is not synchronized.
+      </li>
+    </ul>
+
+    <InlineAlert variant="warning">
+      <p>
+        In device-only mode, this browser holds the only copy of your data.
+        Clearing browser or site data, removing the browser profile, or losing
+        the device deletes it. <a href="#import-export" @click.prevent="scrollTo('import-export')">Export</a>
+        backups regularly and keep them somewhere else.
+      </p>
+    </InlineAlert>
+
+    <p>
+      Data on the device is not protected by your passphrase. Protect the device
+      with a screen lock and disk encryption.
+    </p>
+
+    <h3>Moving from this device to a bucket</h3>
+
+    <p>
+      There is no switch in Settings. Move your data by exporting and importing
+      it:
+    </p>
+
+    <ol class="tw-list-decimal tw-pl-5">
+      <li>
+        In your current installation, open <router-link to="/settings">Settings</router-link>,
+        choose <strong>Export</strong>, and include attachments.
+      </li>
+      <li>
+        <a href="#storage" @click.prevent="scrollTo('storage')">Create a bucket</a>.
+      </li>
+      <li>
+        Open BudgetClick in another browser, browser profile, or device. Choose
+        <strong>My own bucket</strong> and complete setup. The account you create
+        during setup is replaced by the import.
+      </li>
+      <li>
+        In the new installation, open Settings, choose <strong>Import</strong>,
+        and select the exported file.
+      </li>
+      <li>Check your data before you delete the old installation.</li>
+    </ol>
+
+    <p>
+      If you can only use the same browser, clear BudgetClick's site data before
+      the new setup. This deletes the device-only data, so first make sure that
+      the export file is saved outside the browser and opens correctly.
+    </p>
+
+    <p><a href="#" @click.prevent="scrollToTop">Back to top</a></p>
 
     <h2 id="client-id" class="tw-mt-8">Client ID</h2>
 
     <p>
       Your Client ID identifies this application installation for
-      synchronization and conflict detection.
+      synchronization and conflict detection. In device-only mode it is
+      generated automatically and you do not need it.
     </p>
 
     <p>It is not a password and does not protect your financial data.</p>
@@ -70,6 +92,8 @@
     <p><a href="#" @click.prevent="scrollToTop">Back to top</a></p>
 
     <h2 id="storage" class="tw-mt-8">Storage</h2>
+
+    <p>This section applies when you use your own bucket.</p>
 
     <p>
       <a
@@ -133,7 +157,7 @@
     <h3>2. Enter the storage path</h3>
 
     <p>
-      Enter the HTTPS URL of your bucket in <router-link to="/settings">Settings</router-link>. For example:
+      Enter the HTTPS URL of your bucket during setup, on the storage step. For example:
     </p>
 
     <pre><code>https://your-bucket.s3.us-east-1.amazonaws.com/</code></pre>
@@ -147,7 +171,8 @@
       <p>
         Each storage object, including monthly transaction chunks and
         attachments, must not exceed 5 MB. Large attachments or months with many
-        transactions may need to be reduced or split.
+        transactions may need to be reduced or split. This limit also applies in
+        device-only mode.
       </p>
     </InlineAlert>
 
@@ -156,7 +181,7 @@
     <h2 id="encryption-passphrase" class="tw-mt-8">Encryption passphrase</h2>
 
     <p>
-      BudgetClick encrypts all user data before it is uploaded to storage. Your
+      BudgetClick encrypts all user data before it is written to storage. Your
       encryption passphrase is used to derive the encryption key.
     </p>
 
@@ -240,13 +265,19 @@
       Open BudgetClick from the new Home Screen icon to use the installed PWA.
     </p>
 
+    <p>
+      On iPhone and iPad, the installed app can keep its data separately from
+      Safari. Install first, then set up BudgetClick in the installed app.
+    </p>
+
     <InlineAlert class="tw-mt-4" variant="warning">
       <h2 class="tw-mt-0">Important</h2>
 
       <p>
-        Installing the PWA does not replace your storage. Remote data remains in
-        your configured storage bucket, while the application can continue
-        working with locally cached data when offline.
+        Installing the PWA does not replace your storage or backups. With a
+        bucket, remote data remains there, while the application can continue
+        working with locally cached data when offline. In device-only mode, the
+        data exists only on the device.
       </p>
 
       <p>
@@ -263,7 +294,8 @@
     <p>
       You can use the same storage bucket from multiple BudgetClick installations.
       Changes made on a device are uploaded when storage is reachable, and other
-      devices can download remote changes during synchronization.
+      devices can download remote changes during synchronization. Device-only
+      mode does not synchronize.
     </p>
 
     <InlineAlert variant="warning">
@@ -397,7 +429,8 @@
     <p>
       BudgetClick can export your data to a ZIP file and import it later. This
       allows you to create an independent backup or move your data to another
-      BudgetClick installation.
+      BudgetClick installation, including
+      <a href="#storage-modes" @click.prevent="scrollTo('storage-modes')">from device-only mode to a bucket</a>.
     </p>
 
     <h3>Export</h3>
@@ -429,7 +462,7 @@
     <InlineAlert variant="warning">
       <p>
         Import replaces the current data. Existing accounts, categories,
-        contractors, rates, transactions, and related remote data are removed
+        contractors, rates, transactions, and related stored data are removed
         before the imported data is stored.
       </p>
     </InlineAlert>
@@ -547,6 +580,20 @@
 <script setup lang="ts">
 import InlineAlert from "@/gui/ui/InlineAlert.vue";
 import RefreshIcon from "@/gui/icons/Refresh.vue";
+
+const sections = [
+  { id: "storage-modes", title: "Bucket or this device only" },
+  { id: "client-id", title: "Client ID" },
+  { id: "storage", title: "Storage" },
+  { id: "encryption-passphrase", title: "Encryption passphrase" },
+  { id: "offline-use", title: "Offline use" },
+  { id: "multi-device-sync", title: "Multiple devices and synchronization" },
+  { id: "creating-record", title: "Creating a record" },
+  { id: "import-export", title: "Import and export" },
+  { id: "statistics", title: "Statistics" },
+  { id: "balances", title: "Balances" },
+  { id: "currency-rates", title: "Currency Rates" },
+];
 
 const scrollTo = (id: string): void => {
   document.getElementById(id)?.scrollIntoView();
