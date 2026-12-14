@@ -7,11 +7,6 @@ import { dbSaveChunk } from "@/repository/transaction";
 import { dbDeleteAttachment, dbGetAttachment, dbSaveAttachment } from "@/repository/attachment";
 import { dbSaveStatistics } from "@/repository/statistics";
 import { dbSaveBalances } from "@/repository/balance";
-import type { AccountsStorage } from "@/types/storage/AccountsStorage";
-import type { CategoriesStorage } from "@/types/storage/CategoriesStorage";
-import type { ContractorsStorage } from "@/types/storage/ContractorsStorage";
-import type { CurrencyRatesStorage } from "@/types/storage/CurrencyRatesStorage";
-import type { RecurrencesStorage } from "@/types/storage/RecurrencesStorage";
 import type { ChunkStorage } from "@/types/storage/ChunkStorage";
 import type { Attachment } from "@/types/data/Attachment";
 import type { StatisticsStorage } from "@/types/storage/StatisticsStorage";
@@ -33,54 +28,167 @@ import { checkRemoteChanges, createRemoteChangesError, isRemoteChangesError, not
 import { generateObjectKey } from "@/utils/key";
 import { logger } from "@/logger";
 
-type SaveDataInput<K extends ReferenceDataKey> = {
-  key: K;
-  data: ReferenceDataTypes[K];
+type Manifest = ReturnType<typeof getManifest>;
+type Metadata = { version: number; updatedAt: string; updatedBy: string };
+
+// ---------- Public API ----------
+
+export const saveReferenceData = <K extends ReferenceDataKey>({ key, data }: { key: K; data: ReferenceDataTypes[K] }): Promise<void> =>
+  withLoading(async () => {
+    await assertRemoteUnchanged();
+    const updated = touch(toPlain(data));
+    const entry = getManifest().references[key];
+    if (entry === undefined) {
+      throw new Error("Manifest reference not found");
+    }
+
+    await commit({
+      label: `reference data ${key}`,
+      objectKey: entry.objectKey,
+      data: updated,
+      writeLocal: async () => {
+        await referenceDataSavers[key](updated);
+        updateReferenceDataState(key, updated);
+      },
+      markPending: () => setReferenceDataPending(key),
+      clearPending: () => clearReferenceDataPending(key),
+      patchManifest: (m) => ({ references: { ...m.references, [key]: { ...entry, version: updated.metadata.version } } }),
+    });
+  });
+
+export const saveChunkData = ({ key, data }: { key: string; data: ChunkStorage }): Promise<void> =>
+  withLoading(async () => {
+    await assertRemoteUnchanged();
+    const updated = touch(toPlain(data));
+    const objectKey = getManifest().chunks[key]?.objectKey ?? generateObjectKey();
+
+    await commit({
+      label: `chunk ${key}`,
+      objectKey,
+      data: updated,
+      writeLocal: async () => {
+        await dbSaveChunk(key, updated);
+        updateChunksState(key, updated);
+      },
+      markPending: () => setChunkPending(key),
+      clearPending: () => clearChunkPending(key),
+      patchManifest: (m) => ({ chunks: { ...m.chunks, [key]: { objectKey, version: updated.metadata.version } } }),
+    });
+  });
+
+export const saveStatisticsData = (data: StatisticsStorage): Promise<void> =>
+  saveDerivedData("statistics", data, async (plain) => {
+    await dbSaveStatistics(plain);
+    updateState("statistics", plain);
+  });
+
+export const saveBalancesData = (data: BalanceStorage): Promise<void> =>
+  saveDerivedData("balances", data, async (plain) => {
+    await dbSaveBalances(plain);
+    updateState("balances", plain);
+  });
+
+export const saveAttachment = (id: string, data: Attachment): Promise<void> =>
+  withLoading(async () => {
+    await dbSaveAttachment(id, data);
+    await setAttachmentPending(id);
+    await whenOnline(`Remote save failed; attachment stays pending: ${id}`, async () => {
+      await putFile(id, encodeData(data));
+      await clearAttachmentPending(id);
+    });
+  });
+
+export const deleteAttachment = (id: string): Promise<void> =>
+  withLoading(async () => {
+    await dbDeleteAttachment(id);
+    await clearAttachmentPending(id);
+    await whenOnline(`Remote delete failed: ${id}`, async () => {
+      await deleteFile(id);
+    });
+  });
+
+export const getAttachment = async (id: string): Promise<Attachment> => {
+  const cached = await dbGetAttachment(id);
+  if (cached) {
+    return cached;
+  }
+
+  const data = decodeData<Attachment>(await getFile(id));
+  await dbSaveAttachment(id, data);
+  return data;
 };
 
-type SaveTransactionDataInput = {
-  key: string;
-  data: ChunkStorage;
+// ---------- Save pipeline ----------
+
+type Commit = {
+  label: string;
+  objectKey: string;
+  data: unknown;
+  writeLocal: () => Promise<void>;
+  markPending: () => Promise<unknown>;
+  clearPending: () => Promise<unknown>;
+  patchManifest: (manifest: Manifest) => Partial<Manifest>;
 };
 
-const toPlain = <T>(data: T): T => {
-  return JSON.parse(JSON.stringify(toRaw(data)));
+// Order matters: local write -> mark pending -> local manifest -> remote.
+const commit = async ({ label, objectKey, data, writeLocal, markPending, clearPending, patchManifest }: Commit): Promise<void> => {
+  await writeLocal();
+  await markPending();
+  const manifest = bumpManifest(patchManifest);
+  await saveManifest(manifest);
+
+  await whenOnline(`Remote save failed; ${label} stays pending`, async () => {
+    await putFile(objectKey, encodeData(data));
+    await putFile(manifestKey, encodeData(manifest));
+    await clearPending();
+    await clearManifestPending();
+  });
 };
 
-const bumpManifest = <T extends Record<string, unknown>>(
-  manifest: ReturnType<typeof getManifest>,
-  section: "references" | "chunks",
-  key: string,
-  entry: T,
-) => {
-  const now = new Date().toISOString();
-  return {
-    ...manifest,
-    version: manifest.version + 1,
-    updatedAt: now,
-    updatedBy: getState().settings?.clientId ?? "-",
-    [section]: {
-      ...manifest[section],
-      [key]: entry,
-    },
-  };
+// Statistics and balances arrive already versioned and do no remote-change check.
+const saveDerivedData = <T extends { metadata: { version: number } }>(
+  key: "statistics" | "balances",
+  data: T,
+  writeLocal: (plain: T) => Promise<void>,
+): Promise<void> =>
+  withLoading(async () => {
+    const plain = toPlain(data);
+
+    await commit({
+      label: key,
+      objectKey: getManifest()[key].objectKey,
+      data: plain,
+      writeLocal: () => writeLocal(plain),
+      markPending: () => setObjectPending(key, true),
+      clearPending: () => setObjectPending(key, false),
+      patchManifest: (m) => ({ [key]: { ...m[key], version: plain.metadata.version } }),
+    });
+  });
+
+// ---------- Helpers ----------
+
+const withLoading = async (task: () => Promise<void>): Promise<void> => {
+  const loadingId = setLoadingOn();
+  try {
+    await task();
+  } catch (error) {
+    handleSaveError(error);
+    throw error;
+  } finally {
+    setLoadingOff(loadingId);
+  }
 };
 
-const updateStorageMetadata = <T extends AccountsStorage | CategoriesStorage | ContractorsStorage | CurrencyRatesStorage | RecurrencesStorage>(data: T): T => {
-  const now = new Date().toISOString();
-  return {
-    ...data,
-    metadata: {
-      ...data.metadata,
-      version: data.metadata.version + 1,
-      updatedAt: now,
-      updatedBy: getState().settings?.clientId ?? "-",
-    },
-  };
-};
-
-const getErrorMessage = (error: unknown): string => {
-  return error instanceof Error ? error.message : "Failed to save data";
+// Remote failures are logged, not thrown: the pending flag stays set.
+const whenOnline = async (failureMessage: string, task: () => Promise<void>): Promise<void> => {
+  if (!getState().isOnline) {
+    return;
+  }
+  try {
+    await task();
+  } catch (error) {
+    logger.warn(failureMessage, error);
+  }
 };
 
 const assertRemoteUnchanged = async (): Promise<void> => {
@@ -94,218 +202,22 @@ const handleSaveError = (error: unknown): void => {
     notifyRemoteChanges(true);
     return;
   }
-  showError(getErrorMessage(error));
+  showError(error instanceof Error ? error.message : "Failed to save data");
 };
 
-export const saveReferenceData = async <K extends ReferenceDataKey>({ key, data }: SaveDataInput<K>): Promise<void> => {
-  const loadingId = setLoadingOn();
-  try {
-    await assertRemoteUnchanged();
-    const plainData = toPlain(data);
-    const updatedData = updateStorageMetadata(plainData);
-    const manifest = getManifest();
-    const entry = manifest.references[key];
+const toPlain = <T>(data: T): T => JSON.parse(JSON.stringify(toRaw(data)));
 
-    if (entry === undefined) {
-      throw new Error("Manifest reference not found");
-    }
+const stamp = () => ({
+  updatedAt: new Date().toISOString(),
+  updatedBy: getState().settings?.clientId ?? "-",
+});
 
-    const dbSave = referenceDataSavers[key];
-    await dbSave(updatedData);
-    updateReferenceDataState(key, updatedData);
-    await setReferenceDataPending(key);
-    const updatedManifest = bumpManifest(manifest, "references", key, { ...entry, version: updatedData.metadata.version });
-    await saveManifest(updatedManifest);
-    if (getState().isOnline) {
-      try {
-        await putFile(entry.objectKey, encodeData(updatedData));
-        await putFile(manifestKey, encodeData(updatedManifest));
-        await clearReferenceDataPending(key);
-        await clearManifestPending();
-      } catch (error) {
-        logger.warn(`Remote save failed; reference data stays pending: ${key}`, error);
-      }
-    }
-  } catch (error) {
-    handleSaveError(error);
-    throw error;
-  } finally {
-    setLoadingOff(loadingId);
-  }
-};
+const touch = <T extends { metadata: Metadata }>(data: T): T => ({
+  ...data,
+  metadata: { ...data.metadata, ...stamp(), version: data.metadata.version + 1 },
+});
 
-export const saveAttachment = async (id: string, data: Attachment): Promise<void> => {
-  const loadingId = setLoadingOn();
-  try {
-    await dbSaveAttachment(id, data);
-    await setAttachmentPending(id);
-    if (getState().isOnline) {
-      try {
-        await putFile(id, encodeData(data));
-        await clearAttachmentPending(id);
-      } catch (error) {
-        logger.warn(`Remote save failed; attachment stays pending: ${id}`, error);
-      }
-    }
-  } catch (error) {
-    showError(getErrorMessage(error));
-    throw error;
-  } finally {
-    setLoadingOff(loadingId);
-  }
-};
-
-export const deleteAttachment = async (id: string): Promise<void> => {
-  const loadingId = setLoadingOn();
-  try {
-    await dbDeleteAttachment(id);
-    await clearAttachmentPending(id);
-    if (getState().isOnline) {
-      try {
-        await deleteFile(id);
-      } catch (error) {
-        logger.warn(`Remote delete failed: ${id}`, error);
-      }
-    }
-  } catch (error) {
-    showError(getErrorMessage(error));
-    throw error;
-  } finally {
-    setLoadingOff(loadingId);
-  }
-};
-
-export const getAttachment = async (id: string): Promise<Attachment> => {
-  const cached = await dbGetAttachment(id);
-  if (cached) {
-    return cached;
-  }
-
-  const data = decodeData<Attachment>(await getFile(id));
-  await dbSaveAttachment(id, data);
-  return data;
-};
-
-export const saveChunkData = async ({ key, data }: SaveTransactionDataInput): Promise<void> => {
-  const loadingId = setLoadingOn();
-  try {
-    await assertRemoteUnchanged();
-    const plainData = toPlain(data);
-    const now = new Date().toISOString();
-    const manifest = getManifest();
-    const entry = manifest.chunks[key];
-    const objectKey = entry?.objectKey ?? generateObjectKey();
-    const updatedData = {
-      ...plainData,
-      metadata: {
-        ...plainData.metadata,
-        version: plainData.metadata.version + 1,
-        updatedAt: now,
-        updatedBy: getState().settings?.clientId ?? "-",
-      },
-    };
-
-    await dbSaveChunk(key, updatedData);
-    updateChunksState(key, updatedData);
-    await setChunkPending(key);
-
-    const updatedManifest = bumpManifest(manifest, "chunks", key, { objectKey, version: updatedData.metadata.version });
-    await saveManifest(updatedManifest);
-
-    if (getState().isOnline) {
-      try {
-        await putFile(objectKey, encodeData(updatedData));
-        await putFile(manifestKey, encodeData(updatedManifest));
-        await clearChunkPending(key);
-        await clearManifestPending();
-      } catch (error) {
-        logger.warn(`Remote save failed; chunk stays pending: ${key}`, error);
-      }
-    }
-  } catch (error) {
-    handleSaveError(error);
-    throw error;
-  } finally {
-    setLoadingOff(loadingId);
-  }
-};
-
-export const saveStatisticsData = async (data: StatisticsStorage): Promise<void> => {
-  const loadingId = setLoadingOn();
-  try {
-    const statistics = toPlain(data);
-    const manifest = getManifest();
-    const now = new Date().toISOString();
-    const updatedManifest = {
-      ...manifest,
-      version: manifest.version + 1,
-      updatedAt: now,
-      updatedBy: getState().settings?.clientId ?? "-",
-      statistics: {
-        ...manifest.statistics,
-        version: statistics.metadata.version,
-      },
-    };
-
-    await dbSaveStatistics(statistics);
-    updateState("statistics", statistics);
-    await setObjectPending("statistics", true);
-    await saveManifest(updatedManifest);
-
-    if (getState().isOnline) {
-      try {
-        await putFile(manifest.statistics.objectKey, encodeData(statistics));
-        await putFile(manifestKey, encodeData(updatedManifest));
-        await setObjectPending("statistics", false);
-        await clearManifestPending();
-      } catch (error) {
-        logger.warn("Remote save failed; statistics stay pending", error);
-      }
-    }
-  } catch (error) {
-    showError(getErrorMessage(error));
-    throw error;
-  } finally {
-    setLoadingOff(loadingId);
-  }
-};
-
-export const saveBalancesData = async (data: BalanceStorage): Promise<void> => {
-  const loadingId = setLoadingOn();
-  try {
-    const balances = toPlain(data);
-    const manifest = getManifest();
-    const now = new Date().toISOString();
-    const updatedManifest = {
-      ...manifest,
-      version: manifest.version + 1,
-      updatedAt: now,
-      updatedBy: getState().settings?.clientId ?? "-",
-      balances: {
-        ...manifest.balances,
-        version: balances.metadata.version,
-      },
-    };
-
-    await dbSaveBalances(balances);
-    updateState("balances", balances);
-    await setObjectPending("balances", true);
-    await saveManifest(updatedManifest);
-
-    if (getState().isOnline) {
-      try {
-        await putFile(manifest.balances.objectKey, encodeData(balances));
-        await putFile(manifestKey, encodeData(updatedManifest));
-        await setObjectPending("balances", false);
-        await clearManifestPending();
-      } catch (error) {
-        logger.warn("Remote save failed; balances stay pending", error);
-      }
-    }
-  } catch (error) {
-    showError(getErrorMessage(error));
-    throw error;
-  } finally {
-    setLoadingOff(loadingId);
-  }
+const bumpManifest = (patch: (manifest: Manifest) => Partial<Manifest>): Manifest => {
+  const manifest = getManifest();
+  return { ...manifest, ...patch(manifest), ...stamp(), version: manifest.version + 1 };
 };
