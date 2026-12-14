@@ -92,7 +92,13 @@
     {
       "label": "[Vue] Build Client",
       "type": "shell",
-      "command": "pnpm build",
+      "command": "pnpm",
+      "args": [
+        "build"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/client"
+      },
       "group": {
         "kind": "build",
         "isDefault": true
@@ -100,9 +106,29 @@
       "problemMatcher": []
     },
     {
-      "label": "[Vue] Test Client",
+      "label": "Build Client (watch)",
       "type": "shell",
-      "command": "pnpm test-client",
+      "command": "pnpm",
+      "args": [
+        "build",
+        "-w"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/client"
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Live Test Client",
+      "type": "shell",
+      "command": "pnpm",
+      "args": [
+        "test"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/client"
+      },
       "problemMatcher": []
     },
     {
