@@ -11,14 +11,19 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
+import { getSettings } from "@/state/settings";
+
 defineProps<{ step: number }>();
 
-const items = [
-  { step: 1, label: "Configure client ID" },
-  { step: 2, label: "Configure storage" },
-  { step: 3, label: "Configure passphrase" },
-  { step: 4, label: "Create your first account" },
+const allItems = [
+  { step: 1, label: "Configure client ID", bucketOnly: true },
+  { step: 2, label: "Configure storage", bucketOnly: true },
+  { step: 3, label: "Configure passphrase", bucketOnly: false },
+  { step: 4, label: "Create your first account", bucketOnly: false },
 ];
+
+const items = computed(() => allItems.filter(x => !(x.bucketOnly && getSettings().clientOnly)));
 </script>
 
 <style scoped lang="scss">

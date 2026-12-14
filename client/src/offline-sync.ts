@@ -17,6 +17,7 @@ import { dbGetRates } from "@/repository/rates";
 import { dbGetRecurrences } from "@/repository/recurrence";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import { logger } from "@/logger";
+import { getSettings } from "@/state/settings";
 
 let synchronizing = false;
 let probing = false;
@@ -107,7 +108,7 @@ const probeStorage = async (): Promise<void> => {
 };
 
 export const initializeOfflineSync = (): void => {
-  getState().isOnline = navigator.onLine;
+  getState().isOnline = getSettings().clientOnly || navigator.onLine;
   if (listenersRegistered) {
     return;
   }
@@ -135,6 +136,9 @@ const handleOnline = (): void => {
 };
 
 const handleOffline = (): void => {
+  if (getSettings().clientOnly) {
+    return;
+  }
   getState().isOnline = false;
 };
 

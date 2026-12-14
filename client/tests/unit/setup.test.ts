@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { currentTermsVersion, getRequiredSetupRoute } from "@/setup";
 import { getState, initializeState } from "@/state/state";
 import { resetSetupState, getSetupState } from "@/state/setup";
@@ -24,6 +24,8 @@ vi.mock("@/data-flow", () => ({
 vi.mock("@/settings", () => ({
   saveSettings,
 }));
+
+enableAutoUnmount(afterEach);
 
 describe("setup routing", () => {
   beforeEach(() => {

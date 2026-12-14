@@ -2,11 +2,11 @@
 
 ## Design Principles
 
-IndexedDB is the local working database and mirrors the logical structure of remote storage, but holds **decrypted** data (remote storage stays encrypted). Not relational — relationships are resolved by application logic via identifiers.
+IndexedDB is the local working database and mirrors the logical structure of remote storage, but holds **decrypted** data (remote storage stays encrypted). The exception is the `clientOnlyObjects` store, which holds encrypted storage objects in client-only mode (`docs/client-only.md`). Not relational — relationships are resolved by application logic via identifiers.
 
 ## Database
 
-Name: `budgetclick`, initial version `1`. Version is controlled solely by schema migrations.
+Name: `budgetclick`, current version `9`. Version is controlled solely by schema migrations.
 
 ## Object Stores
 
@@ -23,12 +23,13 @@ Name: `budgetclick`, initial version `1`. Version is controlled solely by schema
 | `offlineSync` | `key` | Pending-sync state (`docs/offline-mode.md`) | 005 |
 | `attachments` | `id` | Locally cached attachment objects | 006 |
 | `recurrences` | `key` | Local copy of recurrences storage object | 007 |
+| `clientOnlyObjects` | object key | Encrypted storage objects (client-only mode) | 009 |
 
-Data stores each map to one logical remote storage object or group; `encryptionKeys` and `offlineSync` are local-only. The manifest is not stored in IndexedDB.
+Data stores each map to one logical remote storage object or group; `encryptionKeys` and `offlineSync` are local-only. The manifest has no working store.
 
 ## Manifest
 
-The latest manifest is cached in `localStorage` so the app works offline; the remote manifest remains authoritative when online. A manifest pending upload is kept in `offlineSync.manifest`.
+The latest manifest is cached in `localStorage` so the app works offline; the manifest in storage (the bucket, or `clientOnlyObjects` in client-only mode) remains authoritative. A manifest pending upload is kept in `offlineSync.manifest`.
 
 ## Reference and Derived Objects
 
@@ -54,11 +55,11 @@ Each attachment contains:
 
 `name` is the original filename, `type` is the MIME type, and `data` is the attachment bytes encoded as base64 for JSON serialization.
 
-Attachments are cached on demand and are not required to be loaded during initial synchronization. The cache is not the source of truth; a missing attachment is retrieved from remote storage when needed.
+Attachments are cached on demand and are not required to be loaded during initial synchronization. The cache is not the source of truth; a missing attachment is retrieved from storage when needed.
 
 ## Keys & Indexes
 
-Remote `objectKey` values live in the manifest and aren't used as IndexedDB keys. Attachment IDs are used directly as keys in the `attachments` store. No indexes in the initial schema — transactions are queried in application code; indexes may be added when justified.
+Remote `objectKey` values live in the manifest and aren't used as keys of the working stores (`clientOnlyObjects` is keyed by them). Attachment IDs are used directly as keys in the `attachments` store. No indexes in the initial schema — transactions are queried in application code; indexes may be added when justified.
 
 ## Offline Operation
 

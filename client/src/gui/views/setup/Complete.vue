@@ -18,6 +18,10 @@
       BudgetClick is ready to use.
     </p>
 
+    <p v-if="settings.clientOnly" class="tw-mt-4">
+      Your data exists only in this browser. Export backups regularly from <RouterLink to="/settings">Settings</RouterLink>.
+    </p>
+
     <p class="tw-mt-4">
       Keep your recovery information somewhere safe. Your passphrase cannot
       be recovered by BudgetClick.

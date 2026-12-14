@@ -10,7 +10,7 @@ import { dbGetRecurrences, dbSaveRecurrences } from "@/repository/recurrence";
 import { updateReferenceDataState, updateState } from "@/state/state";
 import { ReferenceDataKey, ReferenceDataTypes } from "@/types/AppState";
 
-const encryptionKeyStore = "encryptionKeys";
+const preservedStores = ["encryptionKeys", "clientOnlyObjects"];
 
 export const referenceDataGetters: { [K in ReferenceDataKey]: () => Promise<ReferenceDataTypes[K] | null | undefined> } = {
   [ReferenceDataKey.Accounts]: dbGetAccounts,
@@ -44,7 +44,7 @@ export const initializeData = async (): Promise<void> => {
 
 export const clearData = async (): Promise<void> => {
   const database = await getDatabase();
-  const objectStoreNames = Array.from(database.objectStoreNames).filter(x => x !== encryptionKeyStore);
+  const objectStoreNames = Array.from(database.objectStoreNames).filter(x => !preservedStores.includes(x));
   await new Promise<void>((resolve, reject) => {
     const transaction = database.transaction(objectStoreNames, "readwrite");
     objectStoreNames.forEach(objectStoreName => {

@@ -3,6 +3,7 @@ import { getState } from "@/state/state";
 import { decryptData, encryptData } from "@/encryption/encryption";
 import { getArrayBuffer } from "@/utils/buffer";
 import { logger } from "@/logger";
+import { dbDeleteObject, dbGetObject, dbListObjectKeys, dbSaveObject } from "@/repository/client-only-object";
 
 export type FileNotFoundError = Error & { name: "FileNotFoundError" };
 
@@ -115,6 +116,9 @@ const trackedFetch = async (url: string, init: RequestInit): Promise<Response> =
 };
 
 export const getRawFile = async (key: string): Promise<ArrayBuffer | null> => {
+  if (getSettings().clientOnly) {
+    return dbGetObject(key);
+  }
   const response = isDirect()
     ? await trackedFetch(getObjectUrl(key), { method: "GET", cache: "no-store" })
     : await trackedFetch(getGetUrl(), {
@@ -135,6 +139,9 @@ export const getRawFile = async (key: string): Promise<ArrayBuffer | null> => {
 };
 
 export const headRawFile = async (key: string): Promise<boolean> => {
+  if (getSettings().clientOnly) {
+    return (await dbGetObject(key)) !== null;
+  }
   const response = isDirect()
     ? await trackedFetch(getObjectUrl(key), { method: "HEAD", cache: "no-store" })
     : await trackedFetch(getGetUrl(), {
@@ -151,6 +158,10 @@ export const headRawFile = async (key: string): Promise<boolean> => {
 export const putRawFile = async (key: string, body: Uint8Array): Promise<void> => {
   if (body.byteLength > MAX_FILE_SIZE) {
     throw createFileTooLargeError(key);
+  }
+  if (getSettings().clientOnly) {
+    await dbSaveObject(key, getArrayBuffer(body));
+    return;
   }
   const response = isDirect()
     ? await trackedFetch(getObjectUrl(key), {
@@ -205,6 +216,9 @@ const listDirectFiles = async (): Promise<string[]> => {
 };
 
 export const listRawFiles = async (): Promise<string[]> => {
+  if (getSettings().clientOnly) {
+    return dbListObjectKeys();
+  }
   if (isDirect()) {
     return listDirectFiles();
   }
@@ -222,6 +236,10 @@ export const listRawFiles = async (): Promise<string[]> => {
 };
 
 export const removeRawFile = async (key: string): Promise<void> => {
+  if (getSettings().clientOnly) {
+    await dbDeleteObject(key);
+    return;
+  }
   const response = isDirect()
     ? await trackedFetch(getObjectUrl(key), { method: "DELETE" })
     : await trackedFetch(getDeleteUrl(), {

@@ -5,11 +5,16 @@
     <h2>Set passphrase</h2>
 
     <InlineAlert variant="warning">
-      Keep your storage path and passphrase secret. If you lose either of them, your data will be lost.
+      <template v-if="getSettings().clientOnly">
+        Keep your passphrase secret and safe. If you lose it, your data may be lost.
+      </template>
+      <template v-else>
+        Keep your storage path and passphrase secret. If you lose either of them, your data will be lost.
+      </template>
     </InlineAlert>
 
     <p class="tw-mt-4">
-      Your passphrase encrypts and decrypts all BudgetClick data. It is never stored by BudgetClick.
+      Your passphrase encrypts and decrypts BudgetClick storage. It is never stored by BudgetClick.
     </p>
 
     <label class="tw-mt-4 tw-block">
@@ -53,7 +58,7 @@
     >
       <InlineAlert variant="warning">
         <p>
-          <strong>Warning:</strong> This is the point of no return. After you continue, your data will be encrypted with this passphrase. If you lose the passphrase, your data will be permanently lost.
+          <strong>Warning:</strong> This is the point of no return. After you continue, your data will be encrypted with this passphrase. If you lose the passphrase, your data may be permanently lost.
         </p>
       </InlineAlert>
       <LiteButton @click="printRecoveryInformation" type="link">

@@ -8,10 +8,16 @@ export type Settings = {
   schemaVersion: number;
 
   /**
-   * Local storage directory or HTTPS S3 storage URL.
+   * Local storage directory or HTTPS S3 storage URL. "local" in client-only mode.
    * @pattern ^.+$
    */
   storage: string;
+
+  /**
+   * Single-device mode: encrypted storage objects are kept in IndexedDB instead of a bucket.
+   * Absent means false.
+   */
+  clientOnly?: boolean;
 
   /**
    * Persistent client identifier used for synchronization and conflict detection.

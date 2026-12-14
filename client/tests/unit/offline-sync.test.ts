@@ -148,6 +148,7 @@ const createOfflineSync = (): OfflineSync => ({
 describe("offline-sync", () => {
   beforeEach(() => {
     initializeState();
+    getState().settings = {} as never; // bucket mode
 
     vi.clearAllMocks();
 
@@ -798,6 +799,8 @@ describe("offline-sync storage probing", () => {
     setVisibility("visible");
 
     initializeState();
+    getState().settings = {} as never; // bucket mode
+
     initializeOfflineSync();
 
     // Let the online-state watcher settle so timers and backoff are reset.
