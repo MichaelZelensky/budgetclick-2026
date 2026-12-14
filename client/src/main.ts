@@ -1,10 +1,23 @@
 ﻿import { createApp } from "vue";
+import { registerSW } from "virtual:pwa-register";
 import App from "@/gui/App.vue";
 import { initializeApplication } from "@/init";
 import { logger } from "@/logger.js";
 import { router } from "@/router";
 import { isRemoteChangesError } from "@/sync";
 import "@/styles/main.scss";
+
+const updateInterval = 60 * 60 * 1000;
+
+registerSW({
+  immediate: true,
+  onRegisteredSW: (_swUrl, registration) => {
+    if (!registration) return;
+    setInterval(() => {
+      void registration.update().catch(error => logger.error(error));
+    }, updateInterval);
+  },
+});
 
 const main = async () => {
   await initializeApplication();
