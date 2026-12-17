@@ -156,6 +156,7 @@ import { generateClientId } from "@/client-id";
 import { getSettings, updateSettings } from "@/state/settings";
 import { exportData } from "@/export";
 import { importData } from "@/import";
+import { handleError, validationError } from "@/error";
 
 const router = useRouter();
 const error = ref<string | null>(null);
@@ -202,7 +203,8 @@ const applySettings = () => {
   };
 
   if (!validateSettings(value)) {
-    error.value = "Invalid settings.";
+    const failure = validationError("settings", validateSettings.errors);
+    error.value = failure.message;
     return;
   }
 
