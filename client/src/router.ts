@@ -7,7 +7,7 @@ export const router = createRouter({
   routes: [
     {
       path: "/",
-      component: () => import("@/gui/views/Dashboard.vue"),
+      component: () => import("@/gui/views/dashboard/Dashboard.vue"),
     },
     {
       path: "/editor",
