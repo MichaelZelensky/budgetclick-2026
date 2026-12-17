@@ -18,7 +18,7 @@
         aria-label="Menu"
         @click="isMenuOpen = !isMenuOpen"
       >
-        <ListIcon />
+        <ListIcon class="tw-h-6 tw-w-6" />
       </span>
 
       <Menu
