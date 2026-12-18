@@ -8,6 +8,7 @@
         <Spreadsheet
           :clear-selection="selectionVersion"
           @selection-change="selectedTransaction = $event"
+          @create="showCreateRecord"
         />
       </div>
 
@@ -17,6 +18,7 @@
       />
 
       <div
+        ref="actionsPanel"
         class="tw-min-w-0 tw-overflow-auto tw-p-2"
         :style="{ width: `${100 - leftWidth}%` }"
       >
@@ -34,11 +36,12 @@
     </div>
 
     <div class="tw-flex tw-h-full tw-min-h-0 tw-flex-1 tw-overflow-hidden md:tw-hidden">
-      <LiteTabs default-selected="Records">
+      <LiteTabs :key="tabsVersion" :default-selected="tabsVersion > 0 ? 'Actions' : 'Records'">
         <Tab label="Records" padding="none">
           <Spreadsheet
             :clear-selection="selectionVersion"
             @selection-change="selectedTransaction = $event"
+            @create="showCreateRecord"
           />
         </Tab>
 
@@ -77,6 +80,8 @@ const state = getState();
 const leftWidth = ref(65);
 const selectedTransaction = ref<Transaction | null>(null);
 const selectionVersion = ref(0);
+const actionsPanel = ref<HTMLElement | null>(null);
+const tabsVersion = ref(0);
 
 watch(selectedTransaction, x => {
   if (x !== null) {
@@ -105,6 +110,15 @@ const startNewRecord = () => {
   selectedTransaction.value = null;
   selectionVersion.value++;
   void blockOnRemoteChanges({ withCooldown: true });
+};
+
+const showCreateRecord = () => {
+  startNewRecord();
+  if (actionsPanel.value?.offsetParent) {
+    actionsPanel.value.querySelector<HTMLElement>("input, select, textarea")?.focus();
+  } else {
+    tabsVersion.value++;
+  }
 };
 
 const resize = (event: MouseEvent) => {

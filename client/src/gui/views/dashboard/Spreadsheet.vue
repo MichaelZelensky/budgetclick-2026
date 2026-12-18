@@ -1,5 +1,8 @@
 <template>
+  <Onboarding v-if="transactions.length === 0" @create="emit('create')" />
+
   <Datagrid
+    v-else
     :data="transactions"
     :columns="columns"
     :options="{
@@ -123,6 +126,7 @@ import Datagrid from "@/gui/ui/datagrid/Datagrid.vue";
 import { DatagridColumnType } from "@/gui/ui/datagrid/Datagrid.types";
 import Paperclip from "@/gui/icons/Paperclip.vue";
 import Recurrence from "@/gui/icons/ArrowRepeat.vue";
+import Onboarding from "@/gui/views/dashboard/Onboarding.vue";
 import { getManifest } from "@/manifest";
 import { loadMoreTransactionChunks } from "@/load";
 import { getState } from "@/state/state";
@@ -131,6 +135,7 @@ import { formatNumber } from "@/utils/number";
 
 const emit = defineEmits<{
   selectionChange: [transaction: Transaction | null];
+  create: [];
 }>();
 
 const props = defineProps<{

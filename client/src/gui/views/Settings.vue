@@ -95,7 +95,10 @@
       @cancel="cancelImport"
       @close="cancelImport"
     >
-      Import replaces the current data. Continue?
+      <FileEarmarkArrowDown class="tw-mx-auto tw-h-10 tw-w-10 tw-text-emerald-500" aria-hidden="true" />
+      <InlineAlert variant="warning">
+        Import replaces the current data. Continue?
+      </InlineAlert>
     </Modal>
 
     <Modal
@@ -127,6 +130,7 @@
       @cancel="showExportModal = false"
       @close="showExportModal = false"
     >
+      <FileEarmarkArrowUp class="tw-mx-auto tw-h-10 tw-w-10 tw-text-sky-500" aria-hidden="true" />
       <label class="tw-flex tw-items-center tw-gap-2">
         <input v-model="includeAttachments" type="checkbox" />
         Include attachments
@@ -143,6 +147,8 @@
 import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 
+import FileEarmarkArrowDown from "@/gui/icons/FileEarmarkArrowDown.vue";
+import FileEarmarkArrowUp from "@/gui/icons/FileEarmarkArrowUp.vue";
 import InlineAlert from "@/gui/ui/InlineAlert.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
 import LiteInputField from "@/gui/ui/LiteInputField.vue";
@@ -156,7 +162,7 @@ import { generateClientId } from "@/client-id";
 import { getSettings, updateSettings } from "@/state/settings";
 import { exportData } from "@/export";
 import { importData } from "@/import";
-import { handleError, validationError } from "@/error";
+import { validationError } from "@/error";
 
 const router = useRouter();
 const error = ref<string | null>(null);
