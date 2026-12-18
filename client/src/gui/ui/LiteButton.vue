@@ -30,7 +30,7 @@
 <script setup lang="ts">
 import type { PropType } from "vue";
 
-type ButtonVariant = "default" | "primary";
+type ButtonVariant = "default" | "primary" | "danger";
 
 const emit = defineEmits<{
   click: [event: MouseEvent];
@@ -64,6 +64,7 @@ const props = defineProps({
 const variantClasses: Record<ButtonVariant, string> = {
   default: "",
   primary: "tw-border-sky-600 tw-bg-sky-600 tw-text-white hover:tw-border-sky-700 hover:tw-bg-sky-700 hover:tw-text-white disabled:tw-opacity-50 disabled:tw-cursor-not-allowed",
+  danger: "tw-border-red-600 tw-bg-red-600 tw-text-white hover:tw-border-red-700 hover:tw-bg-red-700 hover:tw-text-white disabled:tw-opacity-50 disabled:tw-cursor-not-allowed",
 };
 
 const onClick = (event: MouseEvent) => {

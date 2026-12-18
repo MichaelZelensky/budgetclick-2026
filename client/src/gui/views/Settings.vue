@@ -65,7 +65,7 @@
     </div>
 
     <ButtonGroup class="tw-mt-8">
-      <LiteButton @click="save">
+      <LiteButton @click="save" variant="primary">
         Save
       </LiteButton>
 
@@ -73,6 +73,16 @@
         Cancel
       </LiteButton>
     </ButtonGroup>
+
+    <div class="tw-mt-12 tw-rounded-md tw-border tw-border-red-600 tw-p-4">
+      <h2 class="!tw-mt-0 tw-text-red-500">Danger zone</h2>
+      <p class="tw-text-sm tw-text-zinc-400">
+        Reset deletes all accounts, categories, contractors, rates, recurrences, records and attachments.
+      </p>
+      <LiteButton variant="danger" @click="showResetModal = true">
+        Reset data
+      </LiteButton>
+    </div>
 
     <Modal
       v-if="showClientIdModal"
@@ -84,6 +94,21 @@
       @close="showClientIdModal = false"
     >
       Changing the Client ID affects synchronization and conflict detection. Continue?
+    </Modal>
+
+    <Modal
+      v-if="showResetModal"
+      title="Reset Data"
+      primary-button-label="Reset"
+      primary-button-variant="danger"
+      secondary-button-label="Cancel"
+      @ok="confirmReset"
+      @cancel="showResetModal = false"
+      @close="showResetModal = false"
+    >
+      <InlineAlert variant="warning">
+        Warning: All data will be permanently deleted. Export your data first if you may need it later. Continue?
+      </InlineAlert>
     </Modal>
 
     <Modal
@@ -130,7 +155,6 @@
       @cancel="showExportModal = false"
       @close="showExportModal = false"
     >
-      <FileEarmarkArrowUp class="tw-mx-auto tw-h-10 tw-w-10 tw-text-sky-500" aria-hidden="true" />
       <label class="tw-flex tw-items-center tw-gap-2">
         <input v-model="includeAttachments" type="checkbox" />
         Include attachments
@@ -146,9 +170,9 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
+import { strToU8, zipSync } from "fflate";
 
 import FileEarmarkArrowDown from "@/gui/icons/FileEarmarkArrowDown.vue";
-import FileEarmarkArrowUp from "@/gui/icons/FileEarmarkArrowUp.vue";
 import InlineAlert from "@/gui/ui/InlineAlert.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
 import LiteInputField from "@/gui/ui/LiteInputField.vue";
@@ -162,6 +186,7 @@ import { generateClientId } from "@/client-id";
 import { getSettings, updateSettings } from "@/state/settings";
 import { exportData } from "@/export";
 import { importData } from "@/import";
+import { storageVersion } from "@/migrations/migrate";
 import { validationError } from "@/error";
 
 const router = useRouter();
@@ -169,6 +194,7 @@ const error = ref<string | null>(null);
 const showClientIdModal = ref(false);
 const showImportModal = ref(false);
 const showExportModal = ref(false);
+const showResetModal = ref(false);
 const showOversizedModal = ref(false);
 const oversizedUrl = ref<string | null>(null);
 const includeAttachments = ref(true);
@@ -270,6 +296,27 @@ const confirmImport = async () => {
     }
   } catch (errorValue) {
     error.value = errorValue instanceof Error ? errorValue.message : "Failed to import data";
+  }
+};
+
+const confirmReset = async () => {
+  showResetModal.value = false;
+  const data = {
+    formatVersion: storageVersion,
+    exportedAt: new Date().toISOString(),
+    accounts: [],
+    categories: [],
+    contractors: [],
+    rates: [],
+    recurrences: [],
+    transactions: [],
+    attachments: {},
+  };
+  try {
+    error.value = null;
+    await importData(new File([zipSync({ "data.json": strToU8(JSON.stringify(data)) })], "reset.zip", { type: "application/zip" }));
+  } catch (errorValue) {
+    error.value = errorValue instanceof Error ? errorValue.message : "Failed to reset data";
   }
 };
 

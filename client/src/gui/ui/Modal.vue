@@ -9,7 +9,7 @@
 
       <div>
         <ButtonGroup>
-          <LiteButton @click="ok">
+          <LiteButton :variant="primaryButtonVariant" @click="ok">
             {{ primaryButtonLabel }}
           </LiteButton>
           
@@ -34,10 +34,12 @@ withDefaults(
   defineProps<{
     title?: string;
     primaryButtonLabel?: string;
+    primaryButtonVariant?: "default" | "primary" | "danger";
     secondaryButtonLabel?: string;
   }>(),
   {
     primaryButtonLabel: "Ok",
+    primaryButtonVariant: "primary",
   },
 );
 
