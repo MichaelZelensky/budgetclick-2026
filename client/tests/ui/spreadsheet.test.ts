@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick, type PropType } from "vue";
 import { getState, initializeState } from "@/state/state";
+import Onboarding from "@/gui/views/dashboard/Onboarding.vue";
 import Spreadsheet from "@/gui/views/dashboard/Spreadsheet.vue";
 import type { Transaction } from "@/types/data/Transaction";
 
@@ -16,6 +17,10 @@ vi.mock("@/manifest", () => ({
 
 vi.mock("@/load", () => ({
   loadMoreTransactionChunks: mocks.loadMoreTransactionChunks,
+}));
+
+vi.mock("@/sample-data", () => ({
+  importSampleData: vi.fn(),
 }));
 
 const metadata = {
@@ -64,8 +69,24 @@ const DatagridStub = defineComponent({
   ]),
 });
 
+const wrappers: ReturnType<typeof mount>[] = [];
+
 const findButton = (wrapper: ReturnType<typeof mount>, text: string) =>
   wrapper.findAll("button").find(button => button.text() === text);
+
+const mountWithStubs = () => {
+  const wrapper = mount(Spreadsheet, {
+    global: {
+      stubs: {
+        Datagrid: DatagridStub,
+        RouterLink: true,
+      },
+    },
+  });
+  wrappers.push(wrapper);
+
+  return wrapper;
+};
 
 const mountSpreadsheet = (
   direction: "earlier" | "later",
@@ -82,15 +103,7 @@ const mountSpreadsheet = (
     [month]: { metadata, transactions },
   };
 
-  const wrapper = mount(Spreadsheet, {
-    global: {
-      stubs: {
-        Datagrid: DatagridStub,
-      },
-    },
-  });
-
-  return { wrapper, transactions };
+  return { wrapper: mountWithStubs(), transactions };
 };
 
 describe("Spreadsheet UI", () => {
@@ -116,6 +129,10 @@ describe("Spreadsheet UI", () => {
         },
       ],
     };
+  });
+
+  afterEach(() => {
+    wrappers.splice(0).forEach(x => x.unmount());
   });
 
   it.each(["earlier", "later"] as const)(
@@ -171,5 +188,52 @@ describe("Spreadsheet UI", () => {
     await nextTick();
 
     expect(wrapper.findAll(".tw-text-sky-600")).toHaveLength(0);
+  });
+
+  it("shows the datagrid and no onboarding when there are records", () => {
+    const { wrapper } = mountSpreadsheet("later");
+
+    expect(wrapper.findComponent(DatagridStub).exists()).toBe(true);
+    expect(wrapper.findComponent(Onboarding).exists()).toBe(false);
+  });
+
+  it("shows onboarding instead of the datagrid when there are no records", () => {
+    const wrapper = mountWithStubs();
+
+    expect(wrapper.findComponent(Onboarding).exists()).toBe(true);
+    expect(wrapper.findComponent(DatagridStub).exists()).toBe(false);
+  });
+
+  it("shows onboarding when all records are deleted", () => {
+    const transactions = createTransactions("later").map(x => ({ ...x, isDeleted: true }));
+    getState().chunks = {
+      [transactions[0].datetime.slice(0, 7)]: { metadata, transactions },
+    };
+    const wrapper = mountWithStubs();
+
+    expect(wrapper.findComponent(Onboarding).exists()).toBe(true);
+  });
+
+  it("emits create when Create a record is clicked in onboarding", async () => {
+    const wrapper = mountWithStubs();
+
+    await findButton(wrapper, "Create a record")!.trigger("click");
+
+    expect(wrapper.emitted("create")).toHaveLength(1);
+  });
+
+  it("replaces onboarding with the datagrid when records appear", async () => {
+    const wrapper = mountWithStubs();
+
+    expect(wrapper.findComponent(Onboarding).exists()).toBe(true);
+
+    const transactions = createTransactions("later");
+    getState().chunks = {
+      [transactions[0].datetime.slice(0, 7)]: { metadata, transactions },
+    };
+    await nextTick();
+
+    expect(wrapper.findComponent(Onboarding).exists()).toBe(false);
+    expect(wrapper.findComponent(DatagridStub).exists()).toBe(true);
   });
 });
