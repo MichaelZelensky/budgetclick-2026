@@ -45,20 +45,36 @@
       </div>
     </div>
 
-    <div v-if="activeTab === 'attachments'" class="tw-grid tw-gap-2 tw-pt-2">
-      <RecordAttachments
-        :attachments="attachments.filter(item => !item.deleted)"
-        @select="selectAttachments"
-        @open="openAttachment"
-        @compress="requestCompressAttachment"
-        @edit="editAttachment"
-        @remove="requestRemoveAttachment"
-      />
-      <div class="tw-flex tw-items-center tw-gap-6">
-        <LiteButton @click="saveRecordNoArgs" variant="primary" class="tw-ml-auto">
-          Save
-        </LiteButton>
-      </div>
+    <RecordAttachments
+      :attachments="attachments.filter(item => !item.deleted)"
+      :visible="activeTab === 'attachments'"
+      :show-duplicate-attachment-modal="showDuplicateAttachmentModal"
+      :show-attachment-size-modal="showAttachmentSizeModal"
+      :show-compress-modal="showCompressModal"
+      :show-compress-no-gain-modal="showCompressNoGainModal"
+      :show-remove-attachment-modal="showRemoveAttachmentModal"
+      :pending-oversized-image="pendingOversizedImage"
+      :attachment-to-compress="attachmentToCompress"
+      :attachment-to-remove-item="attachmentToRemoveItem"
+      :format-attachment-size="formatFileSize"
+      @select="selectAttachments"
+      @open="openAttachment"
+      @compress="requestCompressAttachment"
+      @edit="editAttachment"
+      @remove="requestRemoveAttachment"
+      @close-duplicate="showDuplicateAttachmentModal = false"
+      @close-attachment-size="closeAttachmentSizeModal"
+      @edit-oversized-image="editOversizedImage"
+      @cancel-compress="cancelCompressAttachment"
+      @confirm-compress="confirmCompressAttachment"
+      @close-compress-no-gain="showCompressNoGainModal = false"
+      @close-remove="showRemoveAttachmentModal = false"
+      @confirm-remove="confirmRemoveAttachment"
+    />
+    <div v-if="activeTab === 'attachments'" class="tw-flex tw-items-center tw-gap-6 tw-pt-2">
+      <LiteButton @click="saveRecordNoArgs" variant="primary" class="tw-ml-auto">
+        Save
+      </LiteButton>
     </div>
 
     <div v-if="activeTab === 'ext'" class="tw-grid tw-gap-2 tw-pt-2">
@@ -114,73 +130,6 @@
       </div>
     </Modal>
     <Modal
-      v-if="showDuplicateAttachmentModal"
-      title="Duplicate Attachment"
-      @close="showDuplicateAttachmentModal = false"
-      @ok="showDuplicateAttachmentModal = false"
-    >
-      This attachment is already added.
-    </Modal>
-    <Modal
-      v-if="showAttachmentSizeModal"
-      title="Attachment Too Large"
-      @close="closeAttachmentSizeModal"
-      @ok="closeAttachmentSizeModal"
-    >
-      Attachments must be smaller than 5 MB.
-      <div v-if="pendingOversizedImage" class="tw-mt-2 tw-break-all accent accent-info">
-        {{ getShortFileName(pendingOversizedImage.name) }}
-      </div>
-      <LiteButton
-        v-if="pendingOversizedImage"
-        @click="editOversizedImage"
-      >
-        Edit image
-      </LiteButton>
-    </Modal>
-    <Modal
-      v-if="showCompressModal"
-      title="Compress Image"
-      secondary-button-label="Cancel"
-      @close="cancelCompressAttachment"
-      @cancel="cancelCompressAttachment"
-      @ok="confirmCompressAttachment"
-    >
-      <div class="tw-grid tw-gap-2 tw-text-sm">
-        <FileEarmarkZip class="tw-mx-auto tw-h-10 tw-w-10 tw-text-yellow-500" aria-hidden="true" />
-        <div v-if="attachmentToCompress" class="tw-break-all">
-          <span class="accent accent-info">{{ getShortFileName(attachmentToCompress.name) }}</span>
-          {{ formatFileSize(attachmentToCompress.size) }}
-        </div>
-        <div>Reduce the file size? The image will be resized and saved at lower quality. This can't be undone.</div>
-      </div>
-    </Modal>
-    <Modal
-      v-if="showCompressNoGainModal"
-      title="Compress Image"
-      @close="showCompressNoGainModal = false"
-      @ok="showCompressNoGainModal = false"
-    >
-      This image can't be compressed further.
-    </Modal>
-    <Modal
-      v-if="showRemoveAttachmentModal"
-      title=""
-      secondary-button-label="Cancel"
-      @close="showRemoveAttachmentModal = false"
-      @cancel="showRemoveAttachmentModal = false"
-      @ok="confirmRemoveAttachment"
-    >
-      <div class="tw-grid tw-gap-2 tw-text-sm">
-        <FileEarmarkX class="tw-mx-auto tw-h-10 tw-w-10 tw-text-red-500" aria-hidden="true" />
-        <div v-if="attachmentToRemoveItem" class="tw-break-all">
-          <span class="accent accent-info">{{ getShortFileName(attachmentToRemoveItem.name) }}</span>
-          {{ formatFileSize(attachmentToRemoveItem.size) }}
-        </div>
-        <InlineAlert variant="warning">Remove this attachment? The action is irreversibe.</InlineAlert>
-      </div>
-    </Modal>
-    <Modal
       v-if="showDeleteModal"
       title=""
       secondary-button-label="Cancel"
@@ -231,10 +180,9 @@ import { decodeBlob, encodeBlob } from "@/utils/data";
 import { getLocalDatetime, getLocalMonth, isFutureDate as checkFutureDate } from "@/utils/date";
 import { formatNumber } from "@/utils/number";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
-import { useRecordAttachments, getShortFileName } from "@/gui/composables/useRecordAttachments";
+import { useRecordAttachments } from "@/gui/composables/useRecordAttachments";
 import InlineAlert from "@/gui/ui/InlineAlert.vue";
 import FileEarmarkX from "@/gui/ui/icons/FileEarmarkX.vue";
-import FileEarmarkZip from "@/gui/ui/icons/FileEarmarkZip.vue";
 
 type Attachment = {
   id: string;
