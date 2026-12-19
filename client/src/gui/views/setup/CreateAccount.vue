@@ -33,7 +33,7 @@
     </label>
 
     <ButtonGroup class="tw-mt-4">
-      <LiteButton @click="save">
+      <LiteButton @click="save" variant="primary">
         Create account
       </LiteButton>
     </ButtonGroup>

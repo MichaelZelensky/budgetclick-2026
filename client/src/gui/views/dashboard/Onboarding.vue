@@ -33,8 +33,9 @@
       @cancel="showImportModal = false"
       @close="showImportModal = false"
     >
+      <FileEarmarkArrowDown class="tw-mx-auto tw-h-10 tw-w-10 tw-text-emerald-500" aria-hidden="true" />
       <p>
-        You are importing sample data, which replaces the current data. You can later reset the data or reimport your real data in <SettingsLink />.
+        You are importing sample data. You can later reset the data or reimport your real data in <SettingsLink />.
       </p>
     </Modal>
   </div>
@@ -51,6 +52,7 @@ import Modal from "@/gui/ui/Modal.vue";
 import SettingsLink from "@/gui/ui/SettingsLink.vue";
 import DashboardWidget from "@/gui/views/dashboard/DashboardWidget.vue";
 import { importSampleData } from "@/sample-data";
+import FileEarmarkArrowDown from "@/gui/ui/icons/FileEarmarkArrowDown.vue";
 
 const emit = defineEmits<{
   create: [];

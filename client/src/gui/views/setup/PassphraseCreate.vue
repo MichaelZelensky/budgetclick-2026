@@ -43,7 +43,7 @@
     </p>
 
     <ButtonGroup class="tw-mt-4">
-      <LiteButton @click="save">
+      <LiteButton @click="save" variant="primary">
         Set passphrase
       </LiteButton>
 

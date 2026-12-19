@@ -28,7 +28,7 @@
     </p>
 
     <ButtonGroup class="tw-mt-4">
-      <LiteButton @click="dashboard">
+      <LiteButton @click="dashboard" variant="primary">
         Dashboard
       </LiteButton>
 

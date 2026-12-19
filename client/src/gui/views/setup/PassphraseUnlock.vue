@@ -22,7 +22,7 @@
     </label>
 
     <ButtonGroup class="tw-mt-4">
-      <LiteButton @click="unlock">
+      <LiteButton @click="unlock" variant="primary">
         Continue
       </LiteButton>
     </ButtonGroup>
