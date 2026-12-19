@@ -11,6 +11,12 @@ import { createTransaction } from "@/transaction";
 import { getCurrentBalance, rebuildBalances } from "@/balance";
 import { rebuildStatistics } from "@/stats";
 
+vi.mock("@/state/loading", () => ({
+  setLoadingOn: vi.fn(() => "loading-id"),
+  setLoadingOff: vi.fn(),
+  withLoading: vi.fn(async (action: () => Promise<unknown>) => action()),
+}));
+
 vi.mock("@/data-flow", () => ({
   saveReferenceData: vi.fn(),
 }));
@@ -31,6 +37,7 @@ vi.mock("@/stats", () => ({
 vi.mock("@/state/loading", () => ({
   setLoadingOn: vi.fn(() => "loading-id"),
   setLoadingOff: vi.fn(),
+  withLoading: vi.fn(async (action: () => Promise<unknown>) => action()),
 }));
 
 const createTestRouter = () => createRouter({
