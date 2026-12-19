@@ -40,7 +40,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeMount, ref } from "vue";
+import { computed, onBeforeMount, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import Datagrid from "@/gui/ui/datagrid/Datagrid.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
@@ -52,20 +52,26 @@ import { withLoading } from "@/state/loading";
 const router = useRouter();
 const currentAccountBalances = ref<Record<string, string>>({});
 
+const loadBalances = async () => {
+  const accountsList = getState().referenceData.accounts?.accounts ?? [];
+  currentAccountBalances.value = Object.fromEntries(
+    await Promise.all(
+      accountsList.map(async account => [
+        account.id,
+        formatNumber(await getCurrentBalance(account.id), account.decimals),
+      ]),
+    ),
+  );
+};
+
 onBeforeMount(async () => {
   await withLoading(async () => {
     await ensureBalanceData();
-    const accountsList = getState().referenceData.accounts?.accounts ?? [];
-    currentAccountBalances.value = Object.fromEntries(
-      await Promise.all(
-        accountsList.map(async account => [
-          account.id,
-          formatNumber(await getCurrentBalance(account.id), account.decimals),
-        ]),
-      ),
-    );
+    await loadBalances();
   });
 });
+
+watch(() => getState().balances, loadBalances);
 
 const accounts = computed(() =>
   (getState().referenceData.accounts?.accounts ?? []).map(account => ({

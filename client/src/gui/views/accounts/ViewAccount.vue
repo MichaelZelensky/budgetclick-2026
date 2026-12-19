@@ -20,13 +20,14 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onBeforeMount, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
 import { getState } from "@/state/state";
 import { ensureBalanceData, getCurrentBalance } from "@/balance";
 import { formatNumber } from "@/utils/number";
+import { withLoading } from "@/state/loading";
 
 const route = useRoute();
 const router = useRouter();
@@ -44,10 +45,18 @@ if (!account) {
 
 const currentBalance = ref(account.currentBalance);
 
-onMounted(async () => {
-  await ensureBalanceData();
+const loadBalance = async () => {
   currentBalance.value = await getCurrentBalance(account.id);
+};
+
+onBeforeMount(async () => {
+  await withLoading(async () => {
+    await ensureBalanceData();
+    await loadBalance();
+  });
 });
+
+watch(() => getState().balances, loadBalance);
 
 const edit = () => {
   router.push(`/accounts/${account.id}/edit`);

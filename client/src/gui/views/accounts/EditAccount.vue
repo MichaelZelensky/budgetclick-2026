@@ -52,7 +52,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onBeforeMount, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import InlineAlert from "@/gui/ui/InlineAlert.vue";
@@ -66,7 +66,7 @@ import { createTransaction } from "@/transaction";
 import { getCurrentBalance, rebuildBalances } from "@/balance";
 import { rebuildStatistics } from "@/stats";
 import Big from "big.js";
-import { setLoadingOff, setLoadingOn } from "@/state/loading";
+import { setLoadingOff, setLoadingOn, withLoading } from "@/state/loading";
 import { validateDecimals } from "@/utils/currency-decimals";
 
 const route = useRoute();
@@ -100,9 +100,11 @@ const decimalsError = computed(() => validateDecimals(decimals.value));
 
 const balanceDecimals = computed(() => decimalsError.value === undefined ? Number(decimals.value) : undefined);
 
-onMounted(async () => {
-  initialCurrentBalance.value = await getCurrentBalance(account.id);
-  targetBalance.value = String(initialCurrentBalance.value);
+onBeforeMount(async () => {
+  await withLoading(async () => {
+    initialCurrentBalance.value = await getCurrentBalance(account.id);
+    targetBalance.value = String(initialCurrentBalance.value);
+  });
 });
 
 const save = async (): Promise<void> => {
