@@ -33,6 +33,13 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# FIX: UTF-8 (no BOM) used for all reads and writes.
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+
+# FIX: keep console / pipeline output in UTF-8 (matters for non-ASCII file names).
+[Console]::OutputEncoding = $utf8
+$OutputEncoding = $utf8
+
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 
 if (!(Test-Path $OutDir)) {
@@ -79,7 +86,8 @@ function ReadText {
         throw "File not found: $Path"
     }
 
-    return Get-Content -LiteralPath $fullPath -Raw
+    # FIX: explicit UTF-8 instead of Get-Content (ANSI default in PS 5.1)
+    return [System.IO.File]::ReadAllText($fullPath, $utf8)
 }
 
 function CreateHeader {
@@ -151,10 +159,11 @@ function WriteChunk {
     $fileName = "{0:d3}.txt" -f $Index
     $filePath = Join-Path $OutDir $fileName
 
+    # FIX: write with the same UTF-8 (no BOM) encoding
     [System.IO.File]::WriteAllText(
         $filePath,
         $Builder.ToString(),
-        [System.Text.Encoding]::UTF8
+        $utf8
     )
 
     Write-Host "Wrote $fileName"
@@ -181,7 +190,8 @@ foreach ($relativePath in $paths) {
     }
 
     try {
-        $content = Get-Content -LiteralPath $fullPath -Raw
+        # FIX: explicit UTF-8 instead of Get-Content
+        $content = [System.IO.File]::ReadAllText($fullPath, $utf8)
 
         $fileText =
 @"
