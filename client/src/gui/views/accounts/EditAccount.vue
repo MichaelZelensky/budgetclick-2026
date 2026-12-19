@@ -41,7 +41,7 @@
     </p>
 
     <ButtonGroup>
-      <LiteButton @click="save">
+      <LiteButton @click="save" variant="primary">
         Save
       </LiteButton>
       <LiteButton @click="back">

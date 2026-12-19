@@ -9,13 +9,13 @@
     <p v-if="recurrence.comment">{{ recurrence.comment }}</p>
 
     <ButtonGroup>
-      <LiteButton @click="edit">
+      <LiteButton @click="edit" variant="primary">
         Edit
       </LiteButton>
       <LiteButton @click="showSeriesModal = true">
         Create series
       </LiteButton>
-      <LiteButton @click="showDeleteModal = true">
+      <LiteButton @click="showDeleteModal = true" variant="danger">
         Delete
       </LiteButton>
       <LiteButton @click="back">

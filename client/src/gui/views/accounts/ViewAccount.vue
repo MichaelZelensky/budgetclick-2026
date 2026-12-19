@@ -9,7 +9,7 @@
     <p>Current balance: {{ formatNumber(currentBalance, account.decimals) }}</p>
 
     <ButtonGroup>
-      <LiteButton @click="edit">
+      <LiteButton @click="edit" variant="primary">
         Edit
       </LiteButton>
       <LiteButton @click="back">

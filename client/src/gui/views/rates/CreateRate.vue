@@ -39,7 +39,7 @@
     </div>
 
     <ButtonGroup>
-      <LiteButton @click="save" :disabled="!hasMultipleCurrencies">
+      <LiteButton @click="save" :disabled="!hasMultipleCurrencies" variant="primary">
         Save
       </LiteButton>
       <LiteButton @click="back">

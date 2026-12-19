@@ -7,7 +7,7 @@
     <p>{{ formatNumber(rate.rate, getCurrencyDecimals(rate.to)) }}</p>
 
     <ButtonGroup>
-      <LiteButton @click="edit">
+      <LiteButton @click="edit" variant="primary">
         Edit
       </LiteButton>
       <LiteButton @click="back">

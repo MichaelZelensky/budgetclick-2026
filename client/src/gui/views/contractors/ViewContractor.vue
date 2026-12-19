@@ -5,7 +5,7 @@
     <p>{{ contractor.description }}</p>
 
     <ButtonGroup>
-      <LiteButton @click="edit">
+      <LiteButton @click="edit" variant="primary">
         Edit
       </LiteButton>
       <LiteButton @click="back">
