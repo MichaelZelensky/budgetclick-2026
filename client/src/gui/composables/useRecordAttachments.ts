@@ -191,10 +191,38 @@ export const useRecordAttachments = <T extends AttachmentBase>(
     showAttachmentSizeModal.value = false;
   };
 
-  const editOversizedImage = (): void => {
+  const editOversizedImage = (
+    action: "edit" | "compress" = "edit",
+  ): void => {
     const file = pendingOversizedImage.value;
 
     if (file === undefined) {
+      return;
+    }
+
+    if (action === "compress") {
+      const loadingId = setLoadingOn();
+
+      void compressImage(file)
+        .then(compressedFile => {
+          if (compressedFile.size >= file.size) {
+            showCompressNoGainModal.value = true;
+            return;
+          }
+
+          if (compressedFile.size <= maxAttachmentSize) {
+            addAttachment(compressedFile);
+            advanceOversizedImageQueue();
+            return;
+          }
+
+          pendingOversizedImages.value = [
+            compressedFile,
+            ...pendingOversizedImages.value.slice(1),
+          ];
+        })
+        .finally(() => setLoadingOff(loadingId));
+
       return;
     }
 

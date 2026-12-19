@@ -69,9 +69,14 @@
       <div v-if="pendingOversizedImage" class="tw-mt-2 tw-break-all accent accent-info">
         {{ getShortFileName(pendingOversizedImage.name) }}
       </div>
-      <LiteButton v-if="pendingOversizedImage" @click="emit('editOversizedImage')">
-        Edit image
-      </LiteButton>
+      <div v-if="pendingOversizedImage" class="tw-flex tw-gap-2">
+        <LiteButton @click="emit('editOversizedImage', 'edit')">
+          Edit
+        </LiteButton>
+        <LiteButton @click="emit('editOversizedImage', 'compress')">
+          Compress
+        </LiteButton>
+      </div>
     </Modal>
     <Modal
       v-if="showCompressModal"
@@ -160,7 +165,7 @@ const emit = defineEmits<{
   remove: [id: string];
   closeDuplicate: [];
   closeAttachmentSize: [];
-  editOversizedImage: [];
+  editOversizedImage: [action: "edit" | "compress"];
   cancelCompress: [];
   confirmCompress: [];
   closeCompressNoGain: [];
