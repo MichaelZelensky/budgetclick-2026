@@ -1,5 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { importData } from "@/import";
+import { withLoading } from "@/state/loading";
 import type { ExportData } from "@/types/ExportData";
 
 const sampleDataFile = "sample-data-export.zip";
@@ -17,7 +18,7 @@ const prepareSampleData = (data: ExportData) => {
   };
 };
 
-export const importSampleData = async () => {
+export const importSampleData = () => withLoading(async () => {
   const response = await fetch(`${import.meta.env.BASE_URL}${sampleDataFile}`);
   if (!response.ok) {
     throw new Error("Failed to load sample data");
@@ -31,4 +32,4 @@ export const importSampleData = async () => {
 
   files["data.json"] = strToU8(JSON.stringify(prepareSampleData(JSON.parse(strFromU8(dataFile)) as ExportData)));
   await importData(new File([zipSync(files)], sampleDataFile, { type: "application/zip" }));
-};
+});

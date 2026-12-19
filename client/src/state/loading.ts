@@ -16,4 +16,13 @@ export const setLoadingOff = (loadingId: string): void => {
   loadingIds.delete(loadingId);
 };
 
+export const withLoading = async <T>(action: () => Promise<T>) => {
+  const loadingId = setLoadingOn();
+  try {
+    return await action();
+  } finally {
+    setLoadingOff(loadingId);
+  }
+};
+
 export const isLoading = computed(() => loadingIds.size !== 0);
