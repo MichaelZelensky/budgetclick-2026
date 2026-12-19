@@ -21,7 +21,7 @@
     </p>
 
     <ButtonGroup class="tw-mt-4">
-      <LiteButton @click="checkStorage">
+      <LiteButton @click="checkStorage" variant="primary">
         Continue
       </LiteButton>
     </ButtonGroup>
