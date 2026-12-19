@@ -17,6 +17,7 @@ const createTestRouter = () => createRouter({
   routes: [
     { path: "/", component: { template: "<div>Home</div>" } },
     { path: "/settings", component: Settings },
+    { path: "/help", component: { template: "<div>Help</div>" } },
   ],
 });
 
@@ -92,9 +93,12 @@ const mountSettings = async () => {
 };
 
 const clickSave = async (wrapper: ReturnType<typeof mount>) => {
-  const buttonGroups = wrapper.findAll("[data-test='button-group']");
-  const buttons = buttonGroups.at(-1)?.findAll("button") ?? [];
-  await buttons[0].trigger("click");
+  const saveButton = wrapper
+    .findAll("button")
+    .find((button) => button.text() === "Save");
+
+  expect(saveButton).toBeDefined();
+  await saveButton!.trigger("click");
 };
 
 describe("settings", () => {
@@ -172,7 +176,7 @@ describe("settings", () => {
 
     const storageInput = wrapper.findAll("input")[0];
 
-    expect(storageInput.element.value).toBe("test-storage");
+    expect((storageInput.element as HTMLInputElement).value).toBe("test-storage");
     expect((storageInput.element as HTMLInputElement).disabled).toBe(true);
   });
 });
