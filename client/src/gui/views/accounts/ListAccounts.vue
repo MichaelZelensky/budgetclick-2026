@@ -20,7 +20,13 @@
       </template>
 
       <template #currentAccountBalance="{ item }">
-        <span class="tw-block tw-text-right tw-font-mono tw-text-sm">
+        <span
+          class="tw-block tw-text-right tw-font-mono tw-text-sm"
+          :class="{
+            'tw-text-red-600': typeof item.currentAccountBalanceValue === 'number' && item.currentAccountBalanceValue < 0,
+            'tw-text-green-700': typeof item.currentAccountBalanceValue === 'number' && item.currentAccountBalanceValue > 0,
+          }"
+        >
           {{ item.currentAccountBalance }}
         </span>
       </template>
@@ -50,7 +56,7 @@ import { formatNumber } from "@/utils/number";
 import { withLoading } from "@/state/loading";
 
 const router = useRouter();
-const currentAccountBalances = ref<Record<string, string>>({});
+const currentAccountBalances = ref<Record<string, number>>({});
 
 const loadBalances = async () => {
   const accountsList = getState().referenceData.accounts?.accounts ?? [];
@@ -58,7 +64,7 @@ const loadBalances = async () => {
     await Promise.all(
       accountsList.map(async account => [
         account.id,
-        formatNumber(await getCurrentBalance(account.id), account.decimals),
+        await getCurrentBalance(account.id),
       ]),
     ),
   );
@@ -77,7 +83,10 @@ const accounts = computed(() =>
   (getState().referenceData.accounts?.accounts ?? []).map(account => ({
     ...account,
     currentBalance: formatNumber(account.currentBalance, account.decimals),
-    currentAccountBalance: currentAccountBalances.value[account.id] ?? "",
+    currentAccountBalanceValue: currentAccountBalances.value[account.id],
+    currentAccountBalance: currentAccountBalances.value[account.id] === undefined
+      ? ""
+      : formatNumber(currentAccountBalances.value[account.id], account.decimals),
   })),
 );
 
