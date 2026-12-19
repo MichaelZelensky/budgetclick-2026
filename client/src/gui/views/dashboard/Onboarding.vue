@@ -43,7 +43,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { RouterLink } from "vue-router";
-import CupHot from "@/gui/icons/CupHot.vue";
+import CupHot from "@/gui/ui/icons/CupHot.vue";
 import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import InlineAlert from "@/gui/ui/InlineAlert.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";

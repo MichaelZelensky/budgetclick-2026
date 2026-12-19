@@ -581,7 +581,7 @@
 
 <script setup lang="ts">
 import InlineAlert from "@/gui/ui/InlineAlert.vue";
-import RefreshIcon from "@/gui/icons/Refresh.vue";
+import RefreshIcon from "@/gui/ui/icons/Refresh.vue";
 
 const sections = [
   { id: "storage-modes", title: "Bucket or this device only" },

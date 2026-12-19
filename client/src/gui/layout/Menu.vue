@@ -62,8 +62,8 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import { useRoute } from "vue-router";
-import GearIcon from "@/gui/icons/Gear.vue";
-import HelpIcon from "@/gui/icons/QuestionCircleFill.vue";
+import GearIcon from "@/gui/ui/icons/Gear.vue";
+import HelpIcon from "@/gui/ui/icons/QuestionCircleFill.vue";
 import { getRequiredSetupRoute } from "@/setup";
 import { siteLink } from "@/utils/link";
 

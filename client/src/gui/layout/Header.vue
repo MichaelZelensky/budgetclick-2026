@@ -32,7 +32,7 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
-import ListIcon from "@/gui/icons/List.vue";
+import ListIcon from "@/gui/ui/icons/List.vue";
 import Menu from "@/gui/layout/Menu.vue";
 import OfflineIndicator from "@/gui/ui/OfflineIndicator.vue";
 

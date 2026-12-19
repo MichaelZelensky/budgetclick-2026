@@ -61,7 +61,7 @@ import { loadSalt } from "@/encryption/salt";
 import { getRawManifest } from "@/manifest";
 import { getSetupState } from "@/state/setup";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
-import QuestionCircleFill from "@/gui/icons/QuestionCircleFill.vue";
+import QuestionCircleFill from "@/gui/ui/icons/QuestionCircleFill.vue";
 import { siteLink } from "@/utils/link";
 
 const premiumUrl = siteLink("/premium", "setup_storage", "premium");

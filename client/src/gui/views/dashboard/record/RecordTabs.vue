@@ -58,9 +58,9 @@
 </template>
 
 <script setup lang="ts">
-import Comment from "@/gui/icons/ChatLeftText.vue";
-import Paperclip from "@/gui/icons/Paperclip.vue";
-import Repeat from "@/gui/icons/ArrowRepeat.vue";
+import Comment from "@/gui/ui/icons/ChatLeftText.vue";
+import Paperclip from "@/gui/ui/icons/Paperclip.vue";
+import Repeat from "@/gui/ui/icons/ArrowRepeat.vue";
 
 type Tab = "main" | "attachments" | "ext" | "comment" | "recurrence";
 

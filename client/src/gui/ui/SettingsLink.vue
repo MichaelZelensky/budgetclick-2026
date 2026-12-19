@@ -7,5 +7,5 @@
 
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
-import Gear from "@/gui/icons/Gear.vue";
+import Gear from "@/gui/ui/icons/Gear.vue";
 </script>

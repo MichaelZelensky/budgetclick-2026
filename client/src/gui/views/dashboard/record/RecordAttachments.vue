@@ -67,10 +67,10 @@ import { ref } from "vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
 import AttachmentTypeIcon from "@/gui/views/dashboard/record/AttachmentTypeIcon.vue";
 import { isSupportedImage } from "@/gui/composables/useRecordAttachments";
-import FileEarmarkZip from "@/gui/icons/FileEarmarkZip.vue";
-import PencilSquare from "@/gui/icons/PencilSquare.vue";
-import PlusLg from "@/gui/icons/PlusLg.vue";
-import X from "@/gui/icons/X.vue";
+import FileEarmarkZip from "@/gui/ui/icons/FileEarmarkZip.vue";
+import PencilSquare from "@/gui/ui/icons/PencilSquare.vue";
+import PlusLg from "@/gui/ui/icons/PlusLg.vue";
+import X from "@/gui/ui/icons/X.vue";
 
 
 defineProps<{

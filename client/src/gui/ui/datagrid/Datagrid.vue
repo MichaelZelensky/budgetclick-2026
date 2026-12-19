@@ -195,8 +195,8 @@ import LiteButton from '@/gui/ui/LiteButton.vue';
 import LiteInputField from '@/gui/ui/LiteInputField.vue';
 import { isDefined } from '@/utils/defined';
 import { useRouter, useRoute } from 'vue-router';
-import Funnel from "@/gui/icons/Funnel.vue";
-import FunnelFill from "@/gui/icons/FunnelFill.vue";
+import Funnel from "@/gui/ui/icons/Funnel.vue";
+import FunnelFill from "@/gui/ui/icons/FunnelFill.vue";
 import { DatagridColumnType } from '@/gui/ui/datagrid/Datagrid.types';
 
 type DatagridCell =

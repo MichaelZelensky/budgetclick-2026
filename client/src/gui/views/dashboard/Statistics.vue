@@ -116,7 +116,7 @@ import {
 } from "chart.js";
 import DashboardWidget from "@/gui/views/dashboard/DashboardWidget.vue";
 import LiteSelect from "@/gui/ui/lite-select/LiteSelect.vue";
-import RefreshIcon from "@/gui/icons/Refresh.vue";
+import RefreshIcon from "@/gui/ui/icons/Refresh.vue";
 import Modal from "@/gui/ui/Modal.vue";
 import { getCurrencyRateGaps, hasPastPlannedTransactions, rebuildStatistics } from "@/stats";
 import { getState } from "@/state/state";

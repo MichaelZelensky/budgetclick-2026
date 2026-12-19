@@ -180,7 +180,7 @@ import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import { strToU8, zipSync } from "fflate";
 
-import FileEarmarkArrowDown from "@/gui/icons/FileEarmarkArrowDown.vue";
+import FileEarmarkArrowDown from "@/gui/ui/icons/FileEarmarkArrowDown.vue";
 import InlineAlert from "@/gui/ui/InlineAlert.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
 import LiteInputField from "@/gui/ui/LiteInputField.vue";
