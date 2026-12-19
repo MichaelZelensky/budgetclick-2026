@@ -62,12 +62,9 @@
 
     <div class="tw-my-8">
       <label>
-        Import/Export Data
+        Export Data
       </label>
       <ButtonGroup>
-        <LiteButton @click="openImportFile">
-          Import
-        </LiteButton>
         <LiteButton @click="openExportModal">
           Export
         </LiteButton>
@@ -75,14 +72,24 @@
       <input ref="importInput" class="tw-hidden" type="file" accept=".zip,application/zip" @change="selectImportFile" />
     </div>
 
-    <div class="tw-mt-12 tw-rounded-md tw-border tw-border-red-600 tw-p-4">
-      <h2 class="!tw-mt-0 tw-text-red-500">Danger zone</h2>
-      <p class="tw-text-sm tw-text-zinc-400">
-        Reset deletes all accounts, categories, contractors, rates, recurrences, records and attachments.
-      </p>
-      <LiteButton variant="danger" @click="showResetModal = true">
-        Reset data
-      </LiteButton>
+    <div class="danger-zone">
+      <h2 class="tw-mt-0 tw-text-red-500">Danger zone</h2>
+      <section>
+        <p class="description">
+          Import replaces the current data. Export your data first if you may need it later. <router-link to="/help">Learn more</router-link>.
+        </p>
+        <LiteButton @click="openImportFile" variant="danger">
+          Import
+        </LiteButton>
+      </section>
+      <section>
+        <p class="description">
+          Reset deletes all accounts, categories, contractors, rates, recurrences, records and attachments.
+        </p>
+        <LiteButton variant="danger" @click="showResetModal = true">
+          Reset data
+        </LiteButton>
+      </section>
     </div>
 
     <Modal
@@ -330,3 +337,15 @@ const confirmExport = async () => {
   await exportData(includeAttachments.value);
 };
 </script>
+
+<style scoped lang="scss">
+.danger-zone {
+  @apply tw-mt-12 tw-rounded-md tw-border tw-border-red-600 tw-p-4;
+  p.description {
+    @apply tw-text-sm tw-text-zinc-400;
+  }
+  section {
+    @apply tw-my-4;
+  }
+}
+</style>
