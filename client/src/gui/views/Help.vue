@@ -14,16 +14,18 @@
       You choose where your data is kept at the start of setup.
     </p>
 
-    <ul class="tw-list-disc tw-pl-5">
-      <li>
-        <strong>My own bucket</strong> — encrypted data is stored in your
-        S3-compatible bucket and can be synchronized between devices.
-      </li>
-      <li>
-        <strong>This device only</strong> — no bucket or Client ID to set up.
-        Data stays in this browser and is not synchronized.
-      </li>
-    </ul>
+    <p>
+      <ul class="tw-list-disc tw-pl-5">
+        <li>
+          <strong>My own bucket</strong> — encrypted data is stored in your
+          S3-compatible bucket and can be synchronized between devices.
+        </li>
+        <li>
+          <strong>This device only</strong> — no bucket or Client ID to set up.
+          Data stays in this browser and is not synchronized.
+        </li>
+      </ul>
+    </p>
 
     <InlineAlert variant="warning">
       <p>

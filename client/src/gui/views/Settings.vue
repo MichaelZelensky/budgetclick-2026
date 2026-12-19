@@ -49,6 +49,17 @@
     <p class="tw-text-sm tw-text-zinc-500">
       Default currency is used for statistics and reports. It does not affect the currency of existing accounts or transactions.
     </p>
+
+    <ButtonGroup class="tw-mt-8">
+      <LiteButton @click="save" variant="primary">
+        Save
+      </LiteButton>
+
+      <LiteButton @click="back">
+        Cancel
+      </LiteButton>
+    </ButtonGroup>
+
     <div class="tw-my-8">
       <label>
         Import/Export Data
@@ -63,16 +74,6 @@
       </ButtonGroup>
       <input ref="importInput" class="tw-hidden" type="file" accept=".zip,application/zip" @change="selectImportFile" />
     </div>
-
-    <ButtonGroup class="tw-mt-8">
-      <LiteButton @click="save" variant="primary">
-        Save
-      </LiteButton>
-
-      <LiteButton @click="back">
-        Cancel
-      </LiteButton>
-    </ButtonGroup>
 
     <div class="tw-mt-12 tw-rounded-md tw-border tw-border-red-600 tw-p-4">
       <h2 class="!tw-mt-0 tw-text-red-500">Danger zone</h2>
