@@ -43,12 +43,8 @@
           >
             <PencilSquare :size="14" />
           </LiteButton>
-          <LiteButton
-            title="Remove"
-            aria-label="Remove"
-            @click="emit('remove', attachment.id)"
-          >
-            <X :size="14" class="tw-text-red-600" />
+          <LiteButton title="Remove" aria-label="Remove" variant="danger" @click="emit('remove', attachment.id)">
+            <X :size="14" />
           </LiteButton>
         </div>
       </template>
@@ -70,8 +66,7 @@ import { isSupportedImage } from "@/gui/composables/useRecordAttachments";
 import FileEarmarkZip from "@/gui/ui/icons/FileEarmarkZip.vue";
 import PencilSquare from "@/gui/ui/icons/PencilSquare.vue";
 import PlusLg from "@/gui/ui/icons/PlusLg.vue";
-import X from "@/gui/ui/icons/X.vue";
-
+import X from "@/gui/ui/icons/XLg.vue";
 
 defineProps<{
   attachments: T[];

@@ -135,6 +135,7 @@
       @ok="confirmCompressAttachment"
     >
       <div class="tw-grid tw-gap-2 tw-text-sm">
+        <FileEarmarkZip class="tw-mx-auto tw-h-10 tw-w-10 tw-text-yellow-500" aria-hidden="true" />
         <div v-if="attachmentToCompress" class="tw-break-all">
           <span class="accent accent-info">{{ getShortFileName(attachmentToCompress.name) }}</span>
           {{ formatFileSize(attachmentToCompress.size) }}
@@ -152,19 +153,20 @@
     </Modal>
     <Modal
       v-if="showRemoveAttachmentModal"
-      title="Remove Attachment"
+      title=""
       secondary-button-label="Cancel"
       @close="showRemoveAttachmentModal = false"
       @cancel="showRemoveAttachmentModal = false"
       @ok="confirmRemoveAttachment"
     >
+      <FileEarmarkX class="tw-mx-auto tw-h-10 tw-w-10 tw-text-red-500" aria-hidden="true" />
       <div class="tw-grid tw-gap-2 tw-text-sm">
         <div v-if="attachmentToRemoveItem" class="tw-break-all">
           <span class="accent accent-info">{{ getShortFileName(attachmentToRemoveItem.name) }}</span>
           {{ formatFileSize(attachmentToRemoveItem.size) }}
         </div>
-        <div>Remove this attachment?</div>
       </div>
+      <InlineAlert variant="warning">Remove this attachment? The action is irreversible.</InlineAlert>
     </Modal>
   </DashboardWidget>
 </template>
@@ -191,6 +193,9 @@ import { encodeBlob } from "@/utils/data";
 import { getLocalDatetime, isFutureDate as checkFutureDate } from "@/utils/date";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import { useRecordAttachments, getShortFileName } from "@/gui/composables/useRecordAttachments";
+import FileEarmarkX from "@/gui/ui/icons/FileEarmarkX.vue";
+import InlineAlert from "@/gui/ui/InlineAlert.vue";
+import FileEarmarkZip from "@/gui/ui/icons/FileEarmarkZip.vue";
 
 type Attachment = {
   id: string;

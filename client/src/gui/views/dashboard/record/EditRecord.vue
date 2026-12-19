@@ -134,7 +134,6 @@
       <LiteButton
         v-if="pendingOversizedImage"
         @click="editOversizedImage"
-        variant="primary"
       >
         Edit image
       </LiteButton>
@@ -148,6 +147,7 @@
       @ok="confirmCompressAttachment"
     >
       <div class="tw-grid tw-gap-2 tw-text-sm">
+        <FileEarmarkZip class="tw-mx-auto tw-h-10 tw-w-10 tw-text-yellow-500" aria-hidden="true" />
         <div v-if="attachmentToCompress" class="tw-break-all">
           <span class="accent accent-info">{{ getShortFileName(attachmentToCompress.name) }}</span>
           {{ formatFileSize(attachmentToCompress.size) }}
@@ -165,29 +165,31 @@
     </Modal>
     <Modal
       v-if="showRemoveAttachmentModal"
-      title="Remove Attachment"
+      title=""
       secondary-button-label="Cancel"
       @close="showRemoveAttachmentModal = false"
       @cancel="showRemoveAttachmentModal = false"
       @ok="confirmRemoveAttachment"
     >
       <div class="tw-grid tw-gap-2 tw-text-sm">
+        <FileEarmarkX class="tw-mx-auto tw-h-10 tw-w-10 tw-text-red-500" aria-hidden="true" />
         <div v-if="attachmentToRemoveItem" class="tw-break-all">
           <span class="accent accent-info">{{ getShortFileName(attachmentToRemoveItem.name) }}</span>
           {{ formatFileSize(attachmentToRemoveItem.size) }}
         </div>
-        <div>Remove this attachment?</div>
+        <InlineAlert variant="warning">Remove this attachment? The action is irreversibe.</InlineAlert>
       </div>
     </Modal>
     <Modal
       v-if="showDeleteModal"
-      title="Delete Transaction"
+      title=""
       secondary-button-label="Cancel"
       @close="showDeleteModal = false"
       @cancel="showDeleteModal = false"
       @ok="confirmDeleteTransaction"
     >
       <div class="tw-grid tw-gap-2 tw-text-sm">
+        <FileEarmarkX class="tw-mx-auto tw-h-10 tw-w-10 tw-text-red-500" aria-hidden="true" />
         <div class="tw-break-all">
           <span class="accent accent-neutral tw-font-normal">{{ formatNumber(originalTransaction.amount, accountDecimals) }} {{ accountCurrency }}</span>
           {{ getShortDescription(originalTransaction.description) }}
@@ -196,7 +198,7 @@
           <span class="accent accent-neutral">{{ formatDateTime(originalTransaction.datetime) }}</span>
           <span v-if="accountName" class="accent accent-neutral">{{ accountName }}</span>
         </div>
-        <div class="tw-pt-1">Delete this transaction?</div>
+        <InlineAlert variant="warning">Delete this transaction? The action is irreversible.</InlineAlert>
       </div>
     </Modal>
   </DashboardWidget>
@@ -230,6 +232,9 @@ import { getLocalDatetime, getLocalMonth, isFutureDate as checkFutureDate } from
 import { formatNumber } from "@/utils/number";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import { useRecordAttachments, getShortFileName } from "@/gui/composables/useRecordAttachments";
+import InlineAlert from "@/gui/ui/InlineAlert.vue";
+import FileEarmarkX from "@/gui/ui/icons/FileEarmarkX.vue";
+import FileEarmarkZip from "@/gui/ui/icons/FileEarmarkZip.vue";
 
 type Attachment = {
   id: string;
