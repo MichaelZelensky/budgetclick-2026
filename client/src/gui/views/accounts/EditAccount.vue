@@ -100,8 +100,8 @@ const decimalsError = computed(() => validateDecimals(decimals.value));
 
 const balanceDecimals = computed(() => decimalsError.value === undefined ? Number(decimals.value) : undefined);
 
-onMounted(() => {
-  initialCurrentBalance.value = getCurrentBalance(account.id);
+onMounted(async () => {
+  initialCurrentBalance.value = await getCurrentBalance(account.id);
   targetBalance.value = String(initialCurrentBalance.value);
 });
 
@@ -148,7 +148,7 @@ const save = async (): Promise<void> => {
     }
 
     if (currentBalanceChanged) {
-      const difference = new Big(String(target)).minus(String(getCurrentBalance(account.id)));
+      const difference = new Big(String(target)).minus(String(await getCurrentBalance(account.id)));
 
       if (!difference.eq(0)) {
         await createTransaction({

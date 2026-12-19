@@ -1,4 +1,3 @@
-
 <template>
   <main class="tw-h-full tw-min-h-0">
     <div class="tw-mb-4 tw-flex tw-items-center tw-justify-between">
@@ -41,7 +40,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import Datagrid from "@/gui/ui/datagrid/Datagrid.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
@@ -50,16 +49,26 @@ import { ensureBalanceData, getCurrentBalance } from "@/balance";
 import { formatNumber } from "@/utils/number";
 
 const router = useRouter();
+const currentAccountBalances = ref<Record<string, string>>({});
 
 onMounted(async () => {
   await ensureBalanceData();
+  const accountsList = getState().referenceData.accounts?.accounts ?? [];
+  currentAccountBalances.value = Object.fromEntries(
+    await Promise.all(
+      accountsList.map(async account => [
+        account.id,
+        formatNumber(await getCurrentBalance(account.id), account.decimals),
+      ]),
+    ),
+  );
 });
 
 const accounts = computed(() =>
   (getState().referenceData.accounts?.accounts ?? []).map(account => ({
     ...account,
     currentBalance: formatNumber(account.currentBalance, account.decimals),
-    currentAccountBalance: formatNumber(getCurrentBalance(account.id), account.decimals),
+    currentAccountBalance: currentAccountBalances.value[account.id] ?? "",
   })),
 );
 

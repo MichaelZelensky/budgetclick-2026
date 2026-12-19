@@ -1,6 +1,5 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { mount } from "@vue/test-utils";
+import { mount, flushPromises } from "@vue/test-utils";
 import { createMemoryHistory, createRouter } from "vue-router";
 import CreateAccount from "@/gui/views/accounts/CreateAccount.vue";
 import EditAccount from "@/gui/views/accounts/EditAccount.vue";
@@ -153,7 +152,7 @@ describe("accounts CRUD", () => {
     };
 
     vi.clearAllMocks();
-    vi.mocked(getCurrentBalance).mockReturnValue(1000);
+    vi.mocked(getCurrentBalance).mockResolvedValue(1000);
     vi.mocked(createTransaction).mockResolvedValue();
     vi.mocked(rebuildBalances).mockResolvedValue();
     vi.mocked(rebuildStatistics).mockResolvedValue();
@@ -310,8 +309,8 @@ describe("accounts CRUD", () => {
     };
 
     vi.mocked(getCurrentBalance)
-      .mockReturnValueOnce(1000)
-      .mockReturnValueOnce(2500);
+      .mockResolvedValueOnce(1000)
+      .mockResolvedValueOnce(2500);
 
     const wrapper = await mountEditAccount(account.id);
     const inputs = wrapper.findAll("input");
@@ -323,6 +322,7 @@ describe("accounts CRUD", () => {
     await inputs[5].setValue("2000");
 
     await wrapper.find("button").trigger("click");
+    await flushPromises();
 
     expect(saveReferenceData).toHaveBeenCalledOnce();
 

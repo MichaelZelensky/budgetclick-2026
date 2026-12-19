@@ -46,7 +46,7 @@ const currentBalance = ref(account.currentBalance);
 
 onMounted(async () => {
   await ensureBalanceData();
-  currentBalance.value = getCurrentBalance(account.id);
+  currentBalance.value = await getCurrentBalance(account.id);
 });
 
 const edit = () => {

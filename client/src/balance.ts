@@ -1,13 +1,14 @@
 import Big from "big.js";
 import { getManifest } from "@/manifest";
 import { getState } from "@/state/state";
-import { loadAllChunks } from "@/load";
+import { loadAllChunks, loadMoreTransactionChunks } from "@/load";
 import type { Balance } from "@/types/data/Balance";
 import type { ChunkStorage } from "@/types/storage/ChunkStorage";
 import type { BalanceStorage } from "@/types/storage/BalanceStorage";
 import { saveBalancesData } from "@/data-flow";
 import { rebuildStatistics } from "@/stats";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
+import { getLocalMonth } from "@/utils/date";
 
 const calculateBalances = (
   chunks: Record<string, ChunkStorage>,
@@ -68,7 +69,19 @@ const calculateBalances = (
   });
 };
 
-export const getCurrentBalance = (accountId: string): number => {
+const ensureChunkLoaded = async (month: string): Promise<void> => {
+  if (getState().chunks[month] !== undefined) {
+    return;
+  }
+
+  const manifest = getManifest();
+
+  if (manifest.chunks[month] !== undefined) {
+    await loadMoreTransactionChunks(manifest, [month], 1);
+  }
+};
+
+export const getCurrentBalance = async (accountId: string): Promise<number> => {
   const state = getState();
   const account = state.referenceData.accounts?.accounts.find(
     x => x.id === accountId,
@@ -78,10 +91,21 @@ export const getCurrentBalance = (accountId: string): number => {
     throw new Error(`Account not found: ${accountId}`);
   }
 
-  const now = Date.now();
+  if (getState().balances === null) {
+    await rebuildBalances();
+  }
 
-  return Object.values(state.chunks)
-    .flatMap(chunk => chunk.transactions)
+  const now = Date.now();
+  const currentMonth = getLocalMonth(new Date(now).toISOString());
+  const latestBalance = getState().balances?.balances
+    .filter(x => x.account === accountId && x.month <= currentMonth)
+    .sort((a, b) => b.month.localeCompare(a.month))[0];
+
+  if (latestBalance !== undefined) {
+    await ensureChunkLoaded(latestBalance.month);
+  }
+
+  return (latestBalance === undefined ? [] : getState().chunks[latestBalance.month]?.transactions ?? [])
     .filter(
       transaction =>
         !transaction.isDeleted
@@ -96,7 +120,7 @@ export const getCurrentBalance = (accountId: string): number => {
             ? new Big(String(transaction.amount))
             : new Big(String(transaction.amount)).neg(),
         ),
-      new Big(String(account.currentBalance)),
+      new Big(String(latestBalance?.startingBalance ?? account.currentBalance)),
     )
     .toNumber();
 };
@@ -125,10 +149,16 @@ export const updateBalance = async (
   const existingBalance = currentBalances?.balances.find(
     balance => balance.account === accountId && balance.month === month,
   );
+  const previousBalance = (currentBalances?.balances ?? [])
+    .filter(balance => balance.account === accountId && balance.month < month)
+    .sort((a, b) => b.month.localeCompare(a.month))[0];
+  if (existingBalance === undefined && previousBalance !== undefined) {
+    await ensureChunkLoaded(previousBalance.month);
+  }
   const now = Date.now();
   const startingBalance = existingBalance?.startingBalance
     ?? Object.entries(getState().chunks)
-      .filter(([chunkMonth]) => chunkMonth < month)
+      .filter(([chunkMonth]) => chunkMonth === previousBalance?.month)
       .reduce(
         (balance, [, chunk]) =>
           chunk.transactions
@@ -147,7 +177,7 @@ export const updateBalance = async (
                 ),
               balance,
             ),
-        new Big(String(account.currentBalance)),
+        new Big(String(previousBalance?.startingBalance ?? account.currentBalance)),
       )
       .toNumber();
   const balances = [
