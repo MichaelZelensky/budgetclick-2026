@@ -3,7 +3,7 @@
     <div class="tw-mb-4 tw-flex tw-items-center tw-justify-between">
       <h1>Currency Rates</h1>
 
-      <LiteButton @click="create">
+      <LiteButton @click="create" variant="primary">
         Create
       </LiteButton>
     </div>
