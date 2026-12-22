@@ -250,7 +250,7 @@ watch(isFutureDate, value => {
 const accountOptions = computed<Option[]>(() =>
   getState().referenceData.accounts?.accounts.map(account => ({
     value: account.id,
-    text: account.name,
+    text: `${account.name} (${account.currency})`,
   })) ?? []
 );
 
