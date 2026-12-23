@@ -401,7 +401,7 @@ describe("transactions CRUD", () => {
     const dialog = wrapper.find('[role="dialog"]');
 
     expect(dialog.exists()).toBe(true);
-    expect(dialog.text()).toContain("Change Date?");
+    expect(dialog.text()).toContain("Confirm Changes");
     expect(saveChunkData).not.toHaveBeenCalled();
 
     await dialog.findAll("button")[0].trigger("click");

@@ -29,6 +29,8 @@
       </div>
     </div>
 
+    <slot name="attachments" />
+
     <div v-if="activeTab === 'ext'" class="tw-grid tw-gap-2 tw-pt-2">
       <LiteSelect v-model="form.categoryId" :options="categoryOptions" title="Category" />
       <LiteSelect v-model="form.contractorId" :options="contractorOptions" title="Contractor" />

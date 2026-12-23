@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, type PropType } from "vue";
@@ -51,6 +50,17 @@ const metadata = {
   updatedBy: "client-123",
 };
 
+const createAccountFixture = (id: string, name: string) => ({
+  id,
+  name,
+  description: "",
+  currency: "USD",
+  currentBalance: 0,
+  createdAt: metadata.createdAt,
+  updatedAt: metadata.updatedAt,
+  isDeleted: false,
+});
+
 const createTransactionFixture = (
   overrides: Partial<Transaction> = {},
 ): Transaction => ({
@@ -88,6 +98,29 @@ const LiteInputFieldStub = defineComponent({
   }),
 });
 
+const LiteSelectStub = defineComponent({
+  name: "LiteSelect",
+  props: {
+    modelValue: { type: String, default: "" },
+    title: { type: String, default: "" },
+    options: {
+      type: Array as PropType<{ value: string; text: string }[]>,
+      default: () => [],
+    },
+  },
+  emits: ["update:modelValue"],
+  setup: (props, { emit }) => () => h(
+    "select",
+    {
+      title: props.title,
+      value: props.modelValue,
+      onChange: (event: Event) =>
+        emit("update:modelValue", (event.target as HTMLSelectElement).value),
+    },
+    props.options.map(option => h("option", { value: option.value }, option.text)),
+  ),
+});
+
 const LiteButtonStub = defineComponent({
   name: "LiteButton",
   emits: ["click"],
@@ -117,7 +150,7 @@ const createGlobalStubs = () => ({
   LiteInputField: LiteInputFieldStub,
   LiteButton: LiteButtonStub,
   Modal: ModalStub,
-  LiteSelect: true,
+  LiteSelect: LiteSelectStub,
   LiteToggle: true,
   LiteTextarea: true,
   RecordTabs: true,
@@ -151,7 +184,19 @@ const changeDatetime = async (
   await wrapper.find('input[type="datetime-local"]').setValue(datetime);
 };
 
-describe("EditRecord date-change confirmation", () => {
+const changeAccount = async (
+  wrapper: ReturnType<typeof mount>,
+  accountId: string,
+) => {
+  await wrapper.find('select[title="Account"]').setValue(accountId);
+};
+
+const clickButton = async (wrapper: ReturnType<typeof mount>, text: string) => {
+  await findButton(wrapper, text)!.trigger("click");
+  await flushPromises();
+};
+
+describe("EditRecord change confirmation", () => {
   beforeEach(() => {
     initializeState();
 
@@ -164,16 +209,8 @@ describe("EditRecord date-change confirmation", () => {
     getState().referenceData.accounts = {
       metadata,
       accounts: [
-        {
-          id: "account-1",
-          name: "Cash",
-          description: "",
-          currency: "USD",
-          currentBalance: 0,
-          createdAt: metadata.createdAt,
-          updatedAt: metadata.updatedAt,
-          isDeleted: false,
-        },
+        createAccountFixture("account-1", "Cash"),
+        createAccountFixture("account-2", "Card"),
       ],
     };
 
@@ -193,10 +230,9 @@ describe("EditRecord date-change confirmation", () => {
     const wrapper = mountEditRecord();
 
     await changeDatetime(wrapper, "2026-08-15T12:30");
-    await findButton(wrapper, "Save")!.trigger("click");
-    await flushPromises();
+    await clickButton(wrapper, "Save");
 
-    expect(wrapper.find('[role="dialog"]').text()).toContain("Change Date?");
+    expect(wrapper.find('[role="dialog"]').text()).toContain("Confirm Changes");
     expect(mocks.saveChunkData).not.toHaveBeenCalled();
     expect(mocks.createTransaction).not.toHaveBeenCalled();
     expect(mocks.deleteTransaction).not.toHaveBeenCalled();
@@ -208,8 +244,7 @@ describe("EditRecord date-change confirmation", () => {
     const wrapper = mountEditRecord();
 
     await changeDatetime(wrapper, "2026-08-01T14:30");
-    await findButton(wrapper, "Save")!.trigger("click");
-    await flushPromises();
+    await clickButton(wrapper, "Save");
 
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
     expect(mocks.saveChunkData).toHaveBeenCalledOnce();
@@ -218,11 +253,8 @@ describe("EditRecord date-change confirmation", () => {
   it("does not ask for confirmation when only the description changes", async () => {
     const wrapper = mountEditRecord();
 
-    const descriptionInput = wrapper.find('input[placeholder="Description"]');
-
-    await descriptionInput.setValue("Updated description");
-    await findButton(wrapper, "Save")!.trigger("click");
-    await flushPromises();
+    await wrapper.find('input[placeholder="Description"]').setValue("Updated description");
+    await clickButton(wrapper, "Save");
 
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
     expect(mocks.saveChunkData).toHaveBeenCalledOnce();
@@ -232,13 +264,11 @@ describe("EditRecord date-change confirmation", () => {
     const wrapper = mountEditRecord();
 
     await changeDatetime(wrapper, "2026-08-15T12:30");
-    await findButton(wrapper, "Save")!.trigger("click");
-    await flushPromises();
+    await clickButton(wrapper, "Save");
 
     expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
 
-    await findButton(wrapper, "Cancel")!.trigger("click");
-    await flushPromises();
+    await clickButton(wrapper, "Cancel");
 
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
     expect(mocks.saveChunkData).not.toHaveBeenCalled();
@@ -250,13 +280,11 @@ describe("EditRecord date-change confirmation", () => {
     const wrapper = mountEditRecord();
 
     await changeDatetime(wrapper, "2026-08-15T12:30");
-    await findButton(wrapper, "Save")!.trigger("click");
-    await flushPromises();
+    await clickButton(wrapper, "Save");
 
     expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
 
-    await findButton(wrapper, "OK")!.trigger("click");
-    await flushPromises();
+    await clickButton(wrapper, "OK");
 
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
     expect(mocks.saveChunkData).toHaveBeenCalledOnce();
@@ -268,12 +296,75 @@ describe("EditRecord date-change confirmation", () => {
     const wrapper = mountEditRecord();
 
     await changeDatetime(wrapper, "2026-09-01T12:30");
-    await findButton(wrapper, "Save")!.trigger("click");
-    await flushPromises();
+    await clickButton(wrapper, "Save");
 
-    expect(wrapper.find('[role="dialog"]').text()).toContain("Change Date?");
+    expect(wrapper.find('[role="dialog"]').text()).toContain("Confirm Changes");
     expect(mocks.saveChunkData).not.toHaveBeenCalled();
     expect(mocks.createTransaction).not.toHaveBeenCalled();
     expect(mocks.deleteTransaction).not.toHaveBeenCalled();
+  });
+
+  it("asks for confirmation when the account changes", async () => {
+    const wrapper = mountEditRecord();
+
+    await changeAccount(wrapper, "account-2");
+    await clickButton(wrapper, "Save");
+
+    const dialog = wrapper.find('[role="dialog"]').text();
+    expect(dialog).toContain("Confirm Changes");
+    expect(dialog).toContain("Cash");
+    expect(dialog).toContain("Card");
+    expect(mocks.saveChunkData).not.toHaveBeenCalled();
+    expect(mocks.updateBalance).not.toHaveBeenCalled();
+    expect(mocks.updateStatistics).not.toHaveBeenCalled();
+  });
+
+  it("does not save when the account-change confirmation is cancelled", async () => {
+    const wrapper = mountEditRecord();
+
+    await changeAccount(wrapper, "account-2");
+    await clickButton(wrapper, "Save");
+    await clickButton(wrapper, "Cancel");
+
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+    expect(mocks.saveChunkData).not.toHaveBeenCalled();
+    expect(mocks.updateBalance).not.toHaveBeenCalled();
+    expect(mocks.updateStatistics).not.toHaveBeenCalled();
+  });
+
+  it("moves totals to the new account after confirmation", async () => {
+    const wrapper = mountEditRecord();
+
+    await changeAccount(wrapper, "account-2");
+    await clickButton(wrapper, "Save");
+    await clickButton(wrapper, "OK");
+
+    expect(mocks.saveChunkData).toHaveBeenCalledOnce();
+    expect(mocks.updateBalance.mock.calls).toEqual([
+      ["2026-08", "account-1", 12.5],
+      ["2026-08", "account-2", -12.5],
+    ]);
+    // -0 is intentional: it is the reversed income of an expense
+    expect(mocks.updateStatistics.mock.calls).toEqual([
+      ["2026-08", "account-1", -0, -12.5],
+      ["2026-08", "account-2", 0, 12.5],
+    ]);
+  });
+
+  it("uses the new account when both account and month change", async () => {
+    const wrapper = mountEditRecord();
+
+    await changeDatetime(wrapper, "2026-09-01T12:30");
+    await changeAccount(wrapper, "account-2");
+    await clickButton(wrapper, "Save");
+    await clickButton(wrapper, "OK");
+
+    expect(mocks.deleteTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({ accountId: "account-1" }),
+      false,
+    );
+    expect(mocks.createTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({ accountId: "account-2" }),
+    );
   });
 });

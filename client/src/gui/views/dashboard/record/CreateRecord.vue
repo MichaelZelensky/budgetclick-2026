@@ -9,12 +9,6 @@
       class="tw--mx-4 tw--mt-4 tw-mb-4"
     />
 
-    <RecordAttachments
-      v-bind="attachmentProps"
-      :visible="activeTab === 'attachments'"
-      v-on="attachmentEvents"
-    />
-
     <RecordFields
       :form="form"
       :active-tab="activeTab"
@@ -35,6 +29,13 @@
             </LiteButton>
           </div>
         </div>
+      </template>
+      <template #attachments>
+        <RecordAttachments
+          v-bind="attachmentProps"
+          :visible="activeTab === 'attachments'"
+          v-on="attachmentEvents"
+        />
       </template>
     </RecordFields>
 

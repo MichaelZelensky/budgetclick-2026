@@ -11,13 +11,6 @@
       @new="$emit('new')"
     />
 
-    <RecordAttachments
-      v-bind="attachmentProps"
-      :visible="activeTab === 'attachments'"
-      v-on="attachmentEvents"
-      @open="openAttachment"
-    />
-
     <RecordFields
       :form="form"
       :active-tab="activeTab"
@@ -31,6 +24,14 @@
         <LiteButton @click="showDeleteModal = true">
           Delete
         </LiteButton>
+      </template>
+      <template #attachments>
+        <RecordAttachments
+          v-bind="attachmentProps"
+          :visible="activeTab === 'attachments'"
+          v-on="attachmentEvents"
+          @open="openAttachment"
+        />
       </template>
     </RecordFields>
 
@@ -68,14 +69,14 @@
             aria-hidden="true"
           />
         </div>
-        <div class="tw-break-all">
-          <span class="accent accent-neutral tw-font-normal">{{ formatNumber(originalTransaction.amount, originalAccount?.decimals ?? 2) }} {{ originalAccount?.currency }}</span>
-          {{ getShortDescription(originalTransaction.description) }}
-        </div>
         <div v-if="accountChanged" class="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
           <span class="accent accent-neutral">{{ originalAccount?.name }}</span>
           <span class="tw-text-base tw-text-zinc-400">&rarr;</span>
           <span class="accent accent-info">{{ accountName }}</span>
+        </div>
+        <div class="tw-break-all">
+          <span class="accent accent-neutral tw-font-normal">{{ formatNumber(originalTransaction.amount, originalAccount?.decimals ?? 2) }} {{ originalAccount?.currency }}</span>
+          {{ getShortDescription(originalTransaction.description) }}
         </div>
         <div v-if="dateChanged" class="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
           <span class="accent accent-neutral">{{ formatDate(originalTransaction.datetime) }}</span>
