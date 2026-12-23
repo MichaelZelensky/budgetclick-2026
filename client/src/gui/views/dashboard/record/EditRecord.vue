@@ -4,97 +4,35 @@
       v-model="activeTab"
       mode="edit"
       :has-attachments="attachments.length > 0"
-      :has-comment="!!comment"
+      :has-comment="!!form.comment"
       :has-recurrence="!!originalTransaction.recurrenceId"
       :has-ext="!!originalTransaction.categoryId || !!originalTransaction.contractorId"
       class="tw--mx-4 tw--mt-4 tw-mb-4"
       @new="$emit('new')"
     />
 
-    <div v-if="activeTab === 'main'" class="tw-grid tw-gap-1">
-      <div class="tw-grid tw-grid-cols-2 tw-gap-2">
-        <LiteInputField v-model="amount" type="number" :decimals="accountDecimals" :allow-negative="false" required />
-        <LiteSelect v-model="accountId" :options="accountOptions" title="Account" />
-      </div>
-
-      <LiteInputField v-model="description" placeholder="Description" :maxlength="200" required />
-
-      <LiteInputField v-model="datetime" type="datetime-local" required />
-
-      <div class="tw-flex tw-items-center tw-gap-6">
-        <LiteToggle v-model="isActual" :disabled="isFutureDate">
-          Actual
-        </LiteToggle>
-
-        <LiteToggle
-          :model-value="direction === 'in'"
-          @update:model-value="setIncome"
-        >
-          Income
-        </LiteToggle>
-
-        <div class="tw-ml-auto tw-flex tw-items-center tw-gap-2">
-          <LiteButton @click="showDeleteModal = true">
-            Delete
-          </LiteButton>
-
-          <LiteButton @click="saveRecordNoArgs" variant="primary">
-            Save
-          </LiteButton>
-        </div>
-      </div>
-    </div>
-
     <RecordAttachments
-      :attachments="attachments.filter(item => !item.deleted)"
+      v-bind="attachmentProps"
       :visible="activeTab === 'attachments'"
-      :show-duplicate-attachment-modal="showDuplicateAttachmentModal"
-      :show-attachment-size-modal="showAttachmentSizeModal"
-      :show-compress-modal="showCompressModal"
-      :show-compress-no-gain-modal="showCompressNoGainModal"
-      :show-remove-attachment-modal="showRemoveAttachmentModal"
-      :pending-oversized-image="pendingOversizedImage"
-      :attachment-to-compress="attachmentToCompress"
-      :attachment-to-remove-item="attachmentToRemoveItem"
-      :format-attachment-size="formatFileSize"
-      @select="selectAttachments"
+      v-on="attachmentEvents"
       @open="openAttachment"
-      @compress="requestCompressAttachment"
-      @edit="editAttachment"
-      @remove="requestRemoveAttachment"
-      @close-duplicate="showDuplicateAttachmentModal = false"
-      @close-attachment-size="closeAttachmentSizeModal"
-      @edit-oversized-image="editOversizedImage"
-      @cancel-compress="cancelCompressAttachment"
-      @confirm-compress="confirmCompressAttachment"
-      @close-compress-no-gain="showCompressNoGainModal = false"
-      @close-remove="showRemoveAttachmentModal = false"
-      @confirm-remove="confirmRemoveAttachment"
     />
-    <div v-if="activeTab === 'attachments'" class="tw-flex tw-items-center tw-gap-6 tw-pt-2">
-      <LiteButton @click="saveRecordNoArgs" variant="primary" class="tw-ml-auto">
-        Save
-      </LiteButton>
-    </div>
 
-    <div v-if="activeTab === 'ext'" class="tw-grid tw-gap-2 tw-pt-2">
-      <LiteSelect v-model="categoryId" :options="categoryOptions" title="Category" />
-      <LiteSelect v-model="contractorId" :options="contractorOptions" title="Contractor" />
-      <div class="tw-flex tw-items-center tw-gap-6">
-        <LiteButton @click="saveRecordNoArgs" variant="primary" class="tw-ml-auto">
-          Save
+    <RecordFields
+      :form="form"
+      :active-tab="activeTab"
+      :is-future-date="isFutureDate"
+      @save="saveRecord()"
+    >
+      <template #datetime>
+        <LiteInputField v-model="form.datetime" type="datetime-local" required />
+      </template>
+      <template #actions>
+        <LiteButton @click="showDeleteModal = true">
+          Delete
         </LiteButton>
-      </div>
-    </div>
-
-    <div v-if="activeTab === 'comment'" class="tw-grid tw-gap-2 tw-pt-2">
-      <LiteTextarea v-model="comment" placeholder="Comment" :rows="4" :maxlength="2000" />
-      <div class="tw-flex tw-items-center tw-gap-6">
-        <LiteButton @click="saveRecordNoArgs" variant="primary" class="tw-ml-auto">
-          Save
-        </LiteButton>
-      </div>
-    </div>
+      </template>
+    </RecordFields>
 
     <div v-if="activeTab === 'recurrence'" class="tw-grid tw-gap-2 tw-pt-2">
       <template v-if="originalTransaction.recurrenceId">
@@ -120,29 +58,29 @@
       <div class="tw-grid tw-gap-2 tw-text-sm">
         <div class="tw-flex tw-justify-center tw-gap-4">
           <ArrowLeftRight
-            v-if="accountId !== originalTransaction.accountId"
+            v-if="accountChanged"
             class="tw-h-10 tw-w-10 tw-text-violet-500"
             aria-hidden="true"
           />
           <CalendarEvent
-            v-if="formatDate(originalTransaction.datetime) !== formatDate(datetime)"
+            v-if="dateChanged"
             class="tw-h-10 tw-w-10 tw-text-sky-500"
             aria-hidden="true"
           />
-        </div>
-        <div v-if="accountId !== originalTransaction.accountId" class="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
-          <span class="accent accent-neutral">{{ originalAccount?.name }}</span>
-          <span class="tw-text-base tw-text-zinc-400">&rarr;</span>
-          <span class="accent accent-info">{{ accountName }}</span>
         </div>
         <div class="tw-break-all">
           <span class="accent accent-neutral tw-font-normal">{{ formatNumber(originalTransaction.amount, originalAccount?.decimals ?? 2) }} {{ originalAccount?.currency }}</span>
           {{ getShortDescription(originalTransaction.description) }}
         </div>
-        <div v-if="formatDate(originalTransaction.datetime) !== formatDate(datetime)" class="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+        <div v-if="accountChanged" class="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+          <span class="accent accent-neutral">{{ originalAccount?.name }}</span>
+          <span class="tw-text-base tw-text-zinc-400">&rarr;</span>
+          <span class="accent accent-info">{{ accountName }}</span>
+        </div>
+        <div v-if="dateChanged" class="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
           <span class="accent accent-neutral">{{ formatDate(originalTransaction.datetime) }}</span>
           <span class="tw-text-base tw-text-zinc-400">&rarr;</span>
-          <span class="accent accent-info">{{ formatDate(datetime) }}</span>
+          <span class="accent accent-info">{{ formatDate(form.datetime) }}</span>
         </div>
       </div>
     </Modal>
@@ -176,42 +114,30 @@ import { useRouter } from "vue-router";
 import DashboardWidget from "@/gui/views/dashboard/DashboardWidget.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
 import LiteInputField from "@/gui/ui/LiteInputField.vue";
-import LiteSelect from "@/gui/ui/lite-select/LiteSelect.vue";
-import LiteToggle from "@/gui/ui/LiteToggle.vue";
-import LiteTextarea from "@/gui/ui/LiteTextarea.vue";
-import { getAttachment, saveAttachment, saveChunkData } from "@/data-flow";
+import Modal from "@/gui/ui/Modal.vue";
+import InlineAlert from "@/gui/ui/InlineAlert.vue";
+import FileEarmarkX from "@/gui/ui/icons/FileEarmarkX.vue";
+import ArrowLeftRight from "@/gui/ui/icons/ArrowLeftRight.vue";
+import CalendarEvent from "@/gui/ui/icons/CalendarEvent.vue";
+import RecordTabs from "@/gui/views/dashboard/record/RecordTabs.vue";
+import RecordAttachments from "@/gui/views/dashboard/record/RecordAttachments.vue";
+import RecordFields from "@/gui/views/dashboard/record/RecordFields.vue";
+import { saveAttachment, saveChunkData } from "@/data-flow";
 import { useDirtyGuard } from "@/gui/form-guard";
+import { findAccount, useRecordForm } from "@/gui/composables/useRecordForm";
+import { useRecordAttachmentList, type RecordAttachment } from "@/gui/composables/useRecordAttachmentList";
 import { dbGetAttachment } from "@/repository/attachment";
 import { updateStatistics } from "@/stats";
 import { updateBalance } from "@/balance";
 import { describeRecurrence } from "@/recurrence";
 import { commentMaxLength, createTransaction, deleteTransaction, descriptionMaxLength } from "@/transaction";
 import { getState } from "@/state/state";
-import type { Option } from "@/gui/ui/lite-select/LiteSelect.types";
-import type { Transaction, TransactionDirection } from "@/types/data/Transaction";
-import Modal from "@/gui/ui/Modal.vue";
-import RecordTabs from "@/gui/views/dashboard/record/RecordTabs.vue";
-import RecordAttachments from "@/gui/views/dashboard/record/RecordAttachments.vue";
-import { generateEntityId } from "@/utils/entity";
+import type { Transaction } from "@/types/data/Transaction";
 import { decodeBlob, encodeBlob } from "@/utils/data";
-import { getLocalDatetime, getLocalMonth, isFutureDate as checkFutureDate } from "@/utils/date";
+import { getLocalDatetime, getLocalMonth } from "@/utils/date";
 import { formatNumber } from "@/utils/number";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
-import { useRecordAttachments } from "@/gui/composables/useRecordAttachments";
-import InlineAlert from "@/gui/ui/InlineAlert.vue";
-import FileEarmarkX from "@/gui/ui/icons/FileEarmarkX.vue";
-import ArrowLeftRight from "@/gui/ui/icons/ArrowLeftRight.vue";
-import CalendarEvent from "@/gui/ui/icons/CalendarEvent.vue";
 
-type Attachment = {
-  id: string;
-  name: string;
-  type: string;
-  url: string;
-  deleted: boolean;
-  size: number;
-  file?: File;
-};
 type Tab = "main" | "attachments" | "ext" | "comment" | "recurrence";
 
 const router = useRouter();
@@ -223,125 +149,40 @@ const emit = defineEmits<{
   new: [];
 }>();
 
-const description = ref("");
-const amount = ref("");
-const accountId = ref<string | undefined>();
-const categoryId = ref<string | undefined>();
-const contractorId = ref<string | undefined>();
-const comment = ref("");
-const datetime = ref("");
-const direction = ref<TransactionDirection>("out");
-const isActual = ref(true);
+const { form, isFutureDate } = useRecordForm();
 const showDateChangeModal = ref(false);
-const showRemoveAttachmentModal = ref(false);
 const showDeleteModal = ref(false);
-const attachmentToRemove = ref<string | undefined>();
 const originalTransaction = ref(props.transaction);
-const attachments = ref<Attachment[]>([]);
+const attachments = ref<RecordAttachment[]>([]);
 const baseline = ref("");
 const isPopulating = ref(false);
 
-const attachmentToRemoveItem = computed(() =>
-  attachments.value.find(item => item.id === attachmentToRemove.value),
+const { attachmentProps, attachmentEvents, getFile } = useRecordAttachmentList(attachments, {
+  onAdded: () => {
+    activeTab.value = "attachments";
+  },
+  isStored: id => originalTransaction.value.attachments.some(item => item.id === id),
+});
+
+const accountName = computed(() => findAccount(form.accountId)?.name ?? "");
+const originalAccount = computed(() => findAccount(originalTransaction.value.accountId));
+const accountChanged = computed(() => form.accountId !== originalTransaction.value.accountId);
+const dateChanged = computed(() =>
+  form.datetime.slice(0, 10) !== getLocalDatetime(originalTransaction.value.datetime).slice(0, 10)
 );
 
 const getSnapshot = (): string => JSON.stringify([
-  description.value,
-  Number(amount.value),
-  datetime.value,
-  direction.value,
-  isActual.value,
-  categoryId.value ?? "",
-  contractorId.value ?? "",
-  comment.value,
-  accountId.value,
+  form.description,
+  Number(form.amount),
+  form.datetime,
+  form.direction,
+  form.isActual,
+  form.categoryId,
+  form.contractorId,
+  form.comment,
+  form.accountId,
   attachments.value.map(x => [x.id, x.deleted, x.file?.size, x.file?.lastModified]),
 ]);
-
-const getAttachmentFile = async (attachment: Attachment): Promise<File> => {
-  if (attachment.file !== undefined) {
-    return attachment.file;
-  }
-
-  const data = await getAttachment(attachment.id);
-
-  return new File([decodeBlob(data.data)], data.name, { type: data.type });
-};
-
-const replaceAttachmentFile = (attachment: Attachment, file: File): void => {
-  const currentAttachment = attachments.value.find(
-    item => item.id === attachment.id,
-  );
-
-  if (currentAttachment === undefined) {
-    return;
-  }
-
-  URL.revokeObjectURL(currentAttachment.url);
-  currentAttachment.name = file.name;
-  currentAttachment.type = file.type;
-  currentAttachment.file = file;
-  currentAttachment.size = file.size;
-  currentAttachment.url = URL.createObjectURL(file);
-};
-
-const {
-  showDuplicateAttachmentModal,
-  showAttachmentSizeModal,
-  showCompressModal,
-  showCompressNoGainModal,
-  attachmentToCompress,
-  pendingOversizedImage,
-  closeAttachmentSizeModal,
-  editOversizedImage,
-  editImage,
-  selectAttachments,
-  requestCompressAttachment,
-  cancelCompressAttachment,
-  confirmCompressAttachment,
-} = useRecordAttachments<Attachment>({
-  attachments,
-  createAttachment: file => ({
-    id: generateEntityId("f").slice(2),
-    name: file.name,
-    type: file.type,
-    file,
-    url: URL.createObjectURL(file),
-    deleted: false,
-    size: file.size,
-  }),
-  isDuplicate: (attachment, file) =>
-    !attachment.deleted
-    && attachment.name === file.name
-    && attachment.type === file.type,
-  onAttachmentAdded: () => {
-    activeTab.value = "attachments";
-  },
-  prepareAttachments: async () => {
-    await Promise.all(
-      attachments.value.map(async attachment => {
-        if (attachment.type !== "") {
-          return;
-        }
-
-        const data = await getAttachment(attachment.id);
-        attachment.name = data.name;
-        attachment.type = data.type;
-        attachment.size = decodeBlob(data.data).byteLength;
-      }),
-    );
-  },
-  getFile: getAttachmentFile,
-  replaceFile: replaceAttachmentFile,
-});
-
-const isFutureDate = computed(() => checkFutureDate(datetime.value));
-
-watch(isFutureDate, value => {
-  if (value) {
-    isActual.value = false;
-  }
-});
 
 const recurrence = computed(() =>
   getState().referenceData.recurrences?.recurrences.find(
@@ -349,62 +190,20 @@ const recurrence = computed(() =>
   ),
 );
 
-const accountOptions = computed<Option[]>(() =>
-  getState().referenceData.accounts?.accounts.map(account => ({
-    value: account.id,
-    text: `${account.name} (${account.currency})`,
-  })) ?? []
-);
-
-const accountDecimals = computed(() =>
-  getState().referenceData.accounts?.accounts.find(x => x.id === accountId.value)?.decimals ?? 2
-);
-
-const accountCurrency = computed(() =>
-  getState().referenceData.accounts?.accounts.find(x => x.id === accountId.value)?.currency ?? ""
-);
-
-const accountName = computed(() =>
-  getState().referenceData.accounts?.accounts.find(x => x.id === accountId.value)?.name ?? ""
-);
-
-const originalAccount = computed(() =>
-  getState().referenceData.accounts?.accounts.find(x => x.id === originalTransaction.value.accountId)
-);
-
-const categoryOptions = computed<Option[]>(() => [
-  { value: "", text: "Select category" },
-  ...(getState().referenceData.categories?.categories.map(category => ({
-    value: category.id,
-    text: category.name,
-  })) ?? []),
-]);
-
-const contractorOptions = computed<Option[]>(() => [
-  { value: "", text: "Select contractor" },
-  ...(getState().referenceData.contractors?.contractors.map(contractor => ({
-    value: contractor.id,
-    text: contractor.name,
-  })) ?? []),
-]);
-
-const formatFileSize = (size: number): string =>
-  size < 1024 * 1024
-    ? `${(size / 1024).toFixed(1)} KB`
-    : `${(size / (1024 * 1024)).toFixed(2)} MB`;
-
 const populateEditor = async (transaction: Transaction): Promise<void> => {
   isPopulating.value = true;
   originalTransaction.value = transaction;
-  description.value = transaction.description;
-  amount.value = String(transaction.amount);
-  categoryId.value = transaction.categoryId ?? "";
-  contractorId.value = transaction.contractorId ?? "";
-  comment.value = transaction.comment ?? "";
-  accountId.value = transaction.accountId;
-  datetime.value = getLocalDatetime(transaction.datetime);
-  direction.value = transaction.direction;
-  isActual.value = transaction.isActual;
+  Object.assign(form, {
+    description: transaction.description,
+    amount: String(transaction.amount),
+    categoryId: transaction.categoryId ?? "",
+    contractorId: transaction.contractorId ?? "",
+    comment: transaction.comment ?? "",
+    accountId: transaction.accountId,
+    datetime: getLocalDatetime(transaction.datetime),
+    direction: transaction.direction,
+    isActual: transaction.isActual,
+  });
   attachments.value.forEach(attachment => URL.revokeObjectURL(attachment.url));
   attachments.value = await Promise.all(
     transaction.attachments
@@ -437,10 +236,6 @@ watch(
 
 useDirtyGuard(() => !isPopulating.value && getSnapshot() !== baseline.value);
 
-const setIncome = (value: boolean): void => {
-  direction.value = value ? "in" : "out";
-};
-
 const makeRecurrent = (): void => {
   router.push({
     path: "/recurrences/create",
@@ -455,15 +250,7 @@ const editRecurrence = (): void => {
   router.push(`/recurrences/${originalTransaction.value.recurrenceId}`);
 };
 
-const editAttachment = async (attachment: Attachment): Promise<void> => {
-  const file = await getAttachmentFile(attachment);
-
-  editImage(file, editedFile => {
-    replaceAttachmentFile(attachment, editedFile);
-  });
-};
-
-const openAttachment = async (attachment: Attachment, event: MouseEvent): Promise<void> => {
+const openAttachment = async (attachment: RecordAttachment, event: MouseEvent): Promise<void> => {
   event.preventDefault();
 
   if (attachment.url !== "") {
@@ -474,13 +261,10 @@ const openAttachment = async (attachment: Attachment, event: MouseEvent): Promis
   const windowReference = window.open("about:blank", "_blank");
 
   try {
-    const data = await getAttachment(attachment.id);
-    const file = new File([decodeBlob(data.data)], data.name, {
-      type: data.type,
-    });
+    const file = await getFile(attachment);
     const url = URL.createObjectURL(file);
-    attachment.name = data.name;
-    attachment.type = data.type;
+    attachment.name = file.name;
+    attachment.type = file.type;
     attachment.size = file.size;
     attachment.url = url;
     attachment.file = file;
@@ -492,39 +276,6 @@ const openAttachment = async (attachment: Attachment, event: MouseEvent): Promis
     windowReference?.close();
     throw error;
   }
-};
-
-const requestRemoveAttachment = (id: string): void => {
-  attachmentToRemove.value = id;
-  showRemoveAttachmentModal.value = true;
-};
-
-const confirmRemoveAttachment = (): void => {
-  if (attachmentToRemove.value === undefined) {
-    return;
-  }
-
-  const attachment = attachments.value.find(
-    item => item.id === attachmentToRemove.value,
-  );
-
-  if (attachment === undefined) {
-    return;
-  }
-
-  URL.revokeObjectURL(attachment.url);
-
-  if (
-    attachment.file !== undefined
-    && !originalTransaction.value.attachments.some(item => item.id === attachment.id)
-  ) {
-    attachments.value = attachments.value.filter(item => item.id !== attachmentToRemove.value);
-  } else {
-    attachment.deleted = true;
-  }
-
-  attachmentToRemove.value = undefined;
-  showRemoveAttachmentModal.value = false;
 };
 
 const confirmDeleteTransaction = async (): Promise<void> => {
@@ -558,30 +309,22 @@ const confirmDateChange = async (): Promise<void> => {
   await saveRecord(true);
 };
 
-const saveRecordNoArgs = async (): Promise<void> => {
-  await saveRecord();
-};
-
 const saveRecord = async (dateChangeConfirmed = false): Promise<void> => {
   if (
-    description.value.trim() === ""
-    || amount.value === ""
-    || accountId.value === undefined
-    || datetime.value === ""
+    form.description.trim() === ""
+    || form.amount === ""
+    || form.accountId === undefined
+    || form.datetime === ""
   ) {
     throw new Error("Required fields are missing");
   }
 
-  const transactionDatetime = new Date(datetime.value);
+  const transactionDatetime = new Date(form.datetime);
   if (Number.isNaN(transactionDatetime.getTime())) {
     throw new Error("Datetime must be valid");
   }
 
-  const originalDatetime = getLocalDatetime(originalTransaction.value.datetime);
-  const dateChanged = datetime.value.slice(0, 10) !== originalDatetime.slice(0, 10);
-  const accountChanged = accountId.value !== originalTransaction.value.accountId;
-
-  if ((dateChanged || accountChanged) && !dateChangeConfirmed) {
+  if ((dateChanged.value || accountChanged.value) && !dateChangeConfirmed) {
     showDateChangeModal.value = true;
     return;
   }
@@ -639,24 +382,26 @@ const saveRecord = async (dateChangeConfirmed = false): Promise<void> => {
     const updatedTransaction: Transaction = {
       ...originalTransaction.value,
       updatedAt: new Date().toISOString(),
-      direction: direction.value,
-      amount: Number(amount.value),
-      accountId: accountId.value,
-      description: description.value.trim().slice(0, descriptionMaxLength),
+      direction: form.direction,
+      amount: Number(form.amount),
+      accountId: form.accountId,
+      description: form.description.trim().slice(0, descriptionMaxLength),
       datetime: transactionDatetime.toISOString(),
       attachments: updatedAttachments,
-      categoryId: categoryId.value,
-      contractorId: contractorId.value,
-      isActual: isFutureDate.value ? false : isActual.value,
-      comment: comment.value.slice(0, commentMaxLength),
+      categoryId: form.categoryId,
+      contractorId: form.contractorId,
+      isActual: isFutureDate.value ? false : form.isActual,
+      comment: form.comment.slice(0, commentMaxLength),
     };
 
-    const balanceDelta = (transaction: Transaction): number =>
-      transaction.direction === "in" ? transaction.amount : -transaction.amount;
-    const incomeDelta = (transaction: Transaction): number =>
+    const incomeOf = (transaction: Transaction): number =>
       transaction.direction === "in" ? transaction.amount : 0;
-    const outcomeDelta = (transaction: Transaction): number =>
+    const outcomeOf = (transaction: Transaction): number =>
       transaction.direction === "out" ? transaction.amount : 0;
+    const addToTotals = async (accountId: string, income: number, outcome: number): Promise<void> => {
+      await updateStatistics(month, accountId, income, outcome);
+      await updateBalance(month, accountId, income - outcome);
+    };
 
     if (updatedMonth === month) {
       await saveChunkData({
@@ -672,30 +417,17 @@ const saveRecord = async (dateChangeConfirmed = false): Promise<void> => {
       });
 
       const original = originalTransaction.value;
+      const moved = updatedTransaction.accountId !== original.accountId;
 
-      if (updatedTransaction.accountId === original.accountId) {
-        await updateStatistics(
-          month,
-          original.accountId,
-          incomeDelta(updatedTransaction) - incomeDelta(original),
-          outcomeDelta(updatedTransaction) - outcomeDelta(original),
-        );
-        await updateBalance(
-          month,
-          original.accountId,
-          balanceDelta(updatedTransaction) - balanceDelta(original),
-        );
-      } else {
-        await updateStatistics(month, original.accountId, -incomeDelta(original), -outcomeDelta(original));
-        await updateBalance(month, original.accountId, -balanceDelta(original));
-        await updateStatistics(
-          month,
-          updatedTransaction.accountId,
-          incomeDelta(updatedTransaction),
-          outcomeDelta(updatedTransaction),
-        );
-        await updateBalance(month, updatedTransaction.accountId, balanceDelta(updatedTransaction));
+      if (moved) {
+        await addToTotals(original.accountId, -incomeOf(original), -outcomeOf(original));
       }
+
+      await addToTotals(
+        updatedTransaction.accountId,
+        incomeOf(updatedTransaction) - (moved ? 0 : incomeOf(original)),
+        outcomeOf(updatedTransaction) - (moved ? 0 : outcomeOf(original)),
+      );
     } else {
       await deleteTransaction(originalTransaction.value, false);
 
@@ -725,9 +457,3 @@ const saveRecord = async (dateChangeConfirmed = false): Promise<void> => {
   }
 };
 </script>
-
-<style lang="scss" scoped>
-.title {
-  @apply tw-font-semibold tw-pb-2;
-}
-</style>
