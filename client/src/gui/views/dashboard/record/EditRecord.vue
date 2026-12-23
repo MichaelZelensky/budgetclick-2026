@@ -14,7 +14,7 @@
     <div v-if="activeTab === 'main'" class="tw-grid tw-gap-1">
       <div class="tw-grid tw-grid-cols-2 tw-gap-2">
         <LiteInputField v-model="amount" type="number" :decimals="accountDecimals" :allow-negative="false" required />
-        <LiteSelect v-model="accountId" :options="accountOptions" title="Account" disabled />
+        <LiteSelect v-model="accountId" :options="accountOptions" title="Account" />
       </div>
 
       <LiteInputField v-model="description" placeholder="Description" :maxlength="200" required />
@@ -111,18 +111,35 @@
 
     <Modal
       v-if="showDateChangeModal"
-      title="Change Date?"
+      title="Confirm Changes"
       secondary-button-label="Cancel"
       @close="showDateChangeModal = false"
       @cancel="showDateChangeModal = false"
       @ok="confirmDateChange"
     >
       <div class="tw-grid tw-gap-2 tw-text-sm">
+        <div class="tw-flex tw-justify-center tw-gap-4">
+          <ArrowLeftRight
+            v-if="accountId !== originalTransaction.accountId"
+            class="tw-h-10 tw-w-10 tw-text-violet-500"
+            aria-hidden="true"
+          />
+          <CalendarEvent
+            v-if="formatDate(originalTransaction.datetime) !== formatDate(datetime)"
+            class="tw-h-10 tw-w-10 tw-text-sky-500"
+            aria-hidden="true"
+          />
+        </div>
+        <div v-if="accountId !== originalTransaction.accountId" class="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+          <span class="accent accent-neutral">{{ originalAccount?.name }}</span>
+          <span class="tw-text-base tw-text-zinc-400">&rarr;</span>
+          <span class="accent accent-info">{{ accountName }}</span>
+        </div>
         <div class="tw-break-all">
-          <span class="accent accent-neutral tw-font-normal">{{ formatNumber(originalTransaction.amount, accountDecimals) }} {{ accountCurrency }}</span>
+          <span class="accent accent-neutral tw-font-normal">{{ formatNumber(originalTransaction.amount, originalAccount?.decimals ?? 2) }} {{ originalAccount?.currency }}</span>
           {{ getShortDescription(originalTransaction.description) }}
         </div>
-        <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+        <div v-if="formatDate(originalTransaction.datetime) !== formatDate(datetime)" class="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
           <span class="accent accent-neutral">{{ formatDate(originalTransaction.datetime) }}</span>
           <span class="tw-text-base tw-text-zinc-400">&rarr;</span>
           <span class="accent accent-info">{{ formatDate(datetime) }}</span>
@@ -140,12 +157,12 @@
       <div class="tw-grid tw-gap-2 tw-text-sm">
         <FileEarmarkX class="tw-mx-auto tw-h-10 tw-w-10 tw-text-red-500" aria-hidden="true" />
         <div class="tw-break-all">
-          <span class="accent accent-neutral tw-font-normal">{{ formatNumber(originalTransaction.amount, accountDecimals) }} {{ accountCurrency }}</span>
+          <span class="accent accent-neutral tw-font-normal">{{ formatNumber(originalTransaction.amount, originalAccount?.decimals ?? 2) }} {{ originalAccount?.currency }}</span>
           {{ getShortDescription(originalTransaction.description) }}
         </div>
         <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
           <span class="accent accent-neutral">{{ formatDateTime(originalTransaction.datetime) }}</span>
-          <span v-if="accountName" class="accent accent-neutral">{{ accountName }}</span>
+          <span v-if="originalAccount" class="accent accent-neutral">{{ originalAccount.name }}</span>
         </div>
         <InlineAlert variant="warning">Delete this transaction? The action is irreversible.</InlineAlert>
       </div>
@@ -183,6 +200,8 @@ import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import { useRecordAttachments } from "@/gui/composables/useRecordAttachments";
 import InlineAlert from "@/gui/ui/InlineAlert.vue";
 import FileEarmarkX from "@/gui/ui/icons/FileEarmarkX.vue";
+import ArrowLeftRight from "@/gui/ui/icons/ArrowLeftRight.vue";
+import CalendarEvent from "@/gui/ui/icons/CalendarEvent.vue";
 
 type Attachment = {
   id: string;
@@ -235,6 +254,7 @@ const getSnapshot = (): string => JSON.stringify([
   categoryId.value ?? "",
   contractorId.value ?? "",
   comment.value,
+  accountId.value,
   attachments.value.map(x => [x.id, x.deleted, x.file?.size, x.file?.lastModified]),
 ]);
 
@@ -346,6 +366,10 @@ const accountCurrency = computed(() =>
 
 const accountName = computed(() =>
   getState().referenceData.accounts?.accounts.find(x => x.id === accountId.value)?.name ?? ""
+);
+
+const originalAccount = computed(() =>
+  getState().referenceData.accounts?.accounts.find(x => x.id === originalTransaction.value.accountId)
 );
 
 const categoryOptions = computed<Option[]>(() => [
@@ -555,8 +579,9 @@ const saveRecord = async (dateChangeConfirmed = false): Promise<void> => {
 
   const originalDatetime = getLocalDatetime(originalTransaction.value.datetime);
   const dateChanged = datetime.value.slice(0, 10) !== originalDatetime.slice(0, 10);
+  const accountChanged = accountId.value !== originalTransaction.value.accountId;
 
-  if (dateChanged && !dateChangeConfirmed) {
+  if ((dateChanged || accountChanged) && !dateChangeConfirmed) {
     showDateChangeModal.value = true;
     return;
   }
@@ -616,7 +641,7 @@ const saveRecord = async (dateChangeConfirmed = false): Promise<void> => {
       updatedAt: new Date().toISOString(),
       direction: direction.value,
       amount: Number(amount.value),
-      accountId: originalTransaction.value.accountId,
+      accountId: accountId.value,
       description: description.value.trim().slice(0, descriptionMaxLength),
       datetime: transactionDatetime.toISOString(),
       attachments: updatedAttachments,
@@ -646,17 +671,31 @@ const saveRecord = async (dateChangeConfirmed = false): Promise<void> => {
         },
       });
 
-      await updateStatistics(
-        month,
-        originalTransaction.value.accountId,
-        incomeDelta(updatedTransaction) - incomeDelta(originalTransaction.value),
-        outcomeDelta(updatedTransaction) - outcomeDelta(originalTransaction.value),
-      );
-      await updateBalance(
-        month,
-        originalTransaction.value.accountId,
-        balanceDelta(updatedTransaction) - balanceDelta(originalTransaction.value),
-      );
+      const original = originalTransaction.value;
+
+      if (updatedTransaction.accountId === original.accountId) {
+        await updateStatistics(
+          month,
+          original.accountId,
+          incomeDelta(updatedTransaction) - incomeDelta(original),
+          outcomeDelta(updatedTransaction) - outcomeDelta(original),
+        );
+        await updateBalance(
+          month,
+          original.accountId,
+          balanceDelta(updatedTransaction) - balanceDelta(original),
+        );
+      } else {
+        await updateStatistics(month, original.accountId, -incomeDelta(original), -outcomeDelta(original));
+        await updateBalance(month, original.accountId, -balanceDelta(original));
+        await updateStatistics(
+          month,
+          updatedTransaction.accountId,
+          incomeDelta(updatedTransaction),
+          outcomeDelta(updatedTransaction),
+        );
+        await updateBalance(month, updatedTransaction.accountId, balanceDelta(updatedTransaction));
+      }
     } else {
       await deleteTransaction(originalTransaction.value, false);
 
