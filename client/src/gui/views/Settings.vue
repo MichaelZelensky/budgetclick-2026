@@ -6,14 +6,6 @@
       {{ error }}
     </InlineAlert>
 
-    <InlineAlert
-      v-if="settings.defaultCurrency !== getSettings().defaultCurrency"
-      variant="warning"
-      class="tw-mb-4"
-    >
-      Changing the default currency may require manual statistics recalculation.
-    </InlineAlert>
-
     <label>
       Storage
       <LiteInputField v-model="settings.storage" disabled />
@@ -40,14 +32,6 @@
         Generate
       </LiteButton>
       or use the existing Client ID. This is used to identify your client instance if you reinstall the application.
-    </p>
-
-    <label>
-      Default currency
-      <LiteSelect v-model="settings.defaultCurrency" :options="currencyOptions" />
-    </label>
-    <p class="tw-text-sm tw-text-zinc-500">
-      Default currency is used for statistics and reports. It does not affect the currency of existing accounts or transactions.
     </p>
 
     <ButtonGroup class="tw-mt-8">
@@ -184,7 +168,6 @@ import FileEarmarkArrowDown from "@/gui/ui/icons/FileEarmarkArrowDown.vue";
 import InlineAlert from "@/gui/ui/InlineAlert.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
 import LiteInputField from "@/gui/ui/LiteInputField.vue";
-import LiteSelect from "@/gui/ui/lite-select/LiteSelect.vue";
 import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import Modal from "@/gui/ui/Modal.vue";
 import { saveSettings } from "@/settings";
@@ -214,14 +197,6 @@ const settings = reactive({
 });
 
 const isStorageInitialized = computed(() => getState().manifest !== null);
-
-const currencyOptions = computed(() => {
-  const currencies = [...new Set(getState().referenceData.accounts?.accounts.map(x => x.currency) ?? [])];
-  return currencies.map(x => ({
-    value: x,
-    text: x,
-  }));
-});
 
 const save = () => {
   if (settings.clientId !== getSettings().clientId) {
@@ -297,7 +272,6 @@ const confirmImport = async () => {
   try {
     error.value = null;
     const oversizedBlob = await importData(file);
-    settings.defaultCurrency = getSettings().defaultCurrency;
     if (oversizedBlob) {
       oversizedUrl.value = URL.createObjectURL(oversizedBlob);
       showOversizedModal.value = true;

@@ -48,11 +48,10 @@ import LiteButton from "@/gui/ui/LiteButton.vue";
 import LiteInputField from "@/gui/ui/LiteInputField.vue";
 import SetupProgress from "@/gui/SetupProgress.vue";
 import { saveReferenceData } from "@/data-flow";
-import { getSettings, updateSettings } from "@/state/settings";
 import { getState } from "@/state/state";
 import { ReferenceDataKey } from "@/types/AppState";
 import { generateEntityId } from "@/utils/entity";
-import { saveSettings } from "@/settings";
+import { ensureDefaultCurrency } from "@/utils/default-currency";
 
 const router = useRouter();
 
@@ -91,15 +90,9 @@ const save = async () => {
     key: ReferenceDataKey.Accounts,
     data: {
       ...accountsStorage,
-      accounts: [...accountsStorage.accounts, account],
+      accounts: ensureDefaultCurrency([...accountsStorage.accounts, account], account.currency),
     },
   });
-  const settings = {
-    ...getSettings(),
-    defaultCurrency: currency.value.trim(),
-  };
-  updateSettings(settings);
-  saveSettings(settings);
   router.push("/setup/complete");
 };
 </script>

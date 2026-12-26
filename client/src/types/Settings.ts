@@ -26,12 +26,6 @@ export type Settings = {
   clientId: string;
 
   /**
-   * Default currency used for total statistics.
-   * @pattern ^.+$
-   */
-  defaultCurrency: string;
-
-  /**
    * Version of the Terms of Use and Privacy Policy accepted by the user.
    * @pattern ^.+$
    */

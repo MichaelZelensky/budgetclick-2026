@@ -93,6 +93,18 @@ export const getRawManifest = (): Promise<ArrayBuffer | null> => {
   return getRawFile(manifestKey);
 };
 
+// Not validated: migrations read manifests of older shapes.
+export const findManifest = async (): Promise<Manifest | null> => {
+  try {
+    return decodeData<Manifest>(await getFile(manifestKey));
+  } catch (error) {
+    if (isFileNotFoundError(error)) {
+      return null;
+    }
+    throw error;
+  }
+};
+
 export const fetchManifest = async (): Promise<Manifest> => {
   return validateManifestData(decodeData<Manifest>(await getFile(manifestKey)));
 };

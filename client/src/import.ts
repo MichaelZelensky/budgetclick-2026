@@ -21,11 +21,10 @@ import { isFileTooLargeError, listRawFiles, putFile, removeRawFile } from "@/sto
 import { encryptData } from "@/encryption/encryption";
 import { encodeBlob, encodeData } from "@/utils/data";
 import { generateObjectKey } from "@/utils/key";
-import { getSettings, updateSettings } from "@/state/settings";
-import { saveSettings } from "@/settings";
 import { createMetadata } from "@/utils/metadata";
 import { logger } from "@/logger";
 import { migrateExportData } from "@/migrations/import";
+import { assertDefaultCurrency } from "@/utils/default-currency";
 import validateExportData from "@/validators/default/ExportData.js";
 
 const toPlain = <T>(data: T): T => {
@@ -64,6 +63,7 @@ const parseData = (files: Record<string, Uint8Array>): ExportData => {
     throw new Error(`Invalid import data: ${details}`);
   }
 
+  assertDefaultCurrency(migratedData.accounts);
   return migratedData;
 };
 
@@ -189,15 +189,6 @@ export const importData = async (file: File): Promise<Blob | null> => {
     );
     await clearData();
     resetStateData();
-    const firstAccount = accounts.accounts[0];
-    if (firstAccount !== undefined) {
-      const settings = {
-        ...getSettings(),
-        defaultCurrency: firstAccount.currency,
-      };
-      updateSettings(settings);
-      saveSettings(settings);
-    }
     await dbSaveOfflineSync({
       manifest: updatedManifest,
       objects: {

@@ -63,6 +63,7 @@ import { useFormGuard } from "@/gui/form-guard";
 import { ReferenceDataKey } from "@/types/AppState";
 import { getCurrencyDecimals } from "@/utils/currency-decimals";
 import { formatNumber } from "@/utils/number";
+import { getDefaultCurrency } from "@/utils/default-currency";
 
 const router = useRouter();
 const error = ref<string | null>(null);
@@ -77,8 +78,9 @@ const currencyOptions = computed(() => {
 
 const hasMultipleCurrencies = computed(() => currencyOptions.value.length >= 2);
 
-const from = ref(currencyOptions.value[0]?.value ?? "");
-const to = ref(currencyOptions.value[1]?.value ?? currencyOptions.value[0]?.value ?? "");
+const defaultCurrency = getDefaultCurrency() || (currencyOptions.value[0]?.value ?? "");
+const from = ref(currencyOptions.value.find(x => x.value !== defaultCurrency)?.value ?? defaultCurrency);
+const to = ref(defaultCurrency);
 const date = ref(new Date().toISOString().slice(0, 10));
 const rate = ref(0);
 

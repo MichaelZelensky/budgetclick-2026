@@ -42,24 +42,6 @@ const mountSettings = async () => {
             />
           `,
         },
-        LiteSelect: {
-          props: ["modelValue", "options"],
-          emits: ["update:modelValue"],
-          template: `
-            <select
-              :value="modelValue"
-              @change="$emit('update:modelValue', $event.target.value)"
-            >
-              <option
-                v-for="option in options"
-                :key="option.value"
-                :value="option.value"
-              >
-                {{ option.text }}
-              </option>
-            </select>
-          `,
-        },
         LiteButton: {
           props: ["type"],
           emits: ["click"],
@@ -106,12 +88,11 @@ describe("settings", () => {
     initializeState();
 
     const settings = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       termsVersion: currentTermsVersion,
       termsAcceptedAt: "2026-08-23T00:00:00.000Z",
       storage: "test-storage",
       clientId: "client-123",
-      defaultCurrency: "USD",
     };
 
     initializeSettings(settings);
@@ -124,6 +105,7 @@ describe("settings", () => {
           description: "Cash account",
           currency: "USD",
           currentBalance: 1000,
+          defaultCurrency: true,
           createdAt: "2026-08-23T00:00:00.000Z",
           updatedAt: "2026-08-23T00:00:00.000Z",
           isDeleted: false,
@@ -146,12 +128,11 @@ describe("settings", () => {
     await wrapper.find("[data-test='modal-yes']").trigger("click");
 
     expect(saveSettings).toHaveBeenCalledWith({
-      schemaVersion: 2,
+      schemaVersion: 3,
       termsVersion: currentTermsVersion,
       termsAcceptedAt: "2026-08-23T00:00:00.000Z",
       storage: "test-storage",
       clientId: "client-456",
-      defaultCurrency: "USD",
     });
   });
 
@@ -162,12 +143,11 @@ describe("settings", () => {
 
     expect(wrapper.find("[data-test='modal']").exists()).toBe(false);
     expect(saveSettings).toHaveBeenCalledWith({
-      schemaVersion: 2,
+      schemaVersion: 3,
       termsVersion: currentTermsVersion,
       termsAcceptedAt: "2026-08-23T00:00:00.000Z",
       storage: "test-storage",
       clientId: "client-123",
-      defaultCurrency: "USD",
     });
   });
 

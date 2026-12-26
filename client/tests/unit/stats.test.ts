@@ -2,19 +2,25 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getState, initializeState, updateState } from "@/state/state";
 import { hasMissingCurrencyRates } from "@/stats";
 
+const defaultAccount = {
+  id: "account-default",
+  name: "USD",
+  currency: "USD",
+  currentBalance: 0,
+  defaultCurrency: true,
+  isDeleted: false,
+};
+
 describe("statistics", () => {
   beforeEach(() => {
     initializeState();
   });
 
   it("does not report missing rates when account uses default currency", () => {
-    updateState("settings", {
-      defaultCurrency: "USD",
-    });
-
     updateState("referenceData", {
       accounts: {
         accounts: [
+          defaultAccount,
           {
             id: "account-1",
             name: "USD",
@@ -33,13 +39,10 @@ describe("statistics", () => {
   });
 
   it("reports missing rate for account currency", () => {
-    updateState("settings", {
-      defaultCurrency: "USD",
-    });
-
     updateState("referenceData", {
       accounts: {
         accounts: [
+          defaultAccount,
           {
             id: "account-1",
             name: "CHF",
@@ -58,13 +61,10 @@ describe("statistics", () => {
   });
 
   it("does not report missing rate when direct rate exists", () => {
-    updateState("settings", {
-      defaultCurrency: "USD",
-    });
-
     updateState("referenceData", {
       accounts: {
         accounts: [
+          defaultAccount,
           {
             id: "account-1",
             name: "CHF",
@@ -90,13 +90,10 @@ describe("statistics", () => {
   });
 
   it("does not report missing rate when inverse rate exists", () => {
-    updateState("settings", {
-      defaultCurrency: "USD",
-    });
-
     updateState("referenceData", {
       accounts: {
         accounts: [
+          defaultAccount,
           {
             id: "account-1",
             name: "CHF",
@@ -122,13 +119,10 @@ describe("statistics", () => {
   });
 
   it("ignores deleted accounts", () => {
-    updateState("settings", {
-      defaultCurrency: "USD",
-    });
-
     updateState("referenceData", {
       accounts: {
         accounts: [
+          defaultAccount,
           {
             id: "account-1",
             name: "CHF",
@@ -147,13 +141,10 @@ describe("statistics", () => {
   });
 
   it("does not report missing rate when rate exists regardless of date", () => {
-    updateState("settings", {
-      defaultCurrency: "USD",
-    });
-
     updateState("referenceData", {
       accounts: {
         accounts: [
+          defaultAccount,
           {
             id: "account-1",
             name: "CHF",
@@ -179,13 +170,10 @@ describe("statistics", () => {
   });
 
   it("reports missing rate when one account currency has no pair", () => {
-    updateState("settings", {
-      defaultCurrency: "USD",
-    });
-
     updateState("referenceData", {
       accounts: {
         accounts: [
+          defaultAccount,
           {
             id: "account-1",
             name: "CHF",

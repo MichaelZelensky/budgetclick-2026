@@ -90,6 +90,7 @@ const createAccounts = () => ({
       description: "",
       currency: "USD",
       currentBalance: 1000,
+      defaultCurrency: true,
       createdAt: "2026-09-01T00:00:00.000Z",
       updatedAt: "2026-09-01T00:00:00.000Z",
       isDeleted: false,
@@ -172,8 +173,8 @@ describe("rates CRUD", () => {
     expect(call.key).toBe(ReferenceDataKey.Rates);
     expect(call.data.rates).toHaveLength(1);
     expect(call.data.rates[0]).toMatchObject({
-      from: "USD",
-      to: "EUR",
+      from: "EUR",
+      to: "USD",
       date: "2026-09-15",
       rate: 1.17,
     });
@@ -183,7 +184,7 @@ describe("rates CRUD", () => {
     const wrapper = await mountCreateRate();
     const selects = wrapper.findAll("select");
 
-    await selects[1].setValue("USD");
+    await selects[0].setValue("USD");
 
     await wrapper.find("button").trigger("click");
 
@@ -222,8 +223,8 @@ describe("rates CRUD", () => {
       ...createRates(),
       rates: [
         {
-          from: "USD",
-          to: "EUR",
+          from: "EUR",
+          to: "USD",
           date: "2026-09-15",
           rate: 1.1,
         },

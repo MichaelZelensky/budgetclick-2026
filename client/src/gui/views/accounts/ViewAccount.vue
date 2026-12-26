@@ -3,7 +3,7 @@
     <h1>{{ account.name }}</h1>
 
     <p>{{ account.description }}</p>
-    <p>{{ account.currency }}</p>
+    <p>{{ account.currency }}{{ account.defaultCurrency ? " (default)" : "" }}</p>
     <p>Decimals: {{ account.decimals }}</p>
     <p>Starting balance: {{ formatNumber(account.currentBalance, account.decimals) }}</p>
     <p>Current balance: <span :class="{ 'tw-text-red-600': currentBalance < 0, 'tw-text-green-700': currentBalance > 0 }">{{ formatNumber(currentBalance, account.decimals) }}</span></p>

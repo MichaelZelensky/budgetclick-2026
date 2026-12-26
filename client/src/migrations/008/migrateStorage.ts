@@ -4,24 +4,14 @@ import { getState } from "@/state/state";
 import { dbSaveAccounts } from "@/repository/account";
 import { decodeData, encodeData } from "@/utils/data";
 import { generateObjectKey } from "@/utils/key";
-import { getFile, putFile, isFileNotFoundError } from "@/storage";
-import { manifestKey } from "@/manifest";
+import { getFile, putFile } from "@/storage";
+import { findManifest, manifestKey } from "@/manifest";
 import validateManifest from "@/validators/default/Manifest.js";
 
 const defaultDecimals = 2;
 
 export const migrate = async (): Promise<void> => {
-  const manifest = await (async (): Promise<Manifest | null> => {
-    try {
-      return decodeData<Manifest>(await getFile(manifestKey));
-    } catch (error) {
-      if (isFileNotFoundError(error)) {
-        return null;
-      }
-      throw error;
-    }
-  })();
-
+  const manifest = await findManifest();
   if (manifest === null) {
     return;
   }

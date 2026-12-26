@@ -81,7 +81,8 @@ const setOnline = (isOnline: boolean) => m.getState.mockReturnValue({ isOnline, 
 
 const order = (mock: ReturnType<typeof vi.fn>, call = 0) => mock.mock.invocationCallOrder[call]!;
 
-const saveAccountsData = () => saveReferenceData({ key: "accounts", data: { metadata: metadata(1) } as never });
+const saveAccountsData = (accounts: unknown[] = []) =>
+  saveReferenceData({ key: "accounts", data: { metadata: metadata(1), accounts } as never });
 
 const saveChunk = (key = "2026-01") => saveChunkData({ key, data: { metadata: metadata(2) } as never });
 
@@ -125,6 +126,13 @@ describe("saveReferenceData", () => {
     expect(order(m.setReferenceDataPending)).toBeLessThan(order(m.saveManifest));
     expect(order(m.saveManifest)).toBeLessThan(order(m.putFile));
     expect(order(m.putFile, 1)).toBeLessThan(order(m.clearReferenceDataPending));
+  });
+
+  it("fails without writing when no account has the default currency", async () => {
+    await expect(saveAccountsData([{ currency: "USD" }])).rejects.toThrow("Invalid default currency accounts");
+
+    expect(m.saveAccounts).not.toHaveBeenCalled();
+    expect(m.showError).toHaveBeenCalledWith("Invalid default currency accounts");
   });
 
   it("fails without writing when manifest entry is missing", async () => {
@@ -212,7 +220,7 @@ describe("saveChunkData", () => {
 
 describe("remote changes", () => {
   it.each([
-    ["reference data", saveAccountsData],
+    ["reference data", () => saveAccountsData()],
     ["chunk", () => saveChunk()],
   ])("blocks saving %s", async (_, save) => {
     m.checkRemoteChanges.mockResolvedValue(true);

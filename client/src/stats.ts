@@ -5,6 +5,7 @@ import type { ChunkStorage } from "@/types/storage/ChunkStorage";
 import type { MonthlyStatistics, StatisticsStorage } from "@/types/storage/StatisticsStorage";
 import { saveStatisticsData } from "@/data-flow";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
+import { getDefaultCurrency } from "@/utils/default-currency";
 
 const getPairRates = (from: string, to: string) => {
   const rates = getState().referenceData.rates?.rates ?? [];
@@ -58,7 +59,7 @@ const findConversionChain = (from: string, to: string, neighbors: Map<string, st
 const buildConversionTable = (): void => {
   const state = getState();
   const accounts = state.referenceData.accounts?.accounts ?? [];
-  const defaultCurrency = state.settings?.defaultCurrency ?? "";
+  const defaultCurrency = getDefaultCurrency();
   const rates = state.referenceData.rates?.rates ?? [];
   const neighbors = new Map<string, string[]>();
   for (const rate of rates) {
@@ -129,7 +130,7 @@ export const getCurrencyRateGaps = () => {
   buildConversionTable();
   const state = getState();
   const accounts = state.referenceData.accounts?.accounts ?? [];
-  const defaultCurrency = state.settings?.defaultCurrency ?? "";
+  const defaultCurrency = getDefaultCurrency();
   const currencies = [
     ...new Set(
       accounts
@@ -151,7 +152,7 @@ export const hasMissingCurrencyRates = (): boolean => {
   buildConversionTable();
   const state = getState();
   const accounts = state.referenceData.accounts?.accounts ?? [];
-  const defaultCurrency = state.settings?.defaultCurrency ?? "";
+  const defaultCurrency = getDefaultCurrency();
 
   return accounts.some(
     account =>
@@ -166,7 +167,7 @@ const calculateMonthlyStatistics = (
 ): Record<string, MonthlyStatistics> => {
   const state = getState();
   const accounts = state.referenceData.accounts?.accounts ?? [];
-  const defaultCurrency = state.settings?.defaultCurrency ?? "";
+  const defaultCurrency = getDefaultCurrency();
   const statistics: Record<string, MonthlyStatistics> = {};
   const balances = Object.fromEntries(
     accounts.map(account => [account.id, account.currentBalance]),
@@ -260,7 +261,7 @@ export const updateStatistics = async (
   }
 
   buildConversionTable();
-  const defaultCurrency = getState().settings?.defaultCurrency ?? "";
+  const defaultCurrency = getDefaultCurrency();
   const currencyRate = getCurrencyRate(account.currency, defaultCurrency, month);
   const convertedIncomeDelta = incomeDelta * currencyRate;
   const convertedOutcomeDelta = outcomeDelta * currencyRate;

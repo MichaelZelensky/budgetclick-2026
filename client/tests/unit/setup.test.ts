@@ -5,10 +5,9 @@ import { getState, initializeState } from "@/state/state";
 import { resetSetupState, getSetupState } from "@/state/setup";
 import CreateAccount from "@/gui/views/setup/CreateAccount.vue";
 
-const { push, saveReferenceData, saveSettings } = vi.hoisted(() => ({
+const { push, saveReferenceData } = vi.hoisted(() => ({
   push: vi.fn(),
   saveReferenceData: vi.fn(),
-  saveSettings: vi.fn(),
 }));
 
 vi.mock("vue-router", () => ({
@@ -21,10 +20,6 @@ vi.mock("@/data-flow", () => ({
   saveReferenceData,
 }));
 
-vi.mock("@/settings", () => ({
-  saveSettings,
-}));
-
 enableAutoUnmount(afterEach);
 
 describe("setup routing", () => {
@@ -33,7 +28,6 @@ describe("setup routing", () => {
     resetSetupState();
     push.mockReset();
     saveReferenceData.mockReset();
-    saveSettings.mockReset();
   });
 
   it("returns null when settings have not been initialized", async () => {
@@ -130,11 +124,10 @@ describe("setup routing", () => {
 
   it("sets default currency when creating the first account", async () => {
     getState().settings = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       termsVersion: currentTermsVersion,
       clientId: "client-123",
       storage: "test-storage",
-      defaultCurrency: "-",
     };
     getState().referenceData.accounts = {
       metadata: {
@@ -166,26 +159,20 @@ describe("setup routing", () => {
             description: "Cash account",
             currency: "USD",
             currentBalance: 100,
+            defaultCurrency: true,
           }),
         ],
       }),
     });
-    expect(getState().settings?.defaultCurrency).toBe("USD");
-    expect(saveSettings).toHaveBeenCalledWith(
-      expect.objectContaining({
-        defaultCurrency: "USD",
-      }),
-    );
     expect(push).toHaveBeenCalledWith("/setup/complete");
   });
 
   it("returns null when setup is complete", async () => {
     getState().settings = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       termsVersion: currentTermsVersion,
       clientId: "client-123",
       storage: "test-storage",
-      defaultCurrency: "USD",
     };
     getState().manifest = {
       schemaVersion: 1,
@@ -222,6 +209,7 @@ describe("setup routing", () => {
           description: "",
           currency: "USD",
           currentBalance: 100,
+          defaultCurrency: true,
           createdAt: "2026-08-23T00:00:00.000Z",
           updatedAt: "2026-08-23T00:00:00.000Z",
           isDeleted: false,

@@ -17,6 +17,15 @@
       <LiteInputField v-model="currency" :error="currencyError" />
     </label>
 
+    <label class="tw-flex tw-items-center tw-gap-2">
+      <input type="checkbox" :checked="isForcedDefaultCurrency || isDefaultCurrency" :disabled="isForcedDefaultCurrency" @change="selectDefaultCurrency" />
+      Default currency
+    </label>
+
+    <p class="tw-mb-4 tw-text-sm tw-text-zinc-500">
+      Used for statistics and reports. All accounts with this currency are marked as default.
+    </p>
+
     <label>
       Decimals
       <LiteInputField v-model="decimals" type="number" :decimals="0" :allow-negative="false" allow-empty :error="decimalsError" />
@@ -50,6 +59,7 @@ import { getState } from "@/state/state";
 import { ReferenceDataKey } from "@/types/AppState";
 import { generateEntityId } from "@/utils/entity";
 import { validateDecimals } from "@/utils/currency-decimals";
+import { ensureDefaultCurrency, findDefaultCurrency, getDefaultCurrency } from "@/utils/default-currency";
 
 const router = useRouter();
 const name = ref("");
@@ -57,9 +67,10 @@ const description = ref("");
 const currency = ref("");
 const decimals = ref(2);
 const currentBalance = ref(0);
+const isDefaultCurrency = ref(false);
 const isSubmitted = ref(false);
 
-useFormGuard([name, description, currency, decimals, currentBalance]);
+useFormGuard([name, description, currency, decimals, currentBalance, isDefaultCurrency]);
 
 const nameError = computed(() => isSubmitted.value && name.value.trim() === "" ? "Name is required" : undefined);
 
@@ -69,12 +80,19 @@ const decimalsError = computed(() => validateDecimals(decimals.value));
 
 const balanceDecimals = computed(() => decimalsError.value === undefined ? Number(decimals.value) : undefined);
 
+const isForcedDefaultCurrency = computed(() => getDefaultCurrency() === "" || getDefaultCurrency() === currency.value.trim());
+
+const selectDefaultCurrency = (event: Event) => {
+  isDefaultCurrency.value = (event.target as HTMLInputElement).checked;
+};
+
 const resetForm = () => {
   name.value = "";
   description.value = "";
   currency.value = "";
   decimals.value = 2;
   currentBalance.value = 0;
+  isDefaultCurrency.value = false;
   isSubmitted.value = false;
 };
 
@@ -104,11 +122,13 @@ const save = async () => {
     isDeleted: false,
   };
 
+  const preferredCurrency = isDefaultCurrency.value ? account.currency : findDefaultCurrency(accountsStorage.accounts);
+
   await saveReferenceData({
     key: ReferenceDataKey.Accounts,
     data: {
       ...accountsStorage,
-      accounts: [...accountsStorage.accounts, account],
+      accounts: ensureDefaultCurrency([...accountsStorage.accounts, account], preferredCurrency),
     },
   });
   resetForm();

@@ -1,25 +1,32 @@
-﻿import type { Settings } from "@/types/Settings";
+import type { Settings } from "@/types/Settings";
 import validateSettings from "@/validators/default/Settings.js";
 import { fetchAndValidate } from "@/utils/fetch-and-validate";
 
 const settingsStorageKey = "budgetclick.settings";
-const currentSettingsSchemaVersion = 2;
+const legacyDefaultCurrencyStorageKey = "budgetclick.defaultCurrency";
+const currentSettingsSchemaVersion = 3;
 
 const migrateSettings = (settings: Record<string, unknown>): Settings => {
   const schemaVersion = typeof settings.schemaVersion === "number"
     ? settings.schemaVersion
     : 1;
 
-  if (schemaVersion < 2) {
+  if (schemaVersion < 3) {
+    const { defaultCurrency, ...currentSettings } = settings;
+    if (typeof defaultCurrency === "string") {
+      localStorage.setItem(legacyDefaultCurrencyStorageKey, defaultCurrency);
+    }
+
     return {
-      ...settings,
-      schemaVersion: 2,
-      defaultCurrency: "-",
+      ...currentSettings,
+      schemaVersion: 3,
     } as Settings;
   }
 
   return settings as Settings;
 };
+
+export const getLegacyDefaultCurrency = () => localStorage.getItem(legacyDefaultCurrencyStorageKey) ?? undefined;
 
 export const loadSettings = async (): Promise<Settings> => {
   const storedSettings = localStorage.getItem(settingsStorageKey);

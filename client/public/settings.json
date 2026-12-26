@@ -1,8 +1,7 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "storage": "-",
   "clientId": "-",
-  "defaultCurrency": "-",
   "termsVersion": "-",
   "termsAcceptedAt": "-"
 }

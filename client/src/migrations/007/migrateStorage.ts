@@ -1,12 +1,12 @@
-import type { LegacyManifest, Manifest } from "@/types/storage/Manifest";
+import type { Manifest } from "@/types/storage/Manifest";
 import type { RecurrencesStorage } from "@/types/storage/RecurrencesStorage";
 import { getState } from "@/state/state";
 import { dbSaveRecurrences } from "@/repository/recurrence";
 import { createMetadata } from "@/utils/metadata";
-import { decodeData, encodeData } from "@/utils/data";
+import { encodeData } from "@/utils/data";
 import { generateObjectKey } from "@/utils/key";
-import { getFile, putFile, isFileNotFoundError } from "@/storage";
-import { manifestKey } from "@/manifest";
+import { putFile } from "@/storage";
+import { findManifest, manifestKey } from "@/manifest";
 import validateManifest from "@/validators/default/Manifest.js";
 
 const createEmptyRecurrencesStorage = (): RecurrencesStorage => {
@@ -18,17 +18,7 @@ const createEmptyRecurrencesStorage = (): RecurrencesStorage => {
 };
 
 export const migrate = async (): Promise<void> => {
-  const manifest = await (async (): Promise<LegacyManifest | null> => {
-    try {
-      return decodeData<LegacyManifest>(await getFile(manifestKey));
-    } catch (error) {
-      if (isFileNotFoundError(error)) {
-        return null;
-      }
-      throw error;
-    }
-  })();
-
+  const manifest = await findManifest();
   if (manifest === null) {
     return;
   }

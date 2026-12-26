@@ -172,8 +172,8 @@ describe("accounts CRUD", () => {
     await inputs[0].setValue("Cash");
     await inputs[1].setValue("Cash account");
     await inputs[2].setValue("USD");
-    await inputs[3].setValue("8");
-    await inputs[4].setValue("1000");
+    await inputs[4].setValue("8");
+    await inputs[5].setValue("1000");
 
     await wrapper.find("button").trigger("click");
 
@@ -193,6 +193,7 @@ describe("accounts CRUD", () => {
       description: "Cash account",
       currency: "USD",
       decimals: 8,
+      defaultCurrency: true,
       currentBalance: 1000,
       isDeleted: false,
     });
@@ -234,6 +235,33 @@ describe("accounts CRUD", () => {
     expect(account.name).toBe("Cash");
     expect(account.currency).toBe("usd");
     expect(validateAccount(account)).toBe(true);
+  });
+
+  it("moves the default currency to a new account when selected", async () => {
+    getState().referenceData.accounts!.accounts = [{
+      id: "account-123",
+      name: "Cash",
+      description: "",
+      currency: "USD",
+      decimals: 2,
+      currentBalance: 0,
+      defaultCurrency: true,
+      createdAt: "2026-08-23T00:00:00.000Z",
+      updatedAt: "2026-08-23T00:00:00.000Z",
+      isDeleted: false,
+    }];
+
+    const wrapper = await mountCreateAccount();
+    const inputs = wrapper.findAll("input");
+
+    await inputs[0].setValue("Bank");
+    await inputs[2].setValue("EUR");
+    await inputs[3].setValue(true);
+    await wrapper.find("button").trigger("click");
+
+    const accounts = vi.mocked(saveReferenceData).mock.calls[0][0].data.accounts;
+
+    expect(accounts.map(x => x.defaultCurrency)).toEqual([undefined, true]);
   });
 
   it("does not show required errors before the first save attempt", async () => {
@@ -288,7 +316,7 @@ describe("accounts CRUD", () => {
 
     await inputs[0].setValue("Cash");
     await inputs[2].setValue("USD");
-    await inputs[3].setValue(value);
+    await inputs[4].setValue(value);
 
     expect(wrapper.find(".error").text()).toBe("Decimals must be an integer between 0 and 18");
 
@@ -305,6 +333,7 @@ describe("accounts CRUD", () => {
       currency: "USD",
       decimals: 2,
       currentBalance: 1000,
+      defaultCurrency: true as const,
       createdAt: "2026-08-23T00:00:00.000Z",
       updatedAt: "2026-08-23T00:00:00.000Z",
       isDeleted: false,
@@ -324,9 +353,9 @@ describe("accounts CRUD", () => {
 
     await inputs[0].setValue("Bank");
     await inputs[1].setValue("Bank account");
-    await inputs[3].setValue("8");
-    await inputs[4].setValue("2500");
-    await inputs[5].setValue("2000");
+    await inputs[4].setValue("8");
+    await inputs[5].setValue("2500");
+    await inputs[6].setValue("2000");
 
     await wrapper.find("button").trigger("click");
     await flushPromises();
@@ -348,6 +377,7 @@ describe("accounts CRUD", () => {
       description: "Bank account",
       currency: "USD",
       decimals: 8,
+      defaultCurrency: true,
       currentBalance: 2500,
       createdAt: account.createdAt,
       isDeleted: false,
@@ -373,6 +403,7 @@ describe("accounts CRUD", () => {
       currency: "USD",
       decimals: 2,
       currentBalance: 1000,
+      defaultCurrency: true as const,
       createdAt: "2026-08-23T00:00:00.000Z",
       updatedAt: "2026-08-23T00:00:00.000Z",
       isDeleted: false,
@@ -386,7 +417,7 @@ describe("accounts CRUD", () => {
     const wrapper = await mountEditAccount(account.id);
     const inputs = wrapper.findAll("input");
 
-    await inputs[5].setValue("1000");
+    await inputs[6].setValue("1000");
     await wrapper.find("button").trigger("click");
 
     expect(createTransaction).not.toHaveBeenCalled();
@@ -402,6 +433,7 @@ describe("accounts CRUD", () => {
       currency: "USD",
       decimals: 2,
       currentBalance: 1000,
+      defaultCurrency: true as const,
       createdAt: "2026-08-23T00:00:00.000Z",
       updatedAt: "2026-08-23T00:00:00.000Z",
       isDeleted: false,
@@ -433,6 +465,7 @@ describe("accounts CRUD", () => {
       currency: "USD",
       decimals: 2,
       currentBalance: 1000,
+      defaultCurrency: true as const,
       createdAt: "2026-08-23T00:00:00.000Z",
       updatedAt: "2026-08-23T00:00:00.000Z",
       isDeleted: false,
@@ -463,6 +496,7 @@ describe("accounts CRUD", () => {
       currency: "USD",
       decimals: 2,
       currentBalance: 1000,
+      defaultCurrency: true as const,
       createdAt: "2026-08-23T00:00:00.000Z",
       updatedAt: "2026-08-23T00:00:00.000Z",
       isDeleted: false,
@@ -476,7 +510,7 @@ describe("accounts CRUD", () => {
     const wrapper = await mountEditAccount(account.id);
     const inputs = wrapper.findAll("input");
 
-    await inputs[3].setValue(value);
+    await inputs[4].setValue(value);
 
     expect(wrapper.find(".error").text()).toBe("Decimals must be an integer between 0 and 18");
 

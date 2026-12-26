@@ -17,6 +17,19 @@
       <LiteInputField v-model="currency" disabled />
     </label>
 
+    <label class="tw-flex tw-items-center tw-gap-2">
+      <input type="checkbox" :checked="isDefaultCurrency" :disabled="account.defaultCurrency" @change="selectDefaultCurrency" />
+      Default currency
+    </label>
+
+    <p class="tw-mb-4 tw-text-sm tw-text-zinc-500">
+      Used for statistics and reports. All accounts with this currency are marked as default.
+    </p>
+
+    <InlineAlert v-if="isDefaultCurrency && !account.defaultCurrency" variant="warning" class="tw-mb-4">
+      Changing the default currency may require manual statistics recalculation.
+    </InlineAlert>
+
     <label>
       Decimals
       <LiteInputField v-model="decimals" type="number" :decimals="0" :allow-negative="false" allow-empty :error="decimalsError" />
@@ -68,6 +81,7 @@ import { rebuildStatistics } from "@/stats";
 import Big from "big.js";
 import { setLoadingOff, setLoadingOn, withLoading } from "@/state/loading";
 import { validateDecimals } from "@/utils/currency-decimals";
+import { ensureDefaultCurrency, findDefaultCurrency } from "@/utils/default-currency";
 
 const route = useRoute();
 const router = useRouter();
@@ -90,9 +104,10 @@ const decimals = ref(String(account.decimals));
 const startingBalance = ref(String(account.currentBalance));
 const targetBalance = ref(String(account.currentBalance));
 const initialCurrentBalance = ref(account.currentBalance);
+const isDefaultCurrency = ref(account.defaultCurrency === true);
 const isSubmitted = ref(false);
 
-useFormGuard([name, description, decimals, startingBalance, targetBalance]);
+useFormGuard([name, description, decimals, startingBalance, targetBalance, isDefaultCurrency]);
 
 const nameError = computed(() => isSubmitted.value && name.value.trim() === "" ? "Name is required" : undefined);
 
@@ -106,6 +121,10 @@ onBeforeMount(async () => {
     targetBalance.value = String(initialCurrentBalance.value);
   });
 });
+
+const selectDefaultCurrency = (event: Event) => {
+  isDefaultCurrency.value = (event.target as HTMLInputElement).checked;
+};
 
 const save = async (): Promise<void> => {
   if (startingBalance.value === "" || targetBalance.value === "") {
@@ -127,20 +146,22 @@ const save = async (): Promise<void> => {
   const startingBalanceChanged = Number(startingBalance.value) !== account.currentBalance;
   const currentBalanceChanged = !new Big(String(target)).eq(String(initialCurrentBalance.value));
 
+  const preferredCurrency = isDefaultCurrency.value ? account.currency : findDefaultCurrency(accountsStorage.accounts);
+
   const loadingId = setLoadingOn();
   try {
     await saveReferenceData({
       key: ReferenceDataKey.Accounts,
       data: {
         ...accountsStorage,
-        accounts: accountsStorage.accounts.map(x => x.id === account.id ? {
+        accounts: ensureDefaultCurrency(accountsStorage.accounts.map(x => x.id === account.id ? {
           ...account,
           name: name.value.trim(),
           description: description.value,
           decimals: Number(decimals.value),
           currentBalance: Number(startingBalance.value),
           updatedAt: new Date().toISOString(),
-        } : x),
+        } : x), preferredCurrency),
       },
     });
 

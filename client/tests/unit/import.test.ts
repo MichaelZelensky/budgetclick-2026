@@ -46,9 +46,6 @@ const mocks = vi.hoisted(() => ({
   generateObjectKey: vi.fn(),
   createMetadata: vi.fn(),
   migrateExportData: vi.fn(),
-  getSettings: vi.fn(),
-  updateSettings: vi.fn(),
-  saveSettings: vi.fn(),
 }));
 
 vi.mock("@/manifest", () => ({
@@ -124,15 +121,6 @@ vi.mock("@/utils/key", () => ({
   generateObjectKey: mocks.generateObjectKey,
 }));
 
-vi.mock("@/state/settings", () => ({
-  getSettings: mocks.getSettings,
-  updateSettings: mocks.updateSettings,
-}));
-
-vi.mock("@/settings", () => ({
-  saveSettings: mocks.saveSettings,
-}));
-
 vi.mock("@/utils/metadata", () => ({
   createMetadata: mocks.createMetadata,
 }));
@@ -171,7 +159,7 @@ const mockedMigrateExportData = vi.mocked(migrateExportData);
 
 const createManifest = () => ({
   schemaVersion: 1,
-  migrationVersion: 9,
+  migrationVersion: 10,
   version: 1,
   createdAt: "2026-09-01T00:00:00.000Z",
   updatedAt: "2026-09-01T00:00:00.000Z",
@@ -191,9 +179,9 @@ const createManifest = () => ({
 });
 
 const createExportData = () => ({
-  formatVersion: 9,
+  formatVersion: 10,
   exportedAt: "2026-09-01T00:00:00.000Z",
-  accounts: [{ id: "account-1", currency: "USD" }],
+  accounts: [{ id: "account-1", currency: "USD", defaultCurrency: true }],
   categories: [],
   contractors: [],
   rates: [],
@@ -373,14 +361,17 @@ describe("importData", () => {
     expect(mockedRebuildBalances).toHaveBeenCalledOnce();
   });
 
-  it("updates the default currency from the first imported account", async () => {
-    await importData(createImportFile(createExportData()));
+  it("rejects accounts without a default currency before replacing local data", async () => {
+    const data = {
+      ...createExportData(),
+      accounts: [{ id: "account-1", currency: "USD" }],
+    };
 
-    expect(mocks.updateSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ defaultCurrency: "USD" }),
+    await expect(importData(createImportFile(data))).rejects.toThrow(
+      "Invalid default currency accounts",
     );
-    expect(mocks.saveSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ defaultCurrency: "USD" }),
-    );
+
+    expect(mockedClearData).not.toHaveBeenCalled();
+    expect(mockedSaveManifest).not.toHaveBeenCalled();
   });
 });

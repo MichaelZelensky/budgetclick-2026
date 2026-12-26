@@ -16,4 +16,5 @@ export type Account = Entity & {
    */
   decimals: number;
   currentBalance: number;
+  defaultCurrency?: true;
 };

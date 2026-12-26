@@ -11,6 +11,7 @@ import type { ChunkStorage } from "@/types/storage/ChunkStorage";
 import type { Attachment } from "@/types/data/Attachment";
 import type { StatisticsStorage } from "@/types/storage/StatisticsStorage";
 import type { BalanceStorage } from "@/types/storage/BalanceStorage";
+import type { AccountsStorage } from "@/types/storage/AccountsStorage";
 import { ReferenceDataKey, ReferenceDataTypes } from "@/types/AppState";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import { showError } from "@/state/error";
@@ -27,6 +28,7 @@ import {
 import { checkRemoteChanges, createRemoteChangesError, isRemoteChangesError, notifyRemoteChanges } from "@/sync";
 import { generateObjectKey } from "@/utils/key";
 import { logger } from "@/logger";
+import { assertDefaultCurrency } from "@/utils/default-currency";
 
 type Manifest = ReturnType<typeof getManifest>;
 type Metadata = { version: number; updatedAt: string; updatedBy: string };
@@ -35,6 +37,9 @@ type Metadata = { version: number; updatedAt: string; updatedBy: string };
 
 export const saveReferenceData = <K extends ReferenceDataKey>({ key, data }: { key: K; data: ReferenceDataTypes[K] }): Promise<void> =>
   withLoading(async () => {
+    if (key === ReferenceDataKey.Accounts) {
+      assertDefaultCurrency((data as AccountsStorage).accounts);
+    }
     await assertRemoteUnchanged();
     const updated = touch(toPlain(data));
     const entry = getManifest().references[key];

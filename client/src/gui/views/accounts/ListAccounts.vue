@@ -82,6 +82,7 @@ watch(() => getState().balances, loadBalances);
 const accounts = computed(() =>
   (getState().referenceData.accounts?.accounts ?? []).map(account => ({
     ...account,
+    currency: account.defaultCurrency ? `${account.currency} (default)` : account.currency,
     currentBalance: formatNumber(account.currentBalance, account.decimals),
     currentAccountBalanceValue: currentAccountBalances.value[account.id],
     currentAccountBalance: currentAccountBalances.value[account.id] === undefined
