@@ -33,6 +33,10 @@ const getCachedManifest = (): Manifest | null => {
   }
 };
 
+export const removeCachedManifest = (): void => {
+  localStorage.removeItem(cachedManifestKey);
+};
+
 export const applyManifest = (manifest: Manifest): void => {
   localStorage.setItem(cachedManifestKey, JSON.stringify(manifest));
   getState().manifest = structuredClone(manifest);

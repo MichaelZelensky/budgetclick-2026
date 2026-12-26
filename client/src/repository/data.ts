@@ -54,3 +54,14 @@ export const clearData = async (): Promise<void> => {
     transaction.onerror = () => reject(transaction.error ?? new Error("Failed to clear data"));
   });
 };
+
+export const deleteDatabase = async (): Promise<void> => {
+  const database = await getDatabase();
+  database.close();
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(database.name);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error ?? new Error("Failed to delete data"));
+    request.onblocked = () => reject(new Error("Close other app tabs and reload to finish the reset"));
+  });
+};

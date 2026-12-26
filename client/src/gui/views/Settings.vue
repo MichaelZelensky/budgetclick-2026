@@ -12,7 +12,7 @@
     </label>
 
     <p v-if="isStorageInitialized" class="tw-text-green-600">
-      Storage is initialized.
+      {{ settings.clientOnly ? "Local mode only: data is stored on this device." : "Storage is initialized." }}
     </p>
 
     <label>
@@ -68,7 +68,7 @@
       </section>
       <section>
         <p class="description">
-          Reset deletes all accounts, categories, contractors, rates, recurrences, records and attachments.
+          Reset deletes all accounts, categories, contractors, rates, recurrences, records and attachments, and returns the app to setup.
         </p>
         <LiteButton variant="danger" @click="showResetModal = true">
           Reset data
@@ -171,6 +171,10 @@ import LiteInputField from "@/gui/ui/LiteInputField.vue";
 import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import Modal from "@/gui/ui/Modal.vue";
 import { saveSettings } from "@/settings";
+import { deleteDatabase } from "@/repository/data";
+import { getManifest, manifestKey, removeCachedManifest } from "@/manifest";
+import { putFile } from "@/storage";
+import { encodeData } from "@/utils/data";
 import { getState } from "@/state/state";
 import validateSettings from "@/validators/default/Settings.js";
 import { generateClientId } from "@/client-id";
@@ -281,8 +285,7 @@ const confirmImport = async () => {
   }
 };
 
-const confirmReset = async () => {
-  showResetModal.value = false;
+const resetRemoteData = async () => {
   const data = {
     formatVersion: storageVersion,
     exportedAt: new Date().toISOString(),
@@ -294,9 +297,22 @@ const confirmReset = async () => {
     transactions: [],
     attachments: {},
   };
+  await importData(new File([zipSync({ "data.json": strToU8(JSON.stringify(data)) })], "reset.zip", { type: "application/zip" }));
+  await putFile(manifestKey, encodeData(getManifest()));
+};
+
+const confirmReset = async () => {
+  showResetModal.value = false;
   try {
     error.value = null;
-    await importData(new File([zipSync({ "data.json": strToU8(JSON.stringify(data)) })], "reset.zip", { type: "application/zip" }));
+    if (!getSettings().clientOnly) {
+      await resetRemoteData();
+    }
+    await deleteDatabase();
+    removeCachedManifest();
+    const { clientOnly, ...currentSettings } = getSettings();
+    saveSettings({ ...currentSettings, storage: "-", clientId: "-", termsVersion: "-", termsAcceptedAt: "-" });
+    window.location.assign(import.meta.env.BASE_URL);
   } catch (errorValue) {
     error.value = errorValue instanceof Error ? errorValue.message : "Failed to reset data";
   }
