@@ -44,8 +44,12 @@
 
       <template #amount="{ item }">
         <span
-          class="tw-block tw-w-full tw-text-right !tw-text-xs"
-          :class="{ 'tw-italic': !item.actual }"
+          class="tw-block tw-w-full tw-text-right tw-font-mono !tw-text-xs"
+          :class="{
+            'tw-text-green-700': item.direction === 'in' && item.actual,
+            'tw-text-green-700 tw-italic': item.direction === 'in' && !item.actual,
+            'tw-italic': !item.actual,
+          }"
         >
           {{ item.amount }}
         </span>
@@ -72,7 +76,7 @@
       <template #balance="{ item }">
         <div class="tw-flex tw-w-full tw-items-center">
           <span
-            class="tw-ml-auto tw-text-right !tw-text-xs"
+            class="tw-ml-auto tw-text-right tw-font-mono !tw-text-xs"
             :class="{
               'tw-text-zinc-400': item.actual && typeof item.balanceValue === 'number' && item.balanceValue >= 0,
               'tw-text-red-600': item.actual && typeof item.balanceValue === 'number' && item.balanceValue < 0,
@@ -99,7 +103,7 @@
       v-if="isMonthPickerOpen"
       :months="months"
       :initial-month="visibleMonth"
-      @select="selectMonth"
+      @select="selectDate"
       @close="isMonthPickerOpen = false"
     />
 
@@ -291,13 +295,13 @@ const onVisibleChange = (first: SpreadsheetRow, last: SpreadsheetRow) => {
   }
 };
 
-const selectMonth = async (month: string) => {
+const selectDate = async (date: string) => {
   isMonthPickerOpen.value = false;
   applySelection(null);
   if (!isFiltering.value) {
-    await jumpToMonth(month);
+    await jumpToMonth(date.slice(0, 7));
   }
-  await scrollToDate(`${month}-01`);
+  await scrollToDate(date);
 };
 
 const openFilter = () => {

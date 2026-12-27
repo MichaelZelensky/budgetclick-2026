@@ -3,11 +3,12 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick, type PropType } from "vue";
 import { getState, initializeState } from "@/state/state";
 import { setCreatedTransactionId } from "@/state/created-transaction";
-import Onboarding from "@/gui/views/dashboard/Onboarding.vue";
+import Onboarding from "@/gui/views/dashboard/spreadsheet/Onboarding.vue";
 import Spreadsheet from "@/gui/views/dashboard/spreadsheet/Spreadsheet.vue";
 import FilterModal from "@/gui/views/dashboard/spreadsheet/FilterModal.vue";
 import MonthPickerModal from "@/gui/views/dashboard/spreadsheet/MonthPickerModal.vue";
 import type { Transaction } from "@/types/data/Transaction";
+import { formatNumber } from "@/utils/number";
 
 const mocks = vi.hoisted(() => ({
   getManifest: vi.fn(),
@@ -161,7 +162,7 @@ describe("Spreadsheet UI", () => {
     expect(wrapper.emitted("selectionChange")?.[0]).toEqual([transactions[50]]);
 
     await findButton(wrapper, "Select date")!.trigger("click");
-    wrapper.findComponent(MonthPickerModal).vm.$emit("select", "2027-01");
+    wrapper.findComponent(MonthPickerModal).vm.$emit("select", "2027-01-01");
     await flushPromises();
 
     const selectionEvents = wrapper.emitted("selectionChange") ?? [];
@@ -178,8 +179,9 @@ describe("Spreadsheet UI", () => {
     setCreatedTransactionId(transactions[60].id);
     await flushPromises();
     const links = wrapper.findAll("a");
+    const amount = formatNumber(100);
 
-    expect(links.map(x => x.text())).toEqual(["Selected: -100.00 USD", "New: -100.00 USD"]);
+    expect(links.map(x => x.text())).toEqual([`Selected: -${amount} USD`, `New: -${amount} USD`]);
 
     await links[1].trigger("click");
     await flushPromises();
@@ -187,18 +189,20 @@ describe("Spreadsheet UI", () => {
     expect(mocks.scrollToRow).toHaveBeenLastCalledWith(transactions[60].id);
   });
 
-  it("sets the month selector to the current month with Now", async () => {
-    const { wrapper } = mountSpreadsheet("later");
+  it("goes to today with Now", async () => {
+    const { wrapper, transactions } = mountSpreadsheet("later");
     await findButton(wrapper, "Select date")!.trigger("click");
-    const picker = wrapper.findComponent(MonthPickerModal);
     vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(transactions[50].datetime));
 
     await findButton(wrapper, "Now")!.trigger("click");
-    await findButton(wrapper, "Go")!.trigger("click");
-
-    const now = new Date();
-    expect(picker.emitted("select")?.[0]).toEqual([`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`]);
     vi.useRealTimers();
+    await flushPromises();
+
+    const today = new Date(transactions[50].datetime).toLocaleDateString("sv");
+    const firstOfToday = transactions.find(x => new Date(x.datetime).toLocaleDateString("sv") === today)!;
+    expect(mocks.scrollToRow).toHaveBeenLastCalledWith(firstOfToday.id);
+    expect(wrapper.findComponent(MonthPickerModal).exists()).toBe(false);
   });
 
   it("preloads the previous and next months", async () => {

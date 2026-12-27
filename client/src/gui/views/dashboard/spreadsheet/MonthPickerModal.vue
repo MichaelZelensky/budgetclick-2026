@@ -3,7 +3,7 @@
     title="Select date"
     primary-button-label="Go"
     secondary-button-label="Cancel"
-    @ok="emit('select', `${year}-${month}`)"
+    @ok="emit('select', `${year}-${month}-01`)"
     @cancel="emit('close')"
     @close="emit('close')"
   >
@@ -12,7 +12,7 @@
       <LiteSelect v-model="year" :options="yearOptions" />
     </div>
     <div>
-      <LiteButton @click="selectCurrentMonth">Now</LiteButton>
+      <LiteButton @click="selectToday">Now</LiteButton>
     </div>
   </Modal>
 </template>
@@ -29,12 +29,11 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  select: [month: string];
+  select: [date: string];
   close: [];
 }>();
 
-const today = new Date();
-const currentYear = String(today.getFullYear());
+const currentYear = String(new Date().getFullYear());
 const year = ref(props.initialMonth.slice(0, 4));
 const month = ref(props.initialMonth.slice(5, 7));
 const monthOptions = Array.from({ length: 12 }, (_, index) => ({
@@ -47,9 +46,8 @@ const yearOptions = computed(() =>
     .map(x => ({ text: x, value: x }))
 );
 
-const selectCurrentMonth = () => {
-  year.value = currentYear;
-  month.value = String(today.getMonth() + 1).padStart(2, "0");
-  emit('select', `${year.value}-${month.value}`)
+const selectToday = () => {
+  const today = new Date();
+  emit("select", `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`);
 };
 </script>
