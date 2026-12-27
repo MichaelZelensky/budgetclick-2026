@@ -5,6 +5,8 @@ export type SpreadsheetRow = {
   date: string;
   amount: string;
   account: string;
+  accountId: string;
+  categoryId: string;
   description: string;
   balance: string;
   balanceValue?: number | null;

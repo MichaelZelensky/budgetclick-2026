@@ -9,6 +9,8 @@ import type { FilterCondition, FilterOperator, FilterScope, TransactionFilter } 
 const operators: Record<FilterOperator, (cell: string, value: string) => boolean> = {
   contains: (cell, value) => cell.includes(value),
   equals: (cell, value) => cell === value,
+  from: (cell, value) => cell >= value,
+  to: (cell, value) => cell <= value,
 };
 
 export const matchesConditions = (row: SpreadsheetRow, conditions: FilterCondition[]) =>

@@ -235,6 +235,8 @@ const transactions = computed<SpreadsheetRow[]>(() => {
         date: getLocalDate(transaction.datetime),
         amount: formatNumber(transaction.amount, account?.decimals),
         account: `${account?.currency ?? ""} (${account?.name ?? ""})`,
+        accountId: transaction.accountId,
+        categoryId: transaction.categoryId ?? "",
         description: transaction.description,
         balance: typeof balance === "number" ? formatNumber(balance, account?.decimals) : "",
         balanceValue: typeof balance === "number" ? balance : null,

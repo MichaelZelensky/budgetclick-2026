@@ -8,15 +8,15 @@
     @close="emit('close')"
   >
     <div class="tw-flex tw-flex-col tw-gap-2 tw-py-2">
-      <label class="tw-flex tw-cursor-pointer tw-items-center tw-gap-2">
-        <input v-model="loadAll" type="checkbox" role="switch" />
-        <span>{{ loadAll ? "Load all records" : "Only cached data" }}</span>
-      </label>
-      <label v-for="field in fields" :key="field.key" class="tw-flex tw-flex-col">
-        <span class="tw-text-xs">{{ field.label }}</span>
-        <LiteSelect v-if="field.options" v-model="values[field.key]" :options="field.options" />
-        <LiteInputField v-else v-model="values[field.key]" type="text" />
-      </label>
+      <LiteToggle v-model="loadAll">{{ loadAll ? "Load all records" : "Load all records (now: only cached data)" }}</LiteToggle>
+      <LiteToggle v-model="withAttachments">With attachments</LiteToggle>
+      <div class="tw-grid tw-grid-cols-2 tw-gap-2">
+        <label v-for="field in fields" :key="getFieldKey(field)" class="tw-flex tw-min-w-0 tw-flex-col" :class="{ 'tw-col-span-2': field.wide }">
+          <span class="tw-text-xs">{{ field.label }}</span>
+          <LiteSelect v-if="field.options" v-model="values[getFieldKey(field)]" :options="field.options" />
+          <LiteInputField v-else v-model="values[getFieldKey(field)]" :type="field.type ?? 'text'" />
+        </label>
+      </div>
       <div v-if="loading">loading...</div>
       <div v-if="error" class="tw-text-red-500">{{ error }}</div>
     </div>
@@ -27,14 +27,18 @@
 import { reactive, ref } from "vue";
 import LiteSelect from "@/gui/ui/lite-select/LiteSelect.vue";
 import LiteInputField from "@/gui/ui/LiteInputField.vue";
+import LiteToggle from "@/gui/ui/LiteToggle.vue";
 import Modal from "@/gui/ui/Modal.vue";
 import type { FilterField, FilterOperator, TransactionFilter } from "@/gui/views/dashboard/spreadsheet/TransactionFilter.types";
+import { getState } from "@/state/state";
 
 type FieldDefinition = {
   key: FilterField;
   label: string;
   operator: FilterOperator;
   options?: { text: string; value: string }[];
+  type?: "date";
+  wide?: boolean;
 };
 
 const props = defineProps<{
@@ -49,18 +53,29 @@ const emit = defineEmits<{
   close: [];
 }>();
 
+const accountOptions = [
+  { text: "All", value: "" },
+  ...(getState().referenceData.accounts?.accounts.map(x => ({ text: `${x.name} (${x.currency})`, value: x.id })) ?? []),
+];
+const categoryOptions = [
+  { text: "All", value: "" },
+  ...(getState().referenceData.categories?.categories.map(x => ({ text: x.name, value: x.id })) ?? []),
+];
 const fields: FieldDefinition[] = [
-  { key: "actual", label: "Actual", operator: "equals", options: [{ text: "All", value: "" }, { text: "Yes", value: "true" }, { text: "No", value: "false" }] },
-  { key: "date", label: "Date", operator: "contains" },
+  { key: "actual", label: "Actual", operator: "equals", wide: true, options: [{ text: "All", value: "" }, { text: "Yes", value: "true" }, { text: "No", value: "false" }] },
+  { key: "date", label: "Date from", operator: "from", type: "date" },
+  { key: "date", label: "Date to", operator: "to", type: "date" },
   { key: "amount", label: "Amount", operator: "contains" },
   { key: "description", label: "Description", operator: "contains" },
-  { key: "balance", label: "Balance", operator: "contains" },
-  { key: "account", label: "Account", operator: "contains" },
+  { key: "accountId", label: "Account", operator: "equals", options: accountOptions },
+  { key: "categoryId", label: "Category", operator: "equals", options: categoryOptions },
 ];
+const getFieldKey = (field: FieldDefinition) => `${field.key}:${field.operator}`;
 const loadAll = ref(props.filter.scope === "all");
+const withAttachments = ref(props.filter.conditions.some(x => x.field === "hasAttachments"));
 const values = reactive(Object.fromEntries(
-  fields.map(field => [field.key, props.filter.conditions.find(x => x.field === field.key)?.value ?? ""]),
-) as Record<FilterField, string>);
+  fields.map(field => [getFieldKey(field), props.filter.conditions.find(x => x.field === field.key && x.operator === field.operator)?.value ?? ""]),
+) as Record<string, string>);
 
 const apply = () => {
   if (props.loading) {
@@ -68,9 +83,12 @@ const apply = () => {
   }
   emit("apply", {
     scope: loadAll.value ? "all" : "cached",
-    conditions: fields
-      .filter(x => values[x.key] !== "")
-      .map(x => ({ field: x.key, operator: x.operator, value: String(values[x.key]) })),
+    conditions: [
+      ...fields
+        .filter(x => values[getFieldKey(x)] !== "")
+        .map(x => ({ field: x.key, operator: x.operator, value: String(values[getFieldKey(x)]) })),
+      ...(withAttachments.value ? [{ field: "hasAttachments" as const, operator: "equals" as const, value: "true" }] : []),
+    ],
   });
 };
 </script>

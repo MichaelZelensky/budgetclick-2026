@@ -1,6 +1,6 @@
-export type FilterField = "actual" | "date" | "amount" | "description" | "account" | "balance";
+export type FilterField = "actual" | "date" | "amount" | "description" | "accountId" | "categoryId" | "hasAttachments";
 
-export type FilterOperator = "contains" | "equals";
+export type FilterOperator = "contains" | "equals" | "from" | "to";
 
 export type FilterCondition = {
   field: FilterField;
