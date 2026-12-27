@@ -132,7 +132,7 @@ import SpreadsheetActionBar from "@/gui/views/dashboard/spreadsheet/SpreadsheetA
 import { useMonthWindow } from "@/gui/composables/useMonthWindow";
 import { matchesConditions, useTransactionFilter } from "@/gui/composables/useTransactionFilter";
 import { findTransaction, useTransactionLink } from "@/gui/composables/useTransactionLink";
-import { getCreatedTransactionId } from "@/state/created-transaction";
+import { clearCreatedTransactionId, getCreatedTransactionId } from "@/state/created-transaction";
 import { getState } from "@/state/state";
 import type { Transaction } from "@/types/data/Transaction";
 import type { SpreadsheetRow } from "@/gui/views/dashboard/spreadsheet/Spreadsheet.types";
@@ -264,6 +264,9 @@ const applySelection = (id: string | null) => {
   const transaction = findTransaction(id);
   selectedId.value = transaction?.id ?? null;
   selectedRecurrenceId.value = transaction?.recurrenceId ?? null;
+  if (id) {
+    clearCreatedTransactionId();
+  }
   emit("selectionChange", transaction);
 };
 
