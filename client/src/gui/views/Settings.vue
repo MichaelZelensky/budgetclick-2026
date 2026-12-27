@@ -120,15 +120,26 @@
 
     <Modal
       v-if="showImportCompleteModal"
-      title="Import Complete"
-      primary-button-label="Close"
+      title="Import complete"
+      primary-button-label="Done"
       @ok="closeImportCompleteModal"
       @cancel="closeImportCompleteModal"
       @close="closeImportCompleteModal"
     >
-      <p>Data is imported.</p>
-      <p>Default currency is: {{ getDefaultCurrency() || "not set" }}</p>
-      <p>Statistics are built.</p>
+      <CheckCircleFill class="tw-mx-auto tw-h-12 tw-w-12 tw-text-emerald-500" aria-hidden="true" />
+
+      <p class="tw-mt-3 tw-text-center tw-text-lg tw-font-semibold">
+        Your data is ready
+      </p>
+      <p>
+        Everything from the file was imported, and your statistics and balances are up to date.
+      </p>
+
+      <p
+        v-if="getDefaultCurrency()"
+      >
+        Default currency: <span class="tw-font-semibold tw-text-emerald-500">{{ getDefaultCurrency() }}</span>
+      </p>
     </Modal>
 
     <Modal
@@ -178,6 +189,7 @@ import { useRouter } from "vue-router";
 import { strToU8, zipSync } from "fflate";
 
 import FileEarmarkArrowDown from "@/gui/ui/icons/FileEarmarkArrowDown.vue";
+import CheckCircleFill from "@/gui/ui/icons/CheckCircleFill.vue";
 import InlineAlert from "@/gui/ui/InlineAlert.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
 import LiteInputField from "@/gui/ui/LiteInputField.vue";
