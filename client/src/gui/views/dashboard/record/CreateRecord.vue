@@ -61,7 +61,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import DashboardWidget from "@/gui/views/dashboard/DashboardWidget.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
 import LiteInputField from "@/gui/ui/LiteInputField.vue";
@@ -102,6 +102,19 @@ const { attachmentProps, attachmentEvents } = useRecordAttachmentList(attachment
     activeTab.value = "attachments";
   },
 });
+
+watch(
+  () => getState().referenceData.accounts?.accounts,
+  accounts => {
+    if (
+      accounts !== undefined
+      && !accounts.some(account => account.id === form.accountId && !account.isDeleted)
+    ) {
+      form.accountId = findInitialAccount(accounts)?.id;
+    }
+  },
+  { immediate: true, deep: true },
+);
 
 useDirtyGuard(() =>
   String(form.amount) !== ""
