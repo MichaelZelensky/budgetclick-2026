@@ -68,7 +68,7 @@ import { onActivated, onBeforeUnmount, ref, watch } from "vue";
 import CreateRecord from "@/gui/views/dashboard/record/CreateRecord.vue";
 import EditRecord from "@/gui/views/dashboard/record/EditRecord.vue";
 import DashboardGrid from "@/gui/views/dashboard/DashboardGrid.vue";
-import Spreadsheet from "@/gui/views/dashboard/Spreadsheet.vue";
+import Spreadsheet from "@/gui/views/dashboard/spreadsheet/Spreadsheet.vue";
 import Statistics from "@/gui/views/dashboard/Statistics.vue";
 import LiteTabs from "@/gui/ui/tabs/LiteTabs.vue";
 import Tab from "@/gui/ui/tabs/Tab.vue";

@@ -28,7 +28,7 @@ import { reactive, ref } from "vue";
 import LiteSelect from "@/gui/ui/lite-select/LiteSelect.vue";
 import LiteInputField from "@/gui/ui/LiteInputField.vue";
 import Modal from "@/gui/ui/Modal.vue";
-import type { FilterField, FilterOperator, TransactionFilter } from "@/gui/views/dashboard/TransactionFilter.types";
+import type { FilterField, FilterOperator, TransactionFilter } from "@/gui/views/dashboard/spreadsheet/TransactionFilter.types";
 
 type FieldDefinition = {
   key: FilterField;

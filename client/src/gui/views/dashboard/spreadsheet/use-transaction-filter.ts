@@ -3,8 +3,8 @@ import { loadAllChunks, loadMoreTransactionChunks } from "@/load";
 import { getManifest } from "@/manifest";
 import { dbGetChunks } from "@/repository/transaction";
 import { getState } from "@/state/state";
-import type { SpreadsheetRow } from "@/gui/views/dashboard/Spreadsheet.types";
-import type { FilterCondition, FilterOperator, FilterScope, TransactionFilter } from "@/gui/views/dashboard/TransactionFilter.types";
+import type { SpreadsheetRow } from "@/gui/views/dashboard/spreadsheet/Spreadsheet.types";
+import type { FilterCondition, FilterOperator, FilterScope, TransactionFilter } from "@/gui/views/dashboard/spreadsheet/TransactionFilter.types";
 
 const operators: Record<FilterOperator, (cell: string, value: string) => boolean> = {
   contains: (cell, value) => cell.includes(value),
