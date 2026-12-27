@@ -29,10 +29,10 @@ const scopeLoaders: Record<FilterScope, () => Promise<unknown>> = {
   all: () => loadAllChunks(getManifest()),
 };
 
-export const useTransactionFilter = () => {
-  const filter = ref<TransactionFilter>({ scope: "cached", conditions: [] });
-  const isFiltering = computed(() => filter.value.conditions.length > 0);
+const filter = ref<TransactionFilter>({ scope: "cached", conditions: [] });
+const isFiltering = computed(() => filter.value.conditions.length > 0);
 
+export const useTransactionFilter = () => {
   const applyFilter = async (next: TransactionFilter) => {
     await scopeLoaders[next.scope]();
     filter.value = next;

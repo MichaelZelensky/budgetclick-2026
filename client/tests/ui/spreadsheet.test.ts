@@ -3,6 +3,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick, type PropType } from "vue";
 import { getState, initializeState } from "@/state/state";
 import { setCreatedTransactionId } from "@/state/created-transaction";
+import { useTransactionFilter } from "@/gui/composables/useTransactionFilter";
 import Onboarding from "@/gui/views/dashboard/spreadsheet/Onboarding.vue";
 import Spreadsheet from "@/gui/views/dashboard/spreadsheet/Spreadsheet.vue";
 import FilterModal from "@/gui/views/dashboard/spreadsheet/FilterModal.vue";
@@ -151,6 +152,7 @@ describe("Spreadsheet UI", () => {
 
   afterEach(() => {
     wrappers.splice(0).forEach(x => x.unmount());
+    useTransactionFilter().clearFilter();
   });
 
   it("clears selection when a date is selected", async () => {
@@ -236,6 +238,20 @@ describe("Spreadsheet UI", () => {
 
     expect(wrapper.findComponent(DatagridStub).props("rows")).toHaveLength(1);
     expect(mocks.loadAllChunks).toHaveBeenCalledTimes(loadAllCalls);
+  });
+
+  it("keeps the filter when the spreadsheet is mounted again", async () => {
+    const { wrapper } = mountSpreadsheet("later");
+
+    await findButton(wrapper, "Filter")!.trigger("click");
+    wrapper.findComponent(FilterModal).vm.$emit("apply", {
+      scope: "cached",
+      conditions: [{ field: "description", operator: "contains", value: "transaction 100" }],
+    });
+    await flushPromises();
+    wrappers.splice(0).forEach(x => x.unmount());
+
+    expect(mountWithStubs().findComponent(DatagridStub).props("rows")).toHaveLength(1);
   });
 
   it("keeps the filter modal open when loading all records fails", async () => {

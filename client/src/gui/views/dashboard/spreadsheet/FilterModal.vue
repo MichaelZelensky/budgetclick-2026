@@ -8,7 +8,7 @@
     @close="emit('close')"
   >
     <div class="tw-flex tw-flex-col tw-gap-2 tw-py-2">
-      <LiteToggle v-model="loadAll">{{ loadAll ? "Load all records" : "Load all records (now: only cached data)" }}</LiteToggle>
+      <LiteToggle v-model="loadAll">{{ loadAll ? "Load all records" : "Only cached data" }}</LiteToggle>
       <LiteToggle v-model="withAttachments">With attachments</LiteToggle>
       <div class="tw-grid tw-grid-cols-2 tw-gap-2">
         <label v-for="field in fields" :key="getFieldKey(field)" class="tw-flex tw-min-w-0 tw-flex-col" :class="{ 'tw-col-span-2': field.wide }">
