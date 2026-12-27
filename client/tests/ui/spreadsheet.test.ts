@@ -4,11 +4,16 @@ import { defineComponent, h, nextTick, type PropType } from "vue";
 import { getState, initializeState } from "@/state/state";
 import Onboarding from "@/gui/views/dashboard/Onboarding.vue";
 import Spreadsheet from "@/gui/views/dashboard/Spreadsheet.vue";
+import FilterModal from "@/gui/views/dashboard/FilterModal.vue";
+import MonthPickerModal from "@/gui/views/dashboard/MonthPickerModal.vue";
 import type { Transaction } from "@/types/data/Transaction";
 
 const mocks = vi.hoisted(() => ({
   getManifest: vi.fn(),
   loadMoreTransactionChunks: vi.fn(),
+  loadAllChunks: vi.fn(),
+  dbGetChunks: vi.fn(),
+  scrollToRow: vi.fn(),
 }));
 
 vi.mock("@/manifest", () => ({
@@ -17,6 +22,11 @@ vi.mock("@/manifest", () => ({
 
 vi.mock("@/load", () => ({
   loadMoreTransactionChunks: mocks.loadMoreTransactionChunks,
+  loadAllChunks: mocks.loadAllChunks,
+}));
+
+vi.mock("@/repository/transaction", () => ({
+  dbGetChunks: mocks.dbGetChunks,
 }));
 
 vi.mock("@/sample-data", () => ({
@@ -47,10 +57,10 @@ const createTransactions = (direction: "earlier" | "later"): Transaction[] =>
   }));
 
 const DatagridStub = defineComponent({
-  name: "Datagrid",
+  name: "VirtualDatagrid",
   props: {
-    clearSelection: { type: Number, default: 0 },
-    data: {
+    selectedId: { type: String, default: null },
+    rows: {
       type: Array as PropType<{
         id: string;
         actual: boolean;
@@ -60,13 +70,15 @@ const DatagridStub = defineComponent({
       default: () => [],
     },
   },
-  emits: ["selection-change"],
-  setup: (props, { slots }) => () => h("div", [
-    ...props.data.map(item =>
-      h("div", { key: item.id }, slots.actual?.({ item })),
-    ),
-    slots.customBottomControls?.(),
-  ]),
+  emits: ["select", "visible-change"],
+  setup: (props, { slots, expose }) => {
+    expose({ scrollToRow: mocks.scrollToRow });
+    return () => h("div", [
+      ...props.rows.map(item =>
+        h("div", { key: item.id }, slots.actual?.({ item })),
+      ),
+    ]);
+  },
 });
 
 const wrappers: ReturnType<typeof mount>[] = [];
@@ -78,7 +90,7 @@ const mountWithStubs = () => {
   const wrapper = mount(Spreadsheet, {
     global: {
       stubs: {
-        Datagrid: DatagridStub,
+        VirtualDatagrid: DatagridStub,
         RouterLink: true,
       },
     },
@@ -113,6 +125,10 @@ describe("Spreadsheet UI", () => {
     mocks.getManifest.mockReturnValue({ chunks: {} });
     mocks.loadMoreTransactionChunks.mockReset();
     mocks.loadMoreTransactionChunks.mockResolvedValue(undefined);
+    mocks.loadAllChunks.mockReset();
+    mocks.loadAllChunks.mockResolvedValue({});
+    mocks.dbGetChunks.mockReset();
+    mocks.dbGetChunks.mockResolvedValue({});
 
     getState().referenceData.accounts = {
       metadata,
@@ -135,26 +151,68 @@ describe("Spreadsheet UI", () => {
     wrappers.splice(0).forEach(x => x.unmount());
   });
 
-  it.each(["earlier", "later"] as const)(
-    "clears selection when loading %s transactions",
-    async direction => {
-      const { wrapper, transactions } = mountSpreadsheet(direction);
-      const datagrid = wrapper.findComponent(DatagridStub);
+  it("clears selection when a date is selected", async () => {
+    const { wrapper, transactions } = mountSpreadsheet("later");
+    const datagrid = wrapper.findComponent(DatagridStub);
 
-      datagrid.vm.$emit("selection-change", [transactions[50].id]);
+    datagrid.vm.$emit("select", transactions[50].id);
 
-      expect(wrapper.emitted("selectionChange")?.[0]).toEqual([transactions[50]]);
-      expect(datagrid.props("clearSelection")).toBe(0);
+    expect(wrapper.emitted("selectionChange")?.[0]).toEqual([transactions[50]]);
 
-      await findButton(wrapper, direction === "earlier" ? "Earlier" : "Later")!.trigger("click");
-      await flushPromises();
+    await findButton(wrapper, "Select date")!.trigger("click");
+    wrapper.findComponent(MonthPickerModal).vm.$emit("select", "2027-01");
+    await flushPromises();
 
-      const selectionEvents = wrapper.emitted("selectionChange") ?? [];
+    const selectionEvents = wrapper.emitted("selectionChange") ?? [];
 
-      expect(selectionEvents[selectionEvents.length - 1]).toEqual([null]);
-      expect(datagrid.props("clearSelection")).toBe(1);
-    },
-  );
+    expect(selectionEvents[selectionEvents.length - 1]).toEqual([null]);
+    expect(datagrid.props("selectedId")).toBe(null);
+    expect(mocks.scrollToRow).toHaveBeenLastCalledWith(transactions[0].id);
+  });
+
+  it("preloads the previous and next months", async () => {
+    mocks.getManifest.mockReturnValue({
+      chunks: Object.fromEntries(["2026-10", "2026-11", "2027-01", "2027-02", "2027-03"].map(x => [x, { version: 1 }])),
+    });
+    getState().manifest = mocks.getManifest();
+    mocks.loadMoreTransactionChunks.mockImplementation(async (_, months: string[]) => {
+      months.forEach(month => {
+        getState().chunks[month] = { metadata, transactions: [{ ...createTransactions("later")[0], id: month, datetime: `${month}-15T00:00:00.000Z` }] };
+      });
+    });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-01-10T00:00:00.000Z"));
+    const wrapper = mountWithStubs();
+    await flushPromises();
+    vi.useRealTimers();
+
+    expect(wrapper.findComponent(DatagridStub).props("rows").map(x => x.id)).toEqual(["2026-11", "2027-01", "2027-02"]);
+  });
+
+  it.each([["cached", 0], ["all", 1]] as const)("filters rows with %s scope", async (scope, loadAllCalls) => {
+    const { wrapper } = mountSpreadsheet("later");
+
+    await findButton(wrapper, "Filter")!.trigger("click");
+    wrapper.findComponent(FilterModal).vm.$emit("apply", {
+      scope,
+      conditions: [{ field: "description", operator: "contains", value: "transaction 100" }],
+    });
+    await flushPromises();
+
+    expect(wrapper.findComponent(DatagridStub).props("rows")).toHaveLength(1);
+    expect(mocks.loadAllChunks).toHaveBeenCalledTimes(loadAllCalls);
+  });
+
+  it("keeps the filter modal open when loading all records fails", async () => {
+    mocks.loadAllChunks.mockRejectedValue(new Error("Storage is unavailable"));
+    const { wrapper } = mountSpreadsheet("later");
+
+    await findButton(wrapper, "Filter")!.trigger("click");
+    wrapper.findComponent(FilterModal).vm.$emit("apply", { scope: "all", conditions: [] });
+    await flushPromises();
+
+    expect(wrapper.findComponent(FilterModal).text()).toContain("Storage is unavailable");
+  });
 
   it("highlights recurrence icons for transactions in the selected recurrence family", async () => {
     const { wrapper, transactions } = mountSpreadsheet("later", {
@@ -166,7 +224,7 @@ describe("Spreadsheet UI", () => {
 
     expect(wrapper.findAll(".tw-text-sky-600")).toHaveLength(0);
 
-    datagrid.vm.$emit("selection-change", [transactions[0].id]);
+    datagrid.vm.$emit("select", transactions[0].id);
     await nextTick();
 
     expect(wrapper.findAll(".tw-text-sky-600")).toHaveLength(2);
@@ -179,12 +237,12 @@ describe("Spreadsheet UI", () => {
     });
     const datagrid = wrapper.findComponent(DatagridStub);
 
-    datagrid.vm.$emit("selection-change", [transactions[0].id]);
+    datagrid.vm.$emit("select", transactions[0].id);
     await nextTick();
 
     expect(wrapper.findAll(".tw-text-sky-600")).toHaveLength(2);
 
-    datagrid.vm.$emit("selection-change", []);
+    datagrid.vm.$emit("select", transactions[0].id);
     await nextTick();
 
     expect(wrapper.findAll(".tw-text-sky-600")).toHaveLength(0);
