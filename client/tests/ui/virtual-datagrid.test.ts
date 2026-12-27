@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import VirtualDatagrid from "@/gui/ui/virtual-datagrid/VirtualDatagrid.vue";
-import { getVirtualWindow } from "@/gui/ui/virtual-datagrid/use-virtual-window";
+import { getVirtualWindow } from "@/gui/composables/useVirtualWindow";
 
 const createRows = (from: number, to: number) => Array.from({ length: to - from }, (_, index) => ({ id: `${from + index}` }));
 

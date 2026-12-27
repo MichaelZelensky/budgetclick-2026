@@ -2,10 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick, type PropType } from "vue";
 import { getState, initializeState } from "@/state/state";
+import { setCreatedTransactionId } from "@/state/created-transaction";
 import Onboarding from "@/gui/views/dashboard/Onboarding.vue";
-import Spreadsheet from "@/gui/views/dashboard/Spreadsheet.vue";
-import FilterModal from "@/gui/views/dashboard/FilterModal.vue";
-import MonthPickerModal from "@/gui/views/dashboard/MonthPickerModal.vue";
+import Spreadsheet from "@/gui/views/dashboard/spreadsheet/Spreadsheet.vue";
+import FilterModal from "@/gui/views/dashboard/spreadsheet/FilterModal.vue";
+import MonthPickerModal from "@/gui/views/dashboard/spreadsheet/MonthPickerModal.vue";
 import type { Transaction } from "@/types/data/Transaction";
 
 const mocks = vi.hoisted(() => ({
@@ -168,6 +169,36 @@ describe("Spreadsheet UI", () => {
     expect(selectionEvents[selectionEvents.length - 1]).toEqual([null]);
     expect(datagrid.props("selectedId")).toBe(null);
     expect(mocks.scrollToRow).toHaveBeenLastCalledWith(transactions[0].id);
+  });
+
+  it("scrolls to the selected and new transactions from their links", async () => {
+    const { wrapper, transactions } = mountSpreadsheet("later");
+
+    wrapper.findComponent(DatagridStub).vm.$emit("select", transactions[50].id);
+    setCreatedTransactionId(transactions[60].id);
+    await flushPromises();
+    const links = wrapper.findAll("a");
+
+    expect(links.map(x => x.text())).toEqual(["Selected: -100.00 USD", "New: -100.00 USD"]);
+
+    await links[1].trigger("click");
+    await flushPromises();
+
+    expect(mocks.scrollToRow).toHaveBeenLastCalledWith(transactions[60].id);
+  });
+
+  it("sets the month selector to the current month with Now", async () => {
+    const { wrapper } = mountSpreadsheet("later");
+    await findButton(wrapper, "Select date")!.trigger("click");
+    const picker = wrapper.findComponent(MonthPickerModal);
+    vi.useFakeTimers({ toFake: ["Date"] });
+
+    await findButton(wrapper, "Now")!.trigger("click");
+    await findButton(wrapper, "Go")!.trigger("click");
+
+    const now = new Date();
+    expect(picker.emitted("select")?.[0]).toEqual([`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`]);
+    vi.useRealTimers();
   });
 
   it("preloads the previous and next months", async () => {

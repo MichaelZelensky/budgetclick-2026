@@ -11,11 +11,15 @@
       <LiteSelect v-model="month" :options="monthOptions" />
       <LiteSelect v-model="year" :options="yearOptions" />
     </div>
+    <div>
+      <LiteButton @click="selectCurrentMonth">Now</LiteButton>
+    </div>
   </Modal>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import LiteButton from "@/gui/ui/LiteButton.vue";
 import LiteSelect from "@/gui/ui/lite-select/LiteSelect.vue";
 import Modal from "@/gui/ui/Modal.vue";
 
@@ -29,6 +33,8 @@ const emit = defineEmits<{
   close: [];
 }>();
 
+const today = new Date();
+const currentYear = String(today.getFullYear());
 const year = ref(props.initialMonth.slice(0, 4));
 const month = ref(props.initialMonth.slice(5, 7));
 const monthOptions = Array.from({ length: 12 }, (_, index) => ({
@@ -36,8 +42,14 @@ const monthOptions = Array.from({ length: 12 }, (_, index) => ({
   value: String(index + 1).padStart(2, "0"),
 }));
 const yearOptions = computed(() =>
-  [...new Set([...props.months, props.initialMonth].map(x => x.slice(0, 4)))]
+  [...new Set([...props.months, props.initialMonth, currentYear].map(x => x.slice(0, 4)))]
     .sort()
     .map(x => ({ text: x, value: x }))
 );
+
+const selectCurrentMonth = () => {
+  year.value = currentYear;
+  month.value = String(today.getMonth() + 1).padStart(2, "0");
+  emit('select', `${year.value}-${month.value}`)
+};
 </script>

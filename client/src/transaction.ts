@@ -25,7 +25,7 @@ type CreateTransactionInput = {
 
 export const createTransaction = async (
   input: CreateTransactionInput,
-): Promise<void> => {
+) => {
   const transactionDatetime = new Date(input.datetime);
 
   if (Number.isNaN(transactionDatetime.getTime())) {
@@ -88,6 +88,7 @@ export const createTransaction = async (
     transaction.accountId,
     transaction.direction === "in" ? transaction.amount : -transaction.amount,
   );
+  return transaction.id;
 };
 
 /**

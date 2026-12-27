@@ -44,12 +44,8 @@
 
       <template #amount="{ item }">
         <span
-          class="tw-block tw-w-full tw-text-right tw-font-mono !tw-text-xs"
-          :class="{
-            'tw-text-green-700': item.direction === 'in' && item.actual,
-            'tw-text-green-700 tw-italic': item.direction === 'in' && !item.actual,
-            'tw-italic': !item.actual,
-          }"
+          class="tw-block tw-w-full tw-text-right !tw-text-xs"
+          :class="{ 'tw-italic': !item.actual }"
         >
           {{ item.amount }}
         </span>
@@ -76,7 +72,7 @@
       <template #balance="{ item }">
         <div class="tw-flex tw-w-full tw-items-center">
           <span
-            class="tw-ml-auto tw-text-right tw-font-mono !tw-text-xs"
+            class="tw-ml-auto tw-text-right !tw-text-xs"
             :class="{
               'tw-text-zinc-400': item.actual && typeof item.balanceValue === 'number' && item.balanceValue >= 0,
               'tw-text-red-600': item.actual && typeof item.balanceValue === 'number' && item.balanceValue < 0,
@@ -92,6 +88,9 @@
 
     <SpreadsheetActionBar
       :filtering="isFiltering"
+      :selected="selectedLink"
+      :created="createdLink"
+      @show="showTransaction"
       @select-date="isMonthPickerOpen = true"
       @open-filter="openFilter"
     />
@@ -126,8 +125,10 @@ import Onboarding from "@/gui/views/dashboard/spreadsheet/Onboarding.vue";
 import FilterModal from "@/gui/views/dashboard/spreadsheet/FilterModal.vue";
 import MonthPickerModal from "@/gui/views/dashboard/spreadsheet/MonthPickerModal.vue";
 import SpreadsheetActionBar from "@/gui/views/dashboard/spreadsheet/SpreadsheetActionBar.vue";
-import { useMonthWindow } from "@/gui/views/dashboard/spreadsheet/use-month-window";
-import { matchesConditions, useTransactionFilter } from "@/gui/views/dashboard/spreadsheet/use-transaction-filter";
+import { useMonthWindow } from "@/gui/composables/useMonthWindow";
+import { matchesConditions, useTransactionFilter } from "@/gui/composables/useTransactionFilter";
+import { findTransaction, useTransactionLink } from "@/gui/composables/useTransactionLink";
+import { getCreatedTransactionId } from "@/state/created-transaction";
 import { getState } from "@/state/state";
 import type { Transaction } from "@/types/data/Transaction";
 import type { SpreadsheetRow } from "@/gui/views/dashboard/spreadsheet/Spreadsheet.types";
@@ -173,6 +174,8 @@ const filterError = ref("");
 const visibleMonth = ref(currentDate.slice(0, 7));
 const { months, windowTransactions, isLoading, isLoadingEarlier, isLoadingLater, ensureLoaded, showRecords, jumpToMonth } = useMonthWindow();
 const { filter, isFiltering, applyFilter, clearFilter } = useTransactionFilter();
+const selectedLink = useTransactionLink(() => selectedId.value);
+const createdLink = useTransactionLink(getCreatedTransactionId);
 
 const selectedTransactions = computed<Transaction[]>(() => isFiltering.value
   ? Object.values(state.chunks).flatMap(chunk => chunk.transactions).filter(transaction => !transaction.isDeleted)
@@ -252,12 +255,7 @@ const isEmpty = computed(() =>
 );
 
 const applySelection = (id: string | null) => {
-  const transaction = id
-    ? Object.values(state.chunks)
-        .flatMap(chunk => chunk.transactions)
-        .find(item => item.id === id && !item.isDeleted) ?? null
-    : null;
-
+  const transaction = findTransaction(id);
   selectedId.value = transaction?.id ?? null;
   selectedRecurrenceId.value = transaction?.recurrenceId ?? null;
   emit("selectionChange", transaction);
@@ -271,6 +269,19 @@ const scrollToDate = async (date: string) => {
   if (row) {
     datagrid.value?.scrollToRow(row.id);
   }
+};
+
+const showTransaction = async (id: string) => {
+  const transaction = findTransaction(id);
+  if (!transaction) {
+    return;
+  }
+  if (!rows.value.some(x => x.id === id)) {
+    clearFilter();
+    await jumpToMonth(getLocalMonth(transaction.datetime));
+  }
+  await nextTick();
+  datagrid.value?.scrollToRow(id);
 };
 
 const onVisibleChange = (first: SpreadsheetRow, last: SpreadsheetRow) => {

@@ -78,6 +78,7 @@ import { getState } from "@/state/state";
 import { encodeBlob } from "@/utils/data";
 import { getLocalDatetime } from "@/utils/date";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
+import { setCreatedTransactionId } from "@/state/created-transaction";
 import { findInitialAccount, markLastUsed } from "@/utils/account";
 import { ReferenceDataKey } from "@/types/AppState";
 
@@ -210,7 +211,7 @@ const persistRecord = async (): Promise<void> => {
       });
     }
 
-    await createTransaction({
+    const transactionId = await createTransaction({
       direction: form.direction,
       amount: Number(form.amount),
       accountId,
@@ -224,6 +225,7 @@ const persistRecord = async (): Promise<void> => {
       isActual: isFutureDate.value ? false : form.isActual,
       comment: form.comment,
     });
+    setCreatedTransactionId(transactionId);
 
     resetForm();
     await saveLastUsedAccount(accountId);

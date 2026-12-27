@@ -43,8 +43,8 @@
 import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import VirtualDatagridHeader from "@/gui/ui/virtual-datagrid/VirtualDatagridHeader.vue";
 import VirtualDatagridRow from "@/gui/ui/virtual-datagrid/VirtualDatagridRow.vue";
-import { useColumnResize } from "@/gui/ui/virtual-datagrid/use-column-resize";
-import { useVirtualWindow } from "@/gui/ui/virtual-datagrid/use-virtual-window";
+import { useColumnResize } from "@/gui/composables/useColumnResize";
+import { useVirtualWindow } from "@/gui/composables/useVirtualWindow";
 import type { VirtualDatagridColumn, VirtualDatagridItem } from "@/gui/ui/virtual-datagrid/VirtualDatagrid.types";
 
 const props = defineProps<{
@@ -73,6 +73,7 @@ const renderedRows = computed(() => props.rows.slice(virtualWindow.value.start, 
 const { getColumnStyle, isFixedColumn, startResize } = useColumnResize(() => props.fixedColumnWidths ?? {});
 let pendingRowId: string | null = null;
 let resizeObserver: ResizeObserver | null = null;
+let scrollRequestCount = 0;
 
 const reportVisibleRows = () => {
   const first = props.rows[virtualWindow.value.firstVisible];
@@ -109,6 +110,7 @@ const applyPendingScroll = () => {
 
 const scrollToRow = (id: string) => {
   pendingRowId = id;
+  scrollRequestCount++;
   applyPendingScroll();
 };
 
@@ -138,8 +140,9 @@ watch([() => props.rows, () => !!props.loadingEarlier], async ([rows, loading], 
   const index = rows.findIndex(x => x.id === anchorId);
   const isLoadingShownAtTop = previousTop === 0 && loading && !wasLoading;
   const shift = index < 0 || isLoadingShownAtTop ? 0 : (index - anchorIndex) * rowHeight.value + lead - previousLead;
+  const requestCount = scrollRequestCount;
   await nextTick();
-  if (shift !== 0) {
+  if (shift !== 0 && requestCount === scrollRequestCount) {
     setScrollTop(previousTop + shift);
   }
   measureRowHeight();
