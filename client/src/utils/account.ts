@@ -15,7 +15,6 @@ export const ensureDefaultCurrency = (accounts: Account[], preferredCurrency?: s
   });
 };
 
-// Every account with the default currency must be marked as defaultCurrency, and every account with a different currency must not be marked as defaultCurrency.
 export const assertDefaultCurrency = (accounts: Account[]) => {
   const currency = findDefaultCurrency(accounts);
   const isValid = accounts
@@ -26,3 +25,13 @@ export const assertDefaultCurrency = (accounts: Account[]) => {
     throw new Error("Invalid default currency accounts");
   }
 };
+
+export const findInitialAccount = (accounts: Account[]) => {
+  const activeAccounts = accounts.filter(x => !x.isDeleted);
+  return activeAccounts.find(x => x.lastUsed) ?? activeAccounts[0];
+};
+
+export const markLastUsed = (accounts: Account[], accountId: string) => accounts.map(x => {
+  const { lastUsed, ...account }: Account = x;
+  return account.id === accountId ? { ...account, lastUsed: true as const } : account;
+});

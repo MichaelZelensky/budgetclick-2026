@@ -81,7 +81,7 @@ import { rebuildStatistics } from "@/stats";
 import Big from "big.js";
 import { setLoadingOff, setLoadingOn, withLoading } from "@/state/loading";
 import { validateDecimals } from "@/utils/currency-decimals";
-import { ensureDefaultCurrency, findDefaultCurrency } from "@/utils/default-currency";
+import { ensureDefaultCurrency, findDefaultCurrency } from "@/utils/account";
 
 const route = useRoute();
 const router = useRouter();

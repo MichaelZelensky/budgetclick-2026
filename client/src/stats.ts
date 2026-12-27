@@ -5,7 +5,7 @@ import type { ChunkStorage } from "@/types/storage/ChunkStorage";
 import type { MonthlyStatistics, StatisticsStorage } from "@/types/storage/StatisticsStorage";
 import { saveStatisticsData } from "@/data-flow";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
-import { getDefaultCurrency } from "@/utils/default-currency";
+import { getDefaultCurrency } from "@/utils/account";
 
 const getPairRates = (from: string, to: string) => {
   const rates = getState().referenceData.rates?.rates ?? [];

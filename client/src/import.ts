@@ -24,7 +24,7 @@ import { generateObjectKey } from "@/utils/key";
 import { createMetadata } from "@/utils/metadata";
 import { logger } from "@/logger";
 import { migrateExportData } from "@/migrations/import";
-import { assertDefaultCurrency } from "@/utils/default-currency";
+import { assertDefaultCurrency } from "@/utils/account";
 import validateExportData from "@/validators/default/ExportData.js";
 
 const toPlain = <T>(data: T): T => {

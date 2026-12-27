@@ -55,7 +55,7 @@
       <div class="tw-flex tw-flex-col tw-gap-1 tw-text-sm">
         <div>
           No direct rate to default currency:
-          <span class="currency-code currency-code-default">{{ state.settings?.defaultCurrency }}</span>
+          <span class="currency-code currency-code-default">{{ getDefaultCurrency() }}</span>
         </div>
         <div
           v-if="rateGaps.chains.length > 0"
@@ -122,6 +122,7 @@ import { getCurrencyRateGaps, hasPastPlannedTransactions, rebuildStatistics } fr
 import { getState } from "@/state/state";
 import type { Option } from "@/gui/ui/lite-select/LiteSelect.types";
 import { rebuildBalances } from "@/balance";
+import { getDefaultCurrency } from "@/utils/account";
 
 ChartJS.register(
   BarElement,
@@ -234,7 +235,7 @@ const chartData = computed(() => ({
 
 const currency = computed(() => {
   if (selectedAccount.value === "total") {
-    return state.settings?.defaultCurrency ?? "";
+    return getDefaultCurrency();
   }
   return state.referenceData.accounts?.accounts.find(
     account => account.id === selectedAccount.value,

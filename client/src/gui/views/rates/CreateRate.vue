@@ -63,7 +63,7 @@ import { useFormGuard } from "@/gui/form-guard";
 import { ReferenceDataKey } from "@/types/AppState";
 import { getCurrencyDecimals } from "@/utils/currency-decimals";
 import { formatNumber } from "@/utils/number";
-import { getDefaultCurrency } from "@/utils/default-currency";
+import { getDefaultCurrency } from "@/utils/account";
 
 const router = useRouter();
 const error = ref<string | null>(null);

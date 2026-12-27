@@ -69,7 +69,7 @@ import Modal from "@/gui/ui/Modal.vue";
 import RecordTabs from "@/gui/views/dashboard/record/RecordTabs.vue";
 import RecordAttachments from "@/gui/views/dashboard/record/RecordAttachments.vue";
 import RecordFields from "@/gui/views/dashboard/record/RecordFields.vue";
-import { saveAttachment } from "@/data-flow";
+import { saveAttachment, saveReferenceData } from "@/data-flow";
 import { useDirtyGuard } from "@/gui/form-guard";
 import { useRecordForm } from "@/gui/composables/useRecordForm";
 import { useRecordAttachmentList, type RecordAttachment } from "@/gui/composables/useRecordAttachmentList";
@@ -78,6 +78,8 @@ import { getState } from "@/state/state";
 import { encodeBlob } from "@/utils/data";
 import { getLocalDatetime } from "@/utils/date";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
+import { findInitialAccount, markLastUsed } from "@/utils/account";
+import { ReferenceDataKey } from "@/types/AppState";
 
 type Tab = "main" | "attachments" | "ext" | "comment";
 
@@ -87,7 +89,7 @@ const getNow = (): string => getLocalDatetime(new Date().toISOString());
 
 const activeTab = ref<Tab>("main");
 const { form, isFutureDate } = useRecordForm({
-  accountId: getState().referenceData.accounts?.accounts[0]?.id,
+  accountId: findInitialAccount(getState().referenceData.accounts?.accounts ?? [])?.id,
   datetime: getNow(),
 });
 const isDatetimeEdited = ref(false);
@@ -168,11 +170,23 @@ const confirmSaveDocumentOnly = async (): Promise<void> => {
   await persistRecord();
 };
 
+const saveLastUsedAccount = async (accountId: string): Promise<void> => {
+  const accountsStorage = getState().referenceData.accounts;
+  if (accountsStorage === null || accountsStorage.accounts.some(x => x.id === accountId && x.lastUsed)) {
+    return;
+  }
+  await saveReferenceData({
+    key: ReferenceDataKey.Accounts,
+    data: { ...accountsStorage, accounts: markLastUsed(accountsStorage.accounts, accountId) },
+  });
+};
+
 const persistRecord = async (): Promise<void> => {
   if (form.accountId === undefined) {
     throw new Error("Required fields are missing");
   }
 
+  const { accountId } = form;
   const loadingId = setLoadingOn();
   try {
     for (const attachment of attachments.value) {
@@ -186,7 +200,7 @@ const persistRecord = async (): Promise<void> => {
     await createTransaction({
       direction: form.direction,
       amount: Number(form.amount),
-      accountId: form.accountId,
+      accountId,
       description: form.description.trim(),
       datetime: form.datetime,
       attachments: attachments.value.map(attachment => ({
@@ -199,6 +213,7 @@ const persistRecord = async (): Promise<void> => {
     });
 
     resetForm();
+    await saveLastUsedAccount(accountId);
   } finally {
     setLoadingOff(loadingId);
   }

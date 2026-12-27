@@ -14,6 +14,7 @@ vi.mock("@/data-flow", () => ({
   getAttachment: vi.fn(),
   saveAttachment: vi.fn(),
   saveChunkData: vi.fn(),
+  saveReferenceData: vi.fn(),
 }));
 
 vi.mock("@/repository/attachment", () => ({

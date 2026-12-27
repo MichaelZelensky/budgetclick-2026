@@ -51,7 +51,7 @@ import { saveReferenceData } from "@/data-flow";
 import { getState } from "@/state/state";
 import { ReferenceDataKey } from "@/types/AppState";
 import { generateEntityId } from "@/utils/entity";
-import { ensureDefaultCurrency } from "@/utils/default-currency";
+import { ensureDefaultCurrency } from "@/utils/account";
 
 const router = useRouter();
 

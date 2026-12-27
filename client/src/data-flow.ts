@@ -28,7 +28,7 @@ import {
 import { checkRemoteChanges, createRemoteChangesError, isRemoteChangesError, notifyRemoteChanges } from "@/sync";
 import { generateObjectKey } from "@/utils/key";
 import { logger } from "@/logger";
-import { assertDefaultCurrency } from "@/utils/default-currency";
+import { assertDefaultCurrency } from "@/utils/account";
 
 type Manifest = ReturnType<typeof getManifest>;
 type Metadata = { version: number; updatedAt: string; updatedBy: string };

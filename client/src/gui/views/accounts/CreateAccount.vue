@@ -59,7 +59,7 @@ import { getState } from "@/state/state";
 import { ReferenceDataKey } from "@/types/AppState";
 import { generateEntityId } from "@/utils/entity";
 import { validateDecimals } from "@/utils/currency-decimals";
-import { ensureDefaultCurrency, findDefaultCurrency, getDefaultCurrency } from "@/utils/default-currency";
+import { ensureDefaultCurrency, findDefaultCurrency, getDefaultCurrency } from "@/utils/account";
 
 const router = useRouter();
 const name = ref("");

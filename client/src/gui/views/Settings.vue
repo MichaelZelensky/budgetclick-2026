@@ -119,6 +119,19 @@
     </Modal>
 
     <Modal
+      v-if="showImportCompleteModal"
+      title="Import Complete"
+      primary-button-label="Close"
+      @ok="closeImportCompleteModal"
+      @cancel="closeImportCompleteModal"
+      @close="closeImportCompleteModal"
+    >
+      <p>Data is imported.</p>
+      <p>Default currency is: {{ getDefaultCurrency() || "not set" }}</p>
+      <p>Statistics are built.</p>
+    </Modal>
+
+    <Modal
       v-if="showOversizedModal"
       title="Large files"
       primary-button-label="Close"
@@ -183,6 +196,7 @@ import { exportData } from "@/export";
 import { importData } from "@/import";
 import { storageVersion } from "@/migrations/migrate";
 import { validationError } from "@/error";
+import { getDefaultCurrency } from "@/utils/account";
 
 const router = useRouter();
 const error = ref<string | null>(null);
@@ -191,6 +205,7 @@ const showImportModal = ref(false);
 const showExportModal = ref(false);
 const showResetModal = ref(false);
 const showOversizedModal = ref(false);
+const showImportCompleteModal = ref(false);
 const oversizedUrl = ref<string | null>(null);
 const includeAttachments = ref(true);
 const importInput = ref<HTMLInputElement | null>(null);
@@ -258,6 +273,11 @@ const cancelImport = () => {
   importFile.value = null;
 };
 
+const closeImportCompleteModal = () => {
+  showImportCompleteModal.value = false;
+  showOversizedModal.value = oversizedUrl.value !== null;
+};
+
 const closeOversizedModal = () => {
   showOversizedModal.value = false;
   if (oversizedUrl.value) {
@@ -278,8 +298,8 @@ const confirmImport = async () => {
     const oversizedBlob = await importData(file);
     if (oversizedBlob) {
       oversizedUrl.value = URL.createObjectURL(oversizedBlob);
-      showOversizedModal.value = true;
     }
+    showImportCompleteModal.value = true;
   } catch (errorValue) {
     error.value = errorValue instanceof Error ? errorValue.message : "Failed to import data";
   }

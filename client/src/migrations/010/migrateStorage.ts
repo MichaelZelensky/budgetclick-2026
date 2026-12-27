@@ -1,6 +1,6 @@
 import type { Manifest } from "@/types/storage/Manifest";
 import type { AccountsStorage } from "@/types/storage/AccountsStorage";
-import { ensureDefaultCurrency } from "@/utils/default-currency";
+import { ensureDefaultCurrency } from "@/utils/account";
 import { getLegacyDefaultCurrency } from "@/settings";
 import { getState } from "@/state/state";
 import { dbSaveAccounts } from "@/repository/account";

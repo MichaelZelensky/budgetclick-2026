@@ -1,4 +1,4 @@
-import { ensureDefaultCurrency, findDefaultCurrency } from "@/utils/default-currency";
+import { ensureDefaultCurrency, findDefaultCurrency } from "@/utils/account";
 import type { ExportData } from "@/types/ExportData";
 
 export const migrateExportData = (data: ExportData): ExportData => ({
