@@ -1,6 +1,6 @@
 import type { Manifest } from "@/types/storage/Manifest";
 import type { AccountsStorage } from "@/types/storage/AccountsStorage";
-import { ensureDefaultCurrency } from "@/utils/account";
+import { ensureDefaultCurrency, ensureLastUsed } from "@/utils/account";
 import { getLegacyDefaultCurrency } from "@/settings";
 import { getState } from "@/state/state";
 import { dbSaveAccounts } from "@/repository/account";
@@ -23,7 +23,7 @@ export const migrate = async (): Promise<void> => {
       ...accounts.metadata,
       version: accounts.metadata.version + 1,
     },
-    accounts: ensureDefaultCurrency(accounts.accounts, getLegacyDefaultCurrency()),
+    accounts: ensureLastUsed(ensureDefaultCurrency(accounts.accounts, getLegacyDefaultCurrency())),
   };
 
   const migratedManifest: Manifest = {

@@ -35,3 +35,8 @@ export const markLastUsed = (accounts: Account[], accountId: string) => accounts
   const { lastUsed, ...account }: Account = x;
   return account.id === accountId ? { ...account, lastUsed: true as const } : account;
 });
+
+export const ensureLastUsed = (accounts: Account[]) => {
+  const account = findInitialAccount(accounts);
+  return account === undefined ? accounts : markLastUsed(accounts, account.id);
+};

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { assertDefaultCurrency, ensureDefaultCurrency, findDefaultCurrency, findInitialAccount, getDefaultCurrency, markLastUsed } from "@/utils/account";
+import { assertDefaultCurrency, ensureDefaultCurrency, ensureLastUsed, findDefaultCurrency, findInitialAccount, getDefaultCurrency, markLastUsed } from "@/utils/account";
 import { getState, initializeState } from "@/state/state";
 import type { Account } from "@/types/data/Account";
 
@@ -128,6 +128,22 @@ describe("account utils", () => {
 
         it("returns undefined for an empty list", () => {
             expect(findInitialAccount([])).toBeUndefined();
+        });
+    });
+
+    describe("ensureLastUsed", () => {
+        it("flags the first active account when none is flagged", () => {
+            const accounts = [createAccount("a1", "USD", { isDeleted: true }), createAccount("a2", "USD")];
+            expect(ensureLastUsed(accounts).map(x => x.lastUsed)).toEqual([undefined, true]);
+        });
+
+        it("keeps the flagged account", () => {
+            const accounts = [createAccount("a1", "USD"), createAccount("a2", "USD", { lastUsed: true })];
+            expect(ensureLastUsed(accounts).map(x => x.lastUsed)).toEqual([undefined, true]);
+        });
+
+        it("accepts an empty list", () => {
+            expect(ensureLastUsed([])).toEqual([]);
         });
     });
 
