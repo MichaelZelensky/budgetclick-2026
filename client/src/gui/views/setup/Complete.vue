@@ -1,4 +1,3 @@
-<!-- client\src\components\views\setup\Complete.vue -->
 <template>
   <main>
     <SetupProgress :step="10000" />
@@ -9,9 +8,9 @@
       v-if="isExistingStorage && currencies.length > 1"
       variant="warning"
     >
-      The default currency was set to {{ firstAccountCurrency }}, the currency
-      of the first imported account. If this is different from the currency
-      you want to use for totals, you can change it manually in <RouterLink to="/settings">Settings</RouterLink>.
+      The default currency is {{ defaultCurrency }}. It is used for total statistics. To change it, edit an account
+      in another currency in <RouterLink to="/accounts">Accounts</RouterLink>, tick Default currency, and then rebuild
+      statistics on the Dashboard.
     </InlineAlert>
 
     <p class="tw-mt-4">
@@ -60,6 +59,7 @@ import SetupProgress from "@/gui/SetupProgress.vue";
 import { getSettings } from "@/state/settings";
 import { getSetupState } from "@/state/setup";
 import { getState } from "@/state/state";
+import { getDefaultCurrency } from "@/utils/account";
 
 const router = useRouter();
 const settings = getSettings();
@@ -73,7 +73,7 @@ const accounts = getState().referenceData.accounts?.accounts ?? [];
 const currencies = computed(() => [
   ...new Set(accounts.map(account => account.currency)),
 ]);
-const firstAccountCurrency = accounts[0]?.currency ?? "";
+const defaultCurrency = getDefaultCurrency();
 const isExistingStorage = setupState.storageMode === "existing";
 
 const dashboard = () => {
