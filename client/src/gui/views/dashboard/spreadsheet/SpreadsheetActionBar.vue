@@ -1,5 +1,5 @@
 <template>
-  <div class="tw-flex tw-shrink-0 tw-flex-wrap tw-items-center tw-gap-2">
+  <div class="tw-flex tw-shrink-0 tw-flex-wrap tw-items-center tw-gap-2 tw-px-4">
       <a v-if="selected" href="#" type="link" @click="emit('show', selected.id)" class="tw-ml-1">{{ selected.label }}</a>
     <span v-if="created">
       New: 
@@ -10,7 +10,7 @@
         <CalendarEventIcon />
       </LiteButton>
       <LiteButton type="link" size="sm" @click="emit('openFilter')">
-        <FunnelIconFill class="!tw-text-amber-500" v-if="filtering" />
+        <FunnelIconFill class="!tw-text-green-700" v-if="filtering" />
         <FunnelIcon v-else />
       </LiteButton>
     </div>
