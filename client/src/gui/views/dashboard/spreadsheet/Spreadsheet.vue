@@ -7,7 +7,7 @@
       :rows="rows"
       :columns="columns"
       :fixed-column-widths="{ actual: 40 }"
-      :selected-id="selectedId"
+      :selected-id="blinkId ?? selectedId"
       :loading-earlier="!isFiltering && isLoadingEarlier"
       :loading-later="!isFiltering && isLoadingLater"
       @select="toggleSelection"
@@ -121,7 +121,7 @@
 
 <script setup lang="ts">
 import Big from "big.js";
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import VirtualDatagrid from "@/gui/ui/virtual-datagrid/VirtualDatagrid.vue";
 import Paperclip from "@/gui/ui/icons/Paperclip.vue";
 import Recurrence from "@/gui/ui/icons/ArrowRepeat.vue";
@@ -170,6 +170,9 @@ const currentDate = getLocalDate(new Date().toISOString());
 const state = getState();
 const selectedRecurrenceId = ref<string | null>(null);
 const selectedId = ref<string | null>(null);
+const blinkId = ref<string | null>(null);
+let blinkTimerId: number | undefined;
+let visibleRowCount = 0;
 const datagrid = ref<{ scrollToRow: (id: string) => void } | null>(null);
 const isMonthPickerOpen = ref(false);
 const isFilterOpen = ref(false);
@@ -260,7 +263,25 @@ const isEmpty = computed(() =>
   !isLoading.value && !Object.values(state.chunks).some(chunk => chunk.transactions.some(x => !x.isDeleted))
 );
 
+const stopBlink = () => {
+  window.clearInterval(blinkTimerId);
+  blinkId.value = null;
+};
+
+const blinkRow = (id: string) => {
+  let tick = 0;
+  stopBlink();
+  blinkTimerId = window.setInterval(() => {
+    tick += 1;
+    blinkId.value = tick % 2 ? id : "";
+    if (tick === 8) {
+      stopBlink();
+    }
+  }, 75);
+};
+
 const applySelection = (id: string | null) => {
+  stopBlink();
   const transaction = findTransaction(id);
   selectedId.value = transaction?.id ?? null;
   selectedRecurrenceId.value = transaction?.recurrenceId ?? null;
@@ -272,12 +293,15 @@ const applySelection = (id: string | null) => {
 
 const toggleSelection = (id: string) => applySelection(id === selectedId.value ? null : id);
 
-const scrollToDate = async (date: string) => {
+const scrollToDate = async (date: string, rowsAbove = 0) => {
   await nextTick();
-  const row = rows.value.find(x => x.date >= date) ?? rows.value[rows.value.length - 1];
+  const foundIndex = rows.value.findIndex(x => x.date >= date);
+  const index = foundIndex === -1 ? rows.value.length - 1 : foundIndex;
+  const row = rows.value[index];
   if (row) {
-    datagrid.value?.scrollToRow(row.id);
+    datagrid.value?.scrollToRow(rows.value[Math.max(0, index - rowsAbove)].id);
   }
+  return row?.id;
 };
 
 const showTransaction = async (id: string) => {
@@ -295,6 +319,7 @@ const showTransaction = async (id: string) => {
 
 const onVisibleChange = (first: SpreadsheetRow, last: SpreadsheetRow) => {
   visibleMonth.value = first.date.slice(0, 7);
+  visibleRowCount = rows.value.findIndex(x => x.id === last.id) - rows.value.findIndex(x => x.id === first.id) + 1;
   if (!isFiltering.value) {
     void showRecords(first.date, last.date);
   }
@@ -306,7 +331,10 @@ const selectDate = async (date: string) => {
   if (!isFiltering.value) {
     await jumpToMonth(date.slice(0, 7));
   }
-  await scrollToDate(date);
+  const id = await scrollToDate(date, Math.floor(visibleRowCount / 3));
+  if (id) {
+    blinkRow(id);
+  }
 };
 
 const openFilter = () => {
@@ -334,6 +362,8 @@ const onClearFilter = async () => {
   isFilterOpen.value = false;
   await scrollToDate(currentDate);
 };
+
+onBeforeUnmount(stopBlink);
 
 watch(() => props.clearSelection, () => applySelection(null));
 
