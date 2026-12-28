@@ -1,6 +1,6 @@
 <template>
   <Modal
-    title="Select date"
+    title="Jump to Date"
     primary-button-label="Go"
     secondary-button-label="Cancel"
     @ok="emit('select', `${year}-${month}-01`)"
@@ -12,7 +12,7 @@
       <LiteSelect v-model="year" :options="yearOptions" />
     </div>
     <div>
-      <LiteButton @click="selectToday">Now</LiteButton>
+      <LiteButton @click="selectToday" type="link">Jump to Today</LiteButton>
     </div>
   </Modal>
 </template>

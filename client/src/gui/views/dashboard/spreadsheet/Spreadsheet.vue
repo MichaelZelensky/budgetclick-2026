@@ -38,7 +38,7 @@
             'tw-italic tw-text-red-600': !item.actual && !!item.date && item.date < currentDate,
           }"
         >
-          {{ item.date }}
+          {{ item.date === currentDate ? 'Today' : item.date }}
         </span>
       </template>
 

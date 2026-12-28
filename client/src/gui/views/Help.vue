@@ -442,10 +442,10 @@
       at today's records. Scroll up or down to see earlier or later months.
     </p>
 
-    <h3>Select date</h3>
+    <h3>Jump to Date</h3>
 
     <p>
-      Choose <strong>Select date</strong>, pick a month and year, and press
+      Choose <strong>Jump to Date</strong>, pick a month and year, and press
       <strong>Go</strong>. Press <strong>Now</strong> to return to today. If
       there are no records for that date, the spreadsheet shows the nearest
       later record, or the last record.
