@@ -57,6 +57,9 @@ upload object → success?
 
 Attachments are not represented in the manifest, so attachment synchronization is simply `upload attachment → success → clear OfflineSync.objects.attachments[id]`. The manifest is pushed after each manifest-backed object.
 
+## Unloaded Chunks
+A transaction write may only change a loaded chunk. Before creating a transaction, or moving one to another month, the client loads the target chunk from IndexedDB or storage. An empty chunk is started only if the month has no stored chunk in the manifest (no entry, or version `0`). If the chunk can't be loaded because storage is unavailable, a warning is shown and nothing is saved or deleted. Recurrences don't apply this rule yet.
+
 ## Crash/Reload Safety
 `OfflineSync` must be persisted *before* attempting remote sync, so any interruption (reload/crash/close) leaves pending state recoverable. DB persists: local data, full manifest, and sync state.
 

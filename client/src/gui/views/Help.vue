@@ -272,6 +272,15 @@
       Safari. Install first, then set up BudgetClick in the installed app.
     </p>
 
+    <h3>Changing records offline</h3>
+
+    <p>
+      With a bucket, you can create a record offline, or move one to another
+      month, only if that month is saved on this device or has no records yet.
+      Otherwise BudgetClick shows a warning and saves nothing. Connect to the
+      storage and try again.
+    </p>
+
     <InlineAlert class="tw-mt-4" variant="warning">
       <h2 class="tw-mt-0">Important</h2>
 
@@ -422,6 +431,52 @@
       If only some of the required transaction fields are missing, the record
       cannot be saved as a normal transaction. Complete the missing fields or
       use the document-only option when both Amount and Description are empty.
+    </p>
+
+    <p><a href="#" @click.prevent="scrollToTop">Back to top</a></p>
+
+    <h2 id="spreadsheet" class="tw-mt-8">Spreadsheet</h2>
+
+    <p>
+      The spreadsheet on the <router-link to="/">Dashboard</router-link> opens
+      at today's records. Scroll up or down to see earlier or later months.
+    </p>
+
+    <h3>Select date</h3>
+
+    <p>
+      Choose <strong>Select date</strong>, pick a month and year, and press
+      <strong>Go</strong>. Press <strong>Now</strong> to return to today. If
+      there are no records for that date, the spreadsheet shows the nearest
+      later record, or the last record.
+    </p>
+
+    <h3>Filter</h3>
+
+    <p>
+      Choose <strong>Filter</strong> to search by actual status, date, amount,
+      description, balance, or account. Text fields match any part of the value.
+    </p>
+
+    <ul class="tw-list-disc tw-pl-5">
+      <li>
+        <strong>Only cached data</strong> — searches the months saved on this
+        device.
+      </li>
+      <li>
+        <strong>Load all records</strong> — first downloads any missing months.
+      </li>
+    </ul>
+
+    <p>Press <strong>Clear</strong> to remove the filter.</p>
+
+    <h3>Selected and new records</h3>
+
+    <p>
+      The <strong>Selected</strong> link below the spreadsheet scrolls to the
+      selected record. The <strong>New</strong> link scrolls to the record you
+      created last, until you reload the app. If the filter hides that record,
+      the link also clears the filter.
     </p>
 
     <p><a href="#" @click.prevent="scrollToTop">Back to top</a></p>
@@ -590,6 +645,7 @@ const sections = [
   { id: "offline-use", title: "Offline use" },
   { id: "multi-device-sync", title: "Multiple devices and synchronization" },
   { id: "creating-record", title: "Creating a record" },
+  { id: "spreadsheet", title: "Spreadsheet" },
   { id: "import-export", title: "Import and export" },
   { id: "statistics", title: "Statistics" },
   { id: "balances", title: "Balances" },
