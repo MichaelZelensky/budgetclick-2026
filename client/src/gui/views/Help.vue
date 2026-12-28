@@ -491,6 +491,13 @@
     </p>
 
     <p>
+      The default currency is set on an account: tick Default currency when you create or edit it. All accounts with
+      that currency are marked as default. For new storage, it is the currency of the first account. It is used only
+      for statistics, so after changing it, recalculate them with the Rebuild button
+      <RefreshIcon class="tw-inline-block" /> on the Statistics Widget.
+    </p>
+
+    <p>
       Statistics can be rebuilt from all transaction chunks. Rebuilding
       downloads the required transaction data and recalculates the complete
       statistics object. Planned transactions dated in the past are excluded
@@ -565,14 +572,6 @@
       Each step of the chain uses the rate valid on the transaction date. If no
       chain exists, a 1:1 rate is used. Before a rebuild, the currencies using a
       chain or 1:1 are listed for confirmation.
-    </p>
-
-    <p>
-      The default currency is set in <router-link to="/settings">Settings</router-link> and is not persisted. For new
-      storage, it is initially set to the currency of the first account. For
-      existing storage, the currency of the first account in the account list is
-      used as the default currency. When statistics are recalculated, total
-      statistics use the current default currency.
     </p>
 
     <p><a href="#" @click.prevent="scrollToTop">Back to top</a></p>
