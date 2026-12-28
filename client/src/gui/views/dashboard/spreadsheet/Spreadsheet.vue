@@ -110,7 +110,6 @@
     <FilterModal
       v-if="isFilterOpen"
       :filter="filter"
-      :loading="isApplyingFilter"
       :error="filterError"
       @apply="onApplyFilter"
       @clear="onClearFilter"
@@ -134,6 +133,7 @@ import { useRowJump } from "@/gui/composables/useRowJump";
 import { matchesConditions, useTransactionFilter } from "@/gui/composables/useTransactionFilter";
 import { findTransaction, useTransactionLink } from "@/gui/composables/useTransactionLink";
 import { clearCreatedTransactionId, getCreatedTransactionId } from "@/state/created-transaction";
+import { withLoading } from "@/state/loading";
 import { getState } from "@/state/state";
 import type { Transaction } from "@/types/data/Transaction";
 import type { SpreadsheetRow } from "@/gui/views/dashboard/spreadsheet/Spreadsheet.types";
@@ -174,7 +174,6 @@ const selectedId = ref<string | null>(null);
 const datagrid = ref<{ scrollToRow: (id: string) => void } | null>(null);
 const isMonthPickerOpen = ref(false);
 const isFilterOpen = ref(false);
-const isApplyingFilter = ref(false);
 const filterError = ref("");
 const visibleMonth = ref(currentDate.slice(0, 7));
 const { months, windowTransactions, isLoading, isLoadingEarlier, isLoadingLater, ensureLoaded, showRecords, jumpToMonth } = useMonthWindow();
@@ -327,15 +326,12 @@ const openFilter = () => {
 
 const onApplyFilter = async (next: TransactionFilter) => {
   filterError.value = "";
-  isApplyingFilter.value = true;
   try {
-    await applyFilter(next);
+    await withLoading(() => applyFilter(next));
     applySelection(null);
     isFilterOpen.value = false;
   } catch (error) {
     filterError.value = error instanceof Error ? error.message : String(error);
-  } finally {
-    isApplyingFilter.value = false;
   }
 };
 

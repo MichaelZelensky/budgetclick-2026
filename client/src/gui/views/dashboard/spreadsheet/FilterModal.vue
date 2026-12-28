@@ -21,7 +21,6 @@
         <LiteToggle v-model="withAttachments">With attachments</LiteToggle>
         <LiteToggle v-model="loadAll">{{ loadAll ? "Load all records" : "Only cached data" }}</LiteToggle>
       </div>
-      <div v-if="loading">loading...</div>
       <div v-if="error" class="tw-text-red-500">{{ error }}</div>
     </div>
   </Modal>
@@ -49,7 +48,6 @@ type FieldDefinition = {
 
 const props = defineProps<{
   filter: TransactionFilter;
-  loading: boolean;
   error: string;
 }>();
 
@@ -86,9 +84,6 @@ const values = reactive(Object.fromEntries(
 const { isFiltering } = useTransactionFilter();
 
 const apply = () => {
-  if (props.loading) {
-    return;
-  }
   emit("apply", {
     scope: loadAll.value ? "all" : "cached",
     conditions: [

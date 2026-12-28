@@ -39,7 +39,7 @@ const conditions: FilterCondition[] = [
   { field: "hasAttachments", operator: "equals", value: "true" },
 ];
 
-const mountModal = (filter: TransactionFilter) => mount(FilterModal, { props: { filter, loading: false, error: "" } });
+const mountModal = (filter: TransactionFilter) => mount(FilterModal, { props: { filter, error: "" } });
 
 describe("Spreadsheet filter", () => {
   beforeEach(() => {
