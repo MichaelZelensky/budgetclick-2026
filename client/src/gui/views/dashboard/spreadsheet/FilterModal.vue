@@ -7,6 +7,10 @@
     @cancel="emit('clear')"
     @close="emit('close')"
   >
+  
+    <div v-if="isFiltering">
+      <FunnelIconFill class="tw-text-green-700 tw-inline-block tw-mr-2" /> Filter is on
+    </div>
     <div class="tw-flex tw-flex-col tw-gap-2 tw-py-2">
       <div class="tw-grid tw-grid-cols-2 tw-gap-2 tw-pb-2">
         <label v-for="field in fields" :key="getFieldKey(field)" class="tw-flex tw-min-w-0 tw-flex-col" :class="{ 'tw-col-span-2': field.wide }">
@@ -31,6 +35,8 @@ import LiteToggle from "@/gui/ui/LiteToggle.vue";
 import Modal from "@/gui/ui/Modal.vue";
 import type { FilterField, FilterOperator, TransactionFilter } from "@/gui/views/dashboard/spreadsheet/TransactionFilter.types";
 import { getState } from "@/state/state";
+import FunnelIconFill from "@/gui/ui/icons/FunnelFill.vue";
+import { useTransactionFilter } from "@/gui/composables/useTransactionFilter";
 
 type FieldDefinition = {
   key: FilterField;
@@ -76,6 +82,8 @@ const withAttachments = ref(props.filter.conditions.some(x => x.field === "hasAt
 const values = reactive(Object.fromEntries(
   fields.map(field => [getFieldKey(field), props.filter.conditions.find(x => x.field === field.key && x.operator === field.operator)?.value ?? ""]),
 ) as Record<string, string>);
+
+const { isFiltering } = useTransactionFilter();
 
 const apply = () => {
   if (props.loading) {
