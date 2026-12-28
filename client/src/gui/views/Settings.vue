@@ -68,7 +68,7 @@
       </section>
       <section>
         <p class="description">
-          Reset deletes all accounts, categories, contractors, rates, recurrences, records and attachments, and returns the app to setup.
+          Reset deletes all accounts, categories, contractors, rates, recurrences, records and attachments, and returns the app to setup. Both local and remote data will be deleted. Export your data first if you may need it later. <router-link to="/help">Learn more</router-link>.
         </p>
         <LiteButton variant="danger" @click="showResetModal = true">
           Reset data
