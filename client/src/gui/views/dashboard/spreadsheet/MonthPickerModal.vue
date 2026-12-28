@@ -12,7 +12,7 @@
       <LiteSelect v-model="year" :options="yearOptions" />
     </div>
     <div>
-      <LiteButton @click="selectToday" type="link">Jump to Today</LiteButton>
+      <LiteButton @click="selectToday">Jump to Today</LiteButton>
     </div>
   </Modal>
 </template>

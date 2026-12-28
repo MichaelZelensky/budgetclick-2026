@@ -203,7 +203,7 @@ describe("Spreadsheet UI", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(transactions[50].datetime));
 
-    await findButton(wrapper, "Now")!.trigger("click");
+    await findButton(wrapper, "Jump to Today")!.trigger("click");
     vi.useRealTimers();
     await flushPromises();
 
