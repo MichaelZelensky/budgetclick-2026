@@ -37,14 +37,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { Bar } from "vue-chartjs";
-import { BarElement, CategoryScale, Chart as ChartJS, LinearScale, Tooltip } from "chart.js";
+import { ChartJS } from "@/gui/ui/ChartJS";
 import DashboardWidget from "@/gui/views/dashboard/DashboardWidget.vue";
 import LiteSelect from "@/gui/ui/lite-select/LiteSelect.vue";
 import type { Option } from "@/gui/ui/lite-select/LiteSelect.types";
 import { loadMoreTransactionChunks } from "@/load";
 import { getManifest } from "@/manifest";
 import { dbGetChunks } from "@/repository/transaction";
-import { setLoadingOff, setLoadingOn, withLoading } from "@/state/loading";
 import { getState } from "@/state/state";
 import { calculateCategoryTotals } from "@/stats";
 import type { TransactionDirection } from "@/types/data/Transaction";
@@ -52,8 +51,7 @@ import type { ChunkStorage } from "@/types/storage/ChunkStorage";
 import { getDefaultCurrency } from "@/utils/account";
 import { getLocalMonth } from "@/utils/date";
 import { formatNumber } from "@/utils/number";
-
-ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip);
+import { withLoading } from "@/state/loading";
 
 const state = getState();
 const currentMonth = getLocalMonth(new Date().toISOString());
@@ -156,16 +154,17 @@ const loadMonth = async () => withLoading(async () => {
   if (month === "") {
     return;
   }
-  try {
-    localChunks.value = await dbGetChunks();
-    if (!isAvailable(month)) {
-      selectedMonth.value = months.value.find(isAvailable) ?? month;
-      return;
-    }
-    if (state.isOnline) {
-      await loadMoreTransactionChunks(getManifest(), [month], Infinity);
-    }
-  } finally {}
+
+  localChunks.value = await dbGetChunks();
+
+  if (!isAvailable(month)) {
+    selectedMonth.value = months.value.find(isAvailable) ?? month;
+    return;
+  }
+
+  if (state.isOnline) {
+    await loadMoreTransactionChunks(getManifest(), [month], Infinity);
+  }
 });
 
 watch(

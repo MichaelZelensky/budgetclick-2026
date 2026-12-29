@@ -106,14 +106,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { Bar } from "vue-chartjs";
-import {
-  BarElement,
-  CategoryScale,
-  Chart as ChartJS,
-  Legend,
-  LinearScale,
-  Tooltip,
-} from "chart.js";
+import "@/gui/ui/ChartJS";
 import DashboardWidget from "@/gui/views/dashboard/DashboardWidget.vue";
 import LiteSelect from "@/gui/ui/lite-select/LiteSelect.vue";
 import RefreshIcon from "@/gui/ui/icons/Refresh.vue";
@@ -123,14 +116,6 @@ import { getState } from "@/state/state";
 import type { Option } from "@/gui/ui/lite-select/LiteSelect.types";
 import { rebuildBalances } from "@/balance";
 import { getDefaultCurrency } from "@/utils/account";
-
-ChartJS.register(
-  BarElement,
-  CategoryScale,
-  Legend,
-  LinearScale,
-  Tooltip,
-);
 
 type StatisticsMetric = "income" | "outcome" | "balance";
 
@@ -310,7 +295,7 @@ const cancelRecalculate = (): void => {
 }
 
 .chart {
-  @apply tw-h-40 tw-w-full;
+  @apply tw-h-60 tw-w-full;
 }
 
 .currency-code {
@@ -327,5 +312,9 @@ const cancelRecalculate = (): void => {
 
 .currency-code-missing {
   @apply tw-bg-red-500/20 tw-text-red-400;
+}
+
+.statistics-chart {
+  height: 400px;
 }
 </style>
