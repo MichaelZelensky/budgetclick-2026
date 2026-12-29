@@ -20,11 +20,9 @@
       <LiteInputField v-model="settings.clientId" />
     </label>
 
-    <p v-if="settings.clientId !== '-'" class="tw-text-sm tw-text-zinc-500 tw-mb-4">
-      <em>
-        Memorize or write down this Client ID. You can enter it again after
-        reinstalling the application to restore this client identity.
-      </em>
+    <p v-if="settings.clientId !== '-'" class="tw-text-sm tw-text-zinc-400 tw-mb-4">
+      Memorize or write down this Client ID. You can enter it again after
+      reinstalling the application to restore this client identity.
     </p>
 
     <p v-else>
@@ -99,7 +97,9 @@
       @close="showResetModal = false"
     >
       <InlineAlert variant="warning">
-        Warning: All data will be permanently deleted. Export your data first if you may need it later. Continue?
+        <span v-if="settings.clientOnly">You are about to reset data on this device.</span>
+        <span v-else>You are about to reset data <strong>both locally and on the storage</strong>.</span>
+        This is irreversible. Export first if necessary.
       </InlineAlert>
     </Modal>
 

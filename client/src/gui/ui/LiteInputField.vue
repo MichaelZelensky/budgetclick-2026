@@ -1,7 +1,7 @@
 <template>
   <div class="tw-mb-2">
     <input
-      class="tw-w-full"
+      class="tw-w-full disabled:tw-text-gray-400"
       :class="{ '!tw-border-red-500': error }"
       ref="inputElement"
       v-model="displayValue"
