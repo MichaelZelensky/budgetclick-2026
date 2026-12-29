@@ -1,11 +1,15 @@
 <template>
   <header class="tw-relative tw-flex tw-h-8 tw-shrink-0 tw-items-center tw-border-b tw-border-zinc-700 tw-bg-zinc-900 tw-px-4">
     <RouterLink
-      class="tw-text-lg tw-font-bold tw-text-sky-600 hover:tw-text-sky-600 tw-no-underline"
+      class="tw-flex tw-items-center tw-gap-2 tw-text-lg tw-text-blue-400 hover:tw-text-blue-400 tw-no-underline tw-tracking-wide"
       to="/"
+      aria-label="BudgetClick"
     >
-      BudgetClick
+      <img class="tw-h-5 tw-w-5" src="/favicon.ico" alt="" />
+      <span class="tw-hidden md:tw-inline">BudgetClick</span>
     </RouterLink>
+
+    <div id="header-tabs" class="tw-ml-3 tw-flex tw-h-full md:tw-hidden" />
 
     <div class="tw-ml-auto tw-flex tw-items-center tw-gap-3">
       <OfflineIndicator />

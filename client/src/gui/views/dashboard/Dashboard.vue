@@ -1,5 +1,18 @@
 <template>
   <main class="tw-flex tw-h-full tw-min-h-0 tw-flex-col">
+    <Teleport v-if="isActive" to="#header-tabs">
+      <button
+        v-for="x in TABS"
+        :key="x"
+        type="button"
+        class="tw-cursor-pointer tw-border-0 tw-border-b-2 tw-border-solid tw-bg-transparent tw-px-2 tw-text-sm"
+        :class="selectedTab === x ? 'tw-border-sky-600 tw-text-sky-600' : 'tw-border-transparent tw-text-zinc-300'"
+        @click="selectedTab = x"
+      >
+        {{ x }}
+      </button>
+    </Teleport>
+
     <div class="tw-hidden tw-h-full tw-min-h-0 md:tw-flex">
       <div
         class="tw-min-w-0 tw-overflow-auto"
@@ -36,52 +49,50 @@
     </div>
 
     <div class="tw-flex tw-h-full tw-min-h-0 tw-flex-1 tw-overflow-hidden md:tw-hidden">
-      <LiteTabs :key="tabsVersion" :default-selected="tabsVersion > 0 ? 'Actions' : 'Records'">
-        <Tab label="Records" padding="none">
-          <Spreadsheet
-            :clear-selection="selectionVersion"
-            @selection-change="selectedTransaction = $event"
-            @create="showCreateRecord"
+      <div v-show="selectedTab === 'Records'" class="tw-min-w-0 tw-flex-1 tw-overflow-auto">
+        <Spreadsheet
+          :clear-selection="selectionVersion"
+          @selection-change="selectedTransaction = $event"
+          @create="showCreateRecord"
+        />
+      </div>
+
+      <div v-show="selectedTab === 'Actions'" class="tw-min-w-0 tw-flex-1 tw-overflow-auto tw-p-2">
+        <DashboardGrid auto-rows="auto">
+          <EditRecord
+            v-if="selectedTransaction"
+            :transaction="selectedTransaction"
+            @new="startNewRecord"
           />
-        </Tab>
+          <CreateRecord v-else />
 
-        <Tab label="Actions">
-          <DashboardGrid auto-rows="auto">
-            <EditRecord
-              v-if="selectedTransaction"
-              :transaction="selectedTransaction"
-              @new="startNewRecord"
-            />
-            <CreateRecord v-else />
-
-            <Statistics />
-          </DashboardGrid>
-        </Tab>
-      </LiteTabs>
+          <Statistics />
+        </DashboardGrid>
+      </div>
     </div>
   </main>
 </template>
 
 <script setup lang="ts">
-import { onActivated, onBeforeUnmount, ref, watch } from "vue";
+import { onActivated, onBeforeUnmount, onDeactivated, ref, watch } from "vue";
 
 import CreateRecord from "@/gui/views/dashboard/record/CreateRecord.vue";
 import EditRecord from "@/gui/views/dashboard/record/EditRecord.vue";
 import DashboardGrid from "@/gui/views/dashboard/DashboardGrid.vue";
 import Spreadsheet from "@/gui/views/dashboard/spreadsheet/Spreadsheet.vue";
 import Statistics from "@/gui/views/dashboard/Statistics.vue";
-import LiteTabs from "@/gui/ui/tabs/LiteTabs.vue";
-import Tab from "@/gui/ui/tabs/Tab.vue";
 import { getState } from "@/state/state";
 import { blockOnRemoteChanges } from "@/sync";
 import type { Transaction } from "@/types/data/Transaction";
 
+const TABS = ["Records", "Actions"] as const;
 const state = getState();
 const leftWidth = ref(65);
 const selectedTransaction = ref<Transaction | null>(null);
 const selectionVersion = ref(0);
 const actionsPanel = ref<HTMLElement | null>(null);
-const tabsVersion = ref(0);
+const selectedTab = ref<(typeof TABS)[number]>("Records");
+const isActive = ref(false);
 
 watch(selectedTransaction, x => {
   if (x !== null) {
@@ -103,7 +114,12 @@ watch(() => state.sync.syncVersion, () => {
 });
 
 onActivated(() => {
+  isActive.value = true;
   void blockOnRemoteChanges({ withCooldown: false });
+});
+
+onDeactivated(() => {
+  isActive.value = false;
 });
 
 const startNewRecord = () => {
@@ -117,7 +133,7 @@ const showCreateRecord = () => {
   if (actionsPanel.value?.offsetParent) {
     actionsPanel.value.querySelector<HTMLElement>("input, select, textarea")?.focus();
   } else {
-    tabsVersion.value++;
+    selectedTab.value = "Actions";
   }
 };
 
