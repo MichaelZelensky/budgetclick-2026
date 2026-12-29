@@ -4,15 +4,6 @@
 
     <h2>Setup complete</h2>
 
-    <InlineAlert
-      v-if="isExistingStorage && currencies.length > 1"
-      variant="warning"
-    >
-      The default currency is {{ defaultCurrency }}. It is used for total statistics. To change it, edit an account
-      in another currency in <RouterLink to="/accounts">Accounts</RouterLink>, tick Default currency, and then rebuild
-      statistics on the Dashboard.
-    </InlineAlert>
-
     <p class="tw-mt-4">
       BudgetClick is ready to use.
     </p>
@@ -21,24 +12,34 @@
       Your data exists only in this browser. Export backups regularly from <RouterLink to="/settings">Settings</RouterLink>.
     </p>
 
-    <p class="tw-mt-4">
+    <p class="tw-mt-4" v-if="!isExistingStorage">
       Keep your recovery information somewhere safe. Your passphrase cannot
       be recovered by BudgetClick.
     </p>
 
     <ButtonGroup class="tw-mt-4">
-      <LiteButton @click="dashboard" variant="primary">
+      <LiteButton @click="router.push('/');" variant="primary">
         Dashboard
       </LiteButton>
 
-      <LiteButton @click="help" type="link">
+      <LiteButton @click="router.push('/help')" type="link">
         Help
       </LiteButton>
 
-      <LiteButton @click="printRecoveryInformation" type="link">
+      <LiteButton v-if="!isExistingStorage" @click="printRecoveryInformation" type="link">
         Print recovery sheet
       </LiteButton>
     </ButtonGroup>
+
+    <InlineAlert
+      v-if="isExistingStorage && currencies.length > 1"
+      variant="warning"
+      class="tw-mt-8"
+    >
+      The default currency is {{ defaultCurrency }}. It is used for total statistics. To change it, edit an account
+      in another currency in <RouterLink to="/accounts">Accounts</RouterLink>, tick Default currency, and then rebuild
+      statistics on the Dashboard.
+    </InlineAlert>
 
     <RecoverySheet
       :storage="storage"
@@ -75,14 +76,6 @@ const currencies = computed(() => [
 ]);
 const defaultCurrency = getDefaultCurrency();
 const isExistingStorage = setupState.storageMode === "existing";
-
-const dashboard = () => {
-  router.push("/");
-};
-
-const help = () => {
-  router.push("/help");
-};
 
 const printRecoveryInformation = () => {
   window.print();
