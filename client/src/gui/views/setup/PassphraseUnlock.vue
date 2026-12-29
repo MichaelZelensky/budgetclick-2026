@@ -26,6 +26,10 @@
       <LiteButton @click="unlock" variant="primary">
         Continue
       </LiteButton>
+
+      <LiteButton @click="router.push(getSettings().clientOnly ? '/setup/before-you-start' : '/setup/storage')">
+        Back
+      </LiteButton>
     </ButtonGroup>
   </main>
 </template>

@@ -6,6 +6,7 @@ import { ReferenceDataKey } from "@/types/AppState";
 import { encodeData } from "@/utils/data";
 
 export const currentTermsVersion = "1.0.0";
+const setupSteps = ["/setup/before-you-start", "/setup/client-id", "/setup/storage"];
 
 export const saveInitialStorageObjects = async (): Promise<void> => {
   const state = getState();
@@ -60,4 +61,15 @@ export const getRequiredSetupRoute = async (): Promise<string | null> => {
     return "/setup/account";
   }
   return null;
+};
+
+export const canReturnToSetupRoute = (path: string, requiredRoute: string | null) => {
+  if (requiredRoute === null) {
+    return false;
+  }
+  if (requiredRoute.startsWith("/setup/passphrase-")) {
+    const steps = getState().settings?.clientOnly ? setupSteps.slice(0, 1) : setupSteps;
+    return steps.includes(path);
+  }
+  return setupSteps.slice(0, Math.max(setupSteps.indexOf(requiredRoute), 0)).includes(path);
 };

@@ -24,9 +24,13 @@
       <LiteButton @click="checkStorage" variant="primary">
         Continue
       </LiteButton>
+
+      <LiteButton @click="router.push('/setup/client-id')">
+        Back
+      </LiteButton>
     </ButtonGroup>
 
-    <div class="tw-mt-8 tw-rounded tw-border tw-border-zinc-700 tw-bg-zinc-800 tw-p-4 tw-text-sm">
+    <InlineAlert variant="info" class="tw-mt-8">
       <p class="tw-font-semibold tw-text-zinc-200">
         <span class="tw-text-amber-400" aria-hidden="true">★</span>
         No bucket yet?
@@ -43,7 +47,7 @@
           Join the Premium waitlist
         </a>
       </p>
-    </div>
+    </InlineAlert>
   </main>
 </template>
 

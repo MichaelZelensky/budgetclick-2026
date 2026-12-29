@@ -36,9 +36,12 @@
         Set passphrase
       </LiteButton>
 
+      <LiteButton @click="router.push(getSettings().clientOnly ? '/setup/before-you-start' : '/setup/storage')">
+        Back
+      </LiteButton>
     </ButtonGroup>
 
-    <InlineAlert variant="warning" class="tw-mt-6">
+    <InlineAlert variant="info" class="tw-mt-8">
       <p>
         <template v-if="getSettings().clientOnly">
           Keep your passphrase secret and safe. If you lose it, your data may be lost.
@@ -50,24 +53,21 @@
       <p>
         Any passphrase works. For a strong one, use several unrelated words. Capitals, numbers and symbols also help.
       </p>
-      <p>
-        We strongly recommend printing or securely saving your recovery information.
-      </p>
+      <div class="tw-mt-8">
+        <div class="tw-flex tw-gap-2" aria-hidden="true">
+          <span
+            v-for="segment in 3"
+            :key="segment"
+            class="tw-h-2 tw-flex-1 tw-rounded-full"
+            :class="segment <= strength.level ? strength.barClass : 'tw-bg-zinc-700'"
+          />
+        </div>
+        <p class="tw-mt-2 tw-text-zinc-400">
+          Passphrase strength: {{ strength.label || "n/a" }}
+        </p>
+      </div>
     </InlineAlert>
 
-    <div class="tw-mt-8">
-      <div class="tw-flex tw-gap-2" aria-hidden="true">
-        <span
-          v-for="segment in 3"
-          :key="segment"
-          class="tw-h-2 tw-flex-1 tw-rounded-full"
-          :class="segment <= strength.level ? strength.barClass : 'tw-bg-zinc-700'"
-        />
-      </div>
-      <p class="tw-mt-2 tw-text-zinc-400">
-        Passphrase strength: {{ strength.label }}
-      </p>
-    </div>
 
     <Modal
       v-if="showWarning"

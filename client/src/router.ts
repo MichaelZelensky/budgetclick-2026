@@ -1,5 +1,5 @@
 ﻿import { createRouter, createWebHashHistory } from "vue-router";
-import { getRequiredSetupRoute } from "@/setup";
+import { canReturnToSetupRoute, getRequiredSetupRoute } from "@/setup";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 
 export const router = createRouter({
@@ -152,7 +152,7 @@ router.beforeEach(async to => {
     return requiredRoute === null ? true : requiredRoute;
   }
   if (to.path.startsWith("/setup/")) {
-    return requiredRoute === to.path ? true : requiredRoute ?? "/";
+    return requiredRoute === to.path || canReturnToSetupRoute(to.path, requiredRoute) ? true : requiredRoute ?? "/";
   }
   if (requiredRoute !== null && requiredRoute !== to.path) {
     return requiredRoute;

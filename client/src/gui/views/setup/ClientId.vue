@@ -27,6 +27,10 @@
       <LiteButton @click="save" variant="primary">
         Continue
       </LiteButton>
+
+      <LiteButton @click="router.push('/setup/before-you-start')">
+        Back
+      </LiteButton>
     </ButtonGroup>
   </main>
 </template>
