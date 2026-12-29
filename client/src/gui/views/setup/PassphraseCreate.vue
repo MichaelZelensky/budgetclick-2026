@@ -4,20 +4,11 @@
 
     <h2>Set passphrase</h2>
 
-    <InlineAlert variant="warning">
-      <template v-if="getSettings().clientOnly">
-        Keep your passphrase secret and safe. If you lose it, your data may be lost.
-      </template>
-      <template v-else>
-        Keep your storage path and passphrase secret. If you lose either of them, your data will be lost.
-      </template>
-    </InlineAlert>
-
     <p class="tw-mt-4">
       Your passphrase encrypts and decrypts BudgetClick storage. It is never stored by BudgetClick.
     </p>
 
-    <label class="tw-mt-4 tw-block">
+    <label class="tw-mt-6 tw-block">
       Passphrase
       <LiteInputField
         v-model="passphrase"
@@ -40,16 +31,43 @@
       </span>
     </label>
 
-    <p class="tw-mt-4">
-      We strongly recommend printing or securely saving your recovery information.
-    </p>
-
-    <ButtonGroup class="tw-mt-4">
+    <ButtonGroup class="tw-mt-6">
       <LiteButton @click="save" variant="primary">
         Set passphrase
       </LiteButton>
 
     </ButtonGroup>
+
+    <InlineAlert variant="warning" class="tw-mt-6">
+      <p>
+        <template v-if="getSettings().clientOnly">
+          Keep your passphrase secret and safe. If you lose it, your data may be lost.
+        </template>
+        <template v-else>
+          Keep your storage path and passphrase secret. If you lose either of them, your data will be lost.
+        </template>
+      </p>
+      <p>
+        Any passphrase works. For a strong one, use several unrelated words. Capitals, numbers and symbols also help.
+      </p>
+      <p>
+        We strongly recommend printing or securely saving your recovery information.
+      </p>
+    </InlineAlert>
+
+    <div class="tw-mt-8">
+      <div class="tw-flex tw-gap-2" aria-hidden="true">
+        <span
+          v-for="segment in 3"
+          :key="segment"
+          class="tw-h-2 tw-flex-1 tw-rounded-full"
+          :class="segment <= strength.level ? strength.barClass : 'tw-bg-zinc-700'"
+        />
+      </div>
+      <p class="tw-mt-2 tw-text-zinc-400">
+        Passphrase strength: {{ strength.label }}
+      </p>
+    </div>
 
     <Modal
       v-if="showWarning"
@@ -97,6 +115,12 @@ import { showError } from "@/state/error";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import { saveInitialStorageObjects } from "@/setup";
 
+const characterPools = [
+  { pattern: /\p{Ll}/u, size: 26 },
+  { pattern: /\p{Lu}/u, size: 26 },
+  { pattern: /\p{Nd}/u, size: 10 },
+  { pattern: /[^\p{Ll}\p{Lu}\p{Nd}]/u, size: 33 },
+];
 const router = useRouter();
 const passphrase = ref("");
 const confirmation = ref("");
@@ -104,6 +128,20 @@ const salt = ref("");
 const storage = getSettings().storage;
 const showWarning = ref(false);
 const isSubmitted = ref(false);
+
+const strength = computed(() => {
+  const characters = Array.from(passphrase.value);
+  const poolSize = characterPools.filter(x => x.pattern.test(passphrase.value)).reduce((total, x) => total + x.size, 0);
+  const effectiveLength = Math.min(characters.length, new Set(characters).size * 2);
+  const bits = effectiveLength * Math.log2(poolSize || 1);
+  if (characters.length === 0) {
+    return { level: 0, label: "", barClass: "" };
+  }
+  if (bits < 60) {
+    return { level: 1, label: "Basic", barClass: "tw-bg-zinc-400" };
+  }
+  return bits < 80 ? { level: 2, label: "Good", barClass: "tw-bg-sky-500" } : { level: 3, label: "Strong", barClass: "tw-bg-green-600" };
+});
 
 const passphraseError = computed(() => isSubmitted.value && passphrase.value === "" ? "Passphrase is required" : undefined);
 
