@@ -46,12 +46,11 @@ import { initializeEncryptionKey } from "@/encryption/key";
 import { saveSalt } from "@/encryption/salt";
 import { initializeManifest, getManifest } from "@/manifest";
 import { initializeData } from "@/repository/data";
-import { getSettings, updateSettings } from "@/state/settings";
+import { getSettings } from "@/state/settings";
 import { getState } from "@/state/state";
 import { getSetupState } from "@/state/setup";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import { importRemoteData } from "@/sync";
-import { saveSettings } from "@/settings";
 import { migrateStorage } from "@/migrations/migrate";
 import { logger } from "@/logger";
 
@@ -89,13 +88,6 @@ const unlock = async () => {
     if (accountsStorage === null || accountsStorage.accounts.length === 0) {
       throw new Error("Accounts have not been initialized");
     }
-    const firstAccount = accountsStorage.accounts[0];
-    const settings = {
-      ...getSettings(),
-      defaultCurrency: firstAccount.currency,
-    };
-    updateSettings(settings);
-    saveSettings(settings);
     await saveSalt(setupState.remoteSalt);
     router.push("/setup/complete");
   } catch (exception) {

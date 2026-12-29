@@ -47,10 +47,9 @@ vi.mock("vue-router", () => ({
 
 vi.mock("@/state/settings", () => ({
   getSettings: () => ({
-    schemaVersion: 2,
+    schemaVersion: 3,
     clientId: "client-123",
     storage: "test-storage",
-    defaultCurrency: "-",
   }),
   updateSettings: mocks.updateSettings,
 }));
@@ -160,6 +159,7 @@ describe("setup UI", () => {
         description: "",
         currency: "USD",
         currentBalance: 100,
+        defaultCurrency: true,
         createdAt: "2026-09-01T00:00:00.000Z",
         updatedAt: "2026-09-01T00:00:00.000Z",
         isDeleted: false,
@@ -205,18 +205,14 @@ describe("setup UI", () => {
 
   describe("PassphraseCreate", () => {
     it("requires passphrase", async () => {
-      const { showError } = await import("@/state/error");
-
       const wrapper = mount(PassphraseCreate);
 
       await wrapper.find("button").trigger("click");
 
-      expect(showError).toHaveBeenCalledWith("Passphrase is required");
+      expect(wrapper.text()).toContain("Passphrase is required");
     });
 
     it("requires matching confirmation", async () => {
-      const { showError } = await import("@/state/error");
-
       const wrapper = mount(PassphraseCreate);
 
       await findInput(wrapper, 0).setValue("secret");
@@ -224,7 +220,7 @@ describe("setup UI", () => {
 
       await wrapper.find("button").trigger("click");
 
-      expect(showError).toHaveBeenCalledWith("Passphrases do not match");
+      expect(wrapper.text()).toContain("Passphrases do not match");
     });
 
     it("opens warning modal for a valid passphrase", async () => {
@@ -312,7 +308,7 @@ describe("setup UI", () => {
       expect(mocks.push).not.toHaveBeenCalled();
     });
 
-    it("imports remote data, initializes default currency, and completes setup", async () => {
+    it("imports remote data and completes setup", async () => {
       const remoteSalt = new Uint8Array([1, 2, 3]);
       const remoteManifest = new ArrayBuffer(8);
       const manifest = {
@@ -372,16 +368,8 @@ describe("setup UI", () => {
       expect(mocks.getManifest).toHaveBeenCalledOnce();
       expect(mocks.importRemoteData).toHaveBeenCalledWith(manifest);
       expect(state.manifest).toStrictEqual(manifest);
-      expect(mocks.updateSettings).toHaveBeenCalledWith(
-        expect.objectContaining({
-          defaultCurrency: "USD",
-        }),
-      );
-      expect(mocks.saveSettings).toHaveBeenCalledWith(
-        expect.objectContaining({
-          defaultCurrency: "USD",
-        }),
-      );
+      expect(mocks.updateSettings).not.toHaveBeenCalled();
+      expect(mocks.saveSettings).not.toHaveBeenCalled();
       expect(mocks.push).toHaveBeenCalledWith("/setup/complete");
 
       expect(mocks.initializeEncryptionKey.mock.invocationCallOrder[0])
