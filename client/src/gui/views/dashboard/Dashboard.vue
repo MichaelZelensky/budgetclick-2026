@@ -1,16 +1,19 @@
 <template>
   <main class="tw-flex tw-h-full tw-min-h-0 tw-flex-col">
     <Teleport v-if="isActive" to="#header-tabs">
-      <button
-        v-for="x in TABS"
+      <span
+        v-for="x in tabs"
         :key="x"
-        type="button"
-        class="tw-cursor-pointer tw-border-0 tw-border-b-2 tw-border-solid tw-bg-transparent tw-px-2 tw-text-sm"
+        class="tw-flex tw-cursor-pointer tw-items-center tw-border-0 tw-border-b-2 tw-border-solid tw-px-2 tw-text-sm"
         :class="selectedTab === x ? 'tw-border-sky-600 tw-text-sky-600' : 'tw-border-transparent tw-text-zinc-300'"
+        role="button"
+        tabindex="0"
         @click="selectedTab = x"
+        @keydown.enter="selectedTab = x"
+        @keydown.space.prevent="selectedTab = x"
       >
         {{ x }}
-      </button>
+      </span>
     </Teleport>
 
     <div class="tw-hidden tw-h-full tw-min-h-0 md:tw-flex">
@@ -85,13 +88,13 @@ import { getState } from "@/state/state";
 import { blockOnRemoteChanges } from "@/sync";
 import type { Transaction } from "@/types/data/Transaction";
 
-const TABS = ["Records", "Actions"] as const;
+const tabs = ["Records", "Actions"] as const;
 const state = getState();
 const leftWidth = ref(65);
 const selectedTransaction = ref<Transaction | null>(null);
 const selectionVersion = ref(0);
 const actionsPanel = ref<HTMLElement | null>(null);
-const selectedTab = ref<(typeof TABS)[number]>("Records");
+const selectedTab = ref<(typeof tabs)[number]>("Records");
 const isActive = ref(false);
 
 watch(selectedTransaction, x => {
