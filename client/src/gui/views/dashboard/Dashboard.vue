@@ -47,6 +47,7 @@
           <CreateRecord v-else />
 
           <Statistics />
+          <CategoryStatistics />
         </DashboardGrid>
       </div>
     </div>
@@ -68,8 +69,8 @@
             @new="startNewRecord"
           />
           <CreateRecord v-else />
-
           <Statistics />
+          <CategoryStatistics />
         </DashboardGrid>
       </div>
     </div>
@@ -84,6 +85,7 @@ import EditRecord from "@/gui/views/dashboard/record/EditRecord.vue";
 import DashboardGrid from "@/gui/views/dashboard/DashboardGrid.vue";
 import Spreadsheet from "@/gui/views/dashboard/spreadsheet/Spreadsheet.vue";
 import Statistics from "@/gui/views/dashboard/Statistics.vue";
+import CategoryStatistics from "@/gui/views/dashboard/CategoryStatistics.vue";
 import { getState } from "@/state/state";
 import { blockOnRemoteChanges } from "@/sync";
 import type { Transaction } from "@/types/data/Transaction";

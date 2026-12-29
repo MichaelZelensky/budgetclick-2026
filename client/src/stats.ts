@@ -6,6 +6,8 @@ import type { MonthlyStatistics, StatisticsStorage } from "@/types/storage/Stati
 import { saveStatisticsData } from "@/data-flow";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import { getDefaultCurrency } from "@/utils/account";
+import type { Transaction, TransactionDirection } from "@/types/data/Transaction";
+import { getLocalDatetime } from "@/utils/date";
 
 const getPairRates = (from: string, to: string) => {
   const rates = getState().referenceData.rates?.rates ?? [];
@@ -160,6 +162,41 @@ export const hasMissingCurrencyRates = (): boolean => {
       && account.currency !== defaultCurrency
       && !conversionChains.has(`${account.currency}/${defaultCurrency}`),
   );
+};
+
+export const calculateCategoryTotals = (transactions: Transaction[], direction: TransactionDirection, accountId: string) => {
+  buildConversionTable();
+  const state = getState();
+  const accounts = state.referenceData.accounts?.accounts ?? [];
+  const categories = state.referenceData.categories?.categories ?? [];
+  const defaultCurrency = getDefaultCurrency();
+  const today = getLocalDatetime(new Date().toISOString()).slice(0, 10);
+  const totals = new Map<string, { name: string; amount: number }>();
+  for (const transaction of transactions) {
+    if (
+      transaction.isDeleted
+      || transaction.direction !== direction
+      || (accountId !== "total" && transaction.accountId !== accountId)
+      || (!transaction.isActual && getLocalDatetime(transaction.datetime).slice(0, 10) < today)
+    ) {
+      continue;
+    }
+    const account = accounts.find(x => x.id === transaction.accountId);
+    if (account === undefined) {
+      continue;
+    }
+    const rate = accountId === "total"
+      ? getCurrencyRate(account.currency, defaultCurrency, transaction.datetime)
+      : 1;
+    const category = categories.find(x => x.id === transaction.categoryId);
+    const key = category?.id ?? "";
+    totals.set(key, {
+      name: category?.name ?? "Uncategorized",
+      amount: (totals.get(key)?.amount ?? 0) + transaction.amount * rate,
+    });
+  }
+
+  return [...totals.values()].sort((a, b) => b.amount - a.amount);
 };
 
 const calculateMonthlyStatistics = (
