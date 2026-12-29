@@ -18,6 +18,7 @@
         v-model="passphrase"
         type="password"
         autocomplete="off"
+        :error="passphraseError"
       />
     </label>
 
@@ -30,7 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import InlineAlert from "@/gui/ui/InlineAlert.vue";
@@ -53,10 +54,14 @@ import { logger } from "@/logger";
 const router = useRouter();
 const passphrase = ref("");
 const error = ref<string | null>(null);
+const isSubmitted = ref(false);
+
+const passphraseError = computed(() => isSubmitted.value && passphrase.value === "" ? "Passphrase is required" : undefined);
 
 const unlock = async () => {
-  if (passphrase.value.length === 0) {
-    error.value = "Passphrase is required";
+  isSubmitted.value = true;
+  if (passphraseError.value !== undefined) {
+    error.value = null;
     return;
   }
   const setupState = getSetupState();

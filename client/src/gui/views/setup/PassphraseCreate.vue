@@ -23,6 +23,7 @@
         v-model="passphrase"
         type="password"
         autocomplete="off"
+        :error="passphraseError"
       />
     </label>
 
@@ -32,6 +33,7 @@
         v-model="confirmation"
         type="password"
         autocomplete="off"
+        :error="confirmationError"
       />
       <span v-if="confirmation.length > 0 && passphrase === confirmation" class="tw-text-green-600">
         ✓ Passphrases match
@@ -75,7 +77,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import InlineAlert from "@/gui/ui/InlineAlert.vue";
@@ -101,15 +103,23 @@ const confirmation = ref("");
 const salt = ref("");
 const storage = getSettings().storage;
 const showWarning = ref(false);
+const isSubmitted = ref(false);
+
+const passphraseError = computed(() => isSubmitted.value && passphrase.value === "" ? "Passphrase is required" : undefined);
+
+const confirmationError = computed(() => {
+  if (!isSubmitted.value) {
+    return undefined;
+  }
+  if (confirmation.value === "") {
+    return "Passphrase confirmation is required";
+  }
+  return passphrase.value !== confirmation.value ? "Passphrases do not match" : undefined;
+});
 
 const save = () => {
-  if (passphrase.value.length === 0) {
-    showError("Passphrase is required");
-    return;
-  }
-
-  if (passphrase.value !== confirmation.value) {
-    showError("Passphrases do not match");
+  isSubmitted.value = true;
+  if (passphraseError.value !== undefined || confirmationError.value !== undefined) {
     return;
   }
 

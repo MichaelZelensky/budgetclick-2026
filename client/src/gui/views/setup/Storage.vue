@@ -10,7 +10,7 @@
 
     <label class="tw-mt-4 tw-block">
       Storage
-      <LiteInputField v-model="storage" placeholder="https://BUCKET_NAME.s3.REGION.amazonaws.com/" />
+      <LiteInputField v-model="storage" placeholder="https://BUCKET_NAME.s3.REGION.amazonaws.com/" :error="storageError" />
     </label>
 
     <p class="tw-mt-2 tw-text-sm">
@@ -48,7 +48,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import InlineAlert from "@/gui/ui/InlineAlert.vue";
@@ -70,10 +70,14 @@ const storageHelpUrl = siteLink("/docs#storage", "setup_storage_help");
 const router = useRouter();
 const storage = ref(getSettings().storage === "-" ? "" : getSettings().storage);
 const error = ref<string | null>(null);
+const isSubmitted = ref(false);
+
+const storageError = computed(() => isSubmitted.value && storage.value.trim() === "" ? "Storage path is required" : undefined);
 
 const checkStorage = async () => {
-  if (storage.value.trim().length === 0) {
-    error.value = "Storage path is required";
+  isSubmitted.value = true;
+  if (storageError.value !== undefined) {
+    error.value = null;
     return;
   }
 

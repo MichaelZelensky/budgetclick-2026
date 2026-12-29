@@ -13,7 +13,7 @@
 
     <label class="tw-mt-4 tw-block">
       Client ID
-      <LiteInputField v-model="clientId" />
+      <LiteInputField v-model="clientId" :error="clientIdError" />
     </label>
 
     <p class="tw-mt-4">
@@ -32,23 +32,25 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
 import LiteInputField from "@/gui/ui/LiteInputField.vue";
 import SetupProgress from "@/gui/SetupProgress.vue";
 import { generateClientId } from "@/client-id";
-import { showError } from "@/state/error";
 import { getSettings, updateSettings } from "@/state/settings";
 import { saveSettings } from "@/settings";
 
 const router = useRouter();
 const clientId = ref(getSettings().clientId === "-" ? "" : getSettings().clientId);
+const isSubmitted = ref(false);
+
+const clientIdError = computed(() => isSubmitted.value && clientId.value.trim() === "" ? "Client ID is required" : undefined);
 
 const save = () => {
-  if (clientId.value.trim().length === 0) {
-    showError("Client ID is required");
+  isSubmitted.value = true;
+  if (clientIdError.value !== undefined) {
     return;
   }
 
