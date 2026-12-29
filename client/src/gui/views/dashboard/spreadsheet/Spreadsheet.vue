@@ -285,6 +285,14 @@ const scrollToDate = async (date: string) => {
   }
 };
 
+const jumpToDate = async (date: string) => {
+  await nextTick();
+  const row = findRowByDate(date);
+  if (row) {
+    jumpToRow(row.id);
+  }
+};
+
 const showTransaction = async (id: string) => {
   const transaction = findTransaction(id);
   if (!transaction) {
@@ -312,11 +320,7 @@ const selectDate = async (date: string) => {
   if (!isFiltering.value) {
     await jumpToMonth(date.slice(0, 7));
   }
-  await nextTick();
-  const row = findRowByDate(date);
-  if (row) {
-    jumpToRow(row.id);
-  }
+  await jumpToDate(date);
 };
 
 const openFilter = () => {
@@ -346,6 +350,6 @@ watch(() => props.clearSelection, () => applySelection(null));
 
 onMounted(async () => {
   await ensureLoaded();
-  await scrollToDate(currentDate);
+  await jumpToDate(currentDate);
 });
 </script>

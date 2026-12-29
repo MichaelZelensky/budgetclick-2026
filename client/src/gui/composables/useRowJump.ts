@@ -7,6 +7,7 @@ export const useRowJump = (getRows: () => { id: string }[], scrollToRow: (id: st
   const blinkId = ref<string | null>(null);
   let blinkTimerId: number | undefined;
   let visibleRowCount = 0;
+  let pendingId: string | undefined;
 
   const findRowIndex = (id: string) => getRows().findIndex(x => x.id === id);
 
@@ -27,16 +28,25 @@ export const useRowJump = (getRows: () => { id: string }[], scrollToRow: (id: st
     }, blinkStepMs);
   };
 
+  const scrollWithOffset = (id: string) => {
+    const index = findRowIndex(id);
+    if (index !== -1) {
+      scrollToRow(getRows()[Math.max(0, index - Math.floor(visibleRowCount / 3))].id);
+    }
+  };
+
   const setVisibleRange = (firstId: string, lastId: string) => {
     visibleRowCount = findRowIndex(lastId) - findRowIndex(firstId) + 1;
+    if (pendingId) {
+      const id = pendingId;
+      pendingId = undefined;
+      scrollWithOffset(id);
+    }
   };
 
   const jumpToRow = (id: string) => {
-    const index = findRowIndex(id);
-    if (index === -1) {
-      return;
-    }
-    scrollToRow(getRows()[Math.max(0, index - Math.floor(visibleRowCount / 3))].id);
+    pendingId = visibleRowCount ? undefined : id;
+    scrollWithOffset(id);
     blinkRow(id);
   };
 
