@@ -1,9 +1,11 @@
 ﻿import { createApp } from "vue";
 import { registerSW } from "virtual:pwa-register";
 import App from "@/gui/App.vue";
+import SpinnerOverlay from "@/gui/ui/overlays/SpinnerOverlay.vue";
 import { initializeApplication } from "@/init";
 import { logger } from "@/logger.js";
 import { router } from "@/router";
+import { withLoading } from "@/state/loading";
 import { isRemoteChangesError } from "@/sync";
 import "@/styles/main.scss";
 
@@ -20,7 +22,10 @@ registerSW({
 });
 
 const main = async () => {
-  await initializeApplication();
+  const splash = createApp(SpinnerOverlay, { noText: true });
+  splash.mount("#app");
+  await withLoading(initializeApplication);
+  splash.unmount();
   const app = createApp(App).use(router);
   app.config.errorHandler = error => {
     if (!isRemoteChangesError(error)) {
