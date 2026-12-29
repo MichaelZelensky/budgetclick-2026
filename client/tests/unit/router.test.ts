@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { router } from "@/router";
 import { getRequiredSetupRoute } from "@/setup";
 
-vi.mock("@/setup", () => ({
+vi.mock("@/setup", async importOriginal => ({
+  ...await importOriginal<typeof import("@/setup")>(),
   getRequiredSetupRoute: vi.fn(),
 }));
 
@@ -55,12 +56,28 @@ describe("router", () => {
       expect(router.currentRoute.value.path).toBe("/setup/storage");
     });
 
-    it("redirects an incorrect setup route to the required setup route", async () => {
+    it("redirects a later setup route to the required setup route", async () => {
+      mockedGetRequiredSetupRoute.mockResolvedValue("/setup/client-id");
+
+      await router.push("/setup/storage");
+
+      expect(router.currentRoute.value.path).toBe("/setup/client-id");
+    });
+
+    it("allows returning to an earlier setup route", async () => {
       mockedGetRequiredSetupRoute.mockResolvedValue("/setup/storage");
 
       await router.push("/setup/client-id");
 
-      expect(router.currentRoute.value.path).toBe("/setup/storage");
+      expect(router.currentRoute.value.path).toBe("/setup/client-id");
+    });
+
+    it("blocks returning to an earlier setup route after storage is initialized", async () => {
+      mockedGetRequiredSetupRoute.mockResolvedValue("/setup/account");
+
+      await router.push("/setup/storage");
+
+      expect(router.currentRoute.value.path).toBe("/setup/account");
     });
 
     it("redirects setup routes to the application when setup is complete", async () => {
