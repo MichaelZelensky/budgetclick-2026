@@ -63,9 +63,9 @@
           <strong>Warning:</strong> This is the point of no return. After you continue, your data will be encrypted with this passphrase. If you lose the passphrase, your data may be permanently lost.
         </p>
       </InlineAlert>
-      <LiteButton @click="printRecoveryInformation" type="link">
+      <a href="#" @click.prevent="printRecoveryInformation">
         Print recovery sheet
-      </LiteButton>
+      </a>
     </Modal>
 
     <RecoverySheet

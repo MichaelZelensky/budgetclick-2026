@@ -17,9 +17,9 @@
     </label>
 
     <p class="tw-mt-4">
-      <LiteButton @click="clientId = generateClientId()" type="link">
+      <a href="#" @click.prevent="clientId = generateClientId()">
         Generate
-      </LiteButton>
+      </a>
       or use an existing Client ID. This is used to identify your client instance if you reinstall the application.
     </p>
 
