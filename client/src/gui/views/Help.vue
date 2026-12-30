@@ -351,7 +351,7 @@
       </li>
       <li>
         <strong>Account</strong> — the account associated with the transaction.
-        The first available account is selected by default.
+        The last used account is selected by default.
       </li>
       <li>
         <strong>Description</strong> — a short description of the transaction,
@@ -393,8 +393,9 @@
     <p>
       Add files such as receipts, invoices, or other supporting documents.
       Multiple attachments are supported. Each attachment must be no larger
-      than 5 MB. Duplicate attachments with the same filename and file type
-      cannot be added to the same new record.
+      than 5 MB. Larger images are compressed automatically, except GIFs.
+      Duplicate attachments with the same filename and file type cannot be
+      added to the same new record.
     </p>
 
     <h3>Required fields</h3>
@@ -429,6 +430,17 @@
       If only some of the required transaction fields are missing, the record
       cannot be saved as a normal transaction. Complete the missing fields or
       use the document-only option when both Amount and Description are empty.
+    </p>
+
+    <h3>Quick record from a photo</h3>
+
+    <p>
+      Press the <strong>Add photo</strong> button (camera with a plus) below the
+      spreadsheet and take a photo. BudgetClick immediately creates an actual
+      expense with amount <strong>0</strong>, the current date and time, your
+      last used account, and the photo attached. The description is based on the
+      filename. Select the record later to fill in the details. On a desktop
+      browser, the button opens a file picker.
     </p>
 
     <p><a href="#" @click.prevent="scrollToTop">Back to top</a></p>
