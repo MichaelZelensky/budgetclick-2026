@@ -1,7 +1,7 @@
 import { computed, ref, shallowRef, type Ref } from "vue";
 import { useRouter } from "vue-router";
 import { startImageEditor } from "@/state/imageEditor";
-import { setLoadingOff, setLoadingOn } from "@/state/loading";
+import { withLoading } from "@/state/loading";
 
 type AttachmentBase = {
   id: string;
@@ -20,7 +20,7 @@ type Options<T extends AttachmentBase> = {
   replaceFile: (attachment: T, file: File) => void;
 };
 
-const maxAttachmentSize = 5 * 1024 * 1024;
+export const maxAttachmentSize = 5 * 1024 * 1024;
 const compressMaxDimension = 2048;
 const compressQuality = 0.8;
 const supportedImageTypes = [
@@ -95,6 +95,18 @@ export const compressImage = async (file: File): Promise<File> => {
   }
 };
 
+const compressOversizedImage = async (file: File) => {
+  if (file.size <= maxAttachmentSize || file.type === "image/gif" || !isSupportedImage(file.type)) {
+    return file;
+  }
+
+  try {
+    return await compressImage(file);
+  } catch {
+    return file;
+  }
+};
+
 export const useRecordAttachments = <T extends AttachmentBase>(
   options: Options<T>,
 ) => {
@@ -161,8 +173,7 @@ export const useRecordAttachments = <T extends AttachmentBase>(
       return;
     }
 
-    const loadingId = setLoadingOn();
-    try {
+    await withLoading(async () => {
       const file = await options.getFile(attachment);
       const compressedFile = await compressImage(file);
 
@@ -172,9 +183,7 @@ export const useRecordAttachments = <T extends AttachmentBase>(
       }
 
       options.replaceFile(attachment, compressedFile);
-    } finally {
-      setLoadingOff(loadingId);
-    }
+    });
   };
 
   const advanceOversizedImageQueue = (): void => {
@@ -201,27 +210,25 @@ export const useRecordAttachments = <T extends AttachmentBase>(
     }
 
     if (action === "compress") {
-      const loadingId = setLoadingOn();
+      void withLoading(async () => {
+        const compressedFile = await compressImage(file);
 
-      void compressImage(file)
-        .then(compressedFile => {
-          if (compressedFile.size >= file.size) {
-            showCompressNoGainModal.value = true;
-            return;
-          }
+        if (compressedFile.size >= file.size) {
+          showCompressNoGainModal.value = true;
+          return;
+        }
 
-          if (compressedFile.size <= maxAttachmentSize) {
-            addAttachment(compressedFile);
-            advanceOversizedImageQueue();
-            return;
-          }
+        if (compressedFile.size <= maxAttachmentSize) {
+          addAttachment(compressedFile);
+          advanceOversizedImageQueue();
+          return;
+        }
 
-          pendingOversizedImages.value = [
-            compressedFile,
-            ...pendingOversizedImages.value.slice(1),
-          ];
-        })
-        .finally(() => setLoadingOff(loadingId));
+        pendingOversizedImages.value = [
+          compressedFile,
+          ...pendingOversizedImages.value.slice(1),
+        ];
+      });
 
       return;
     }
@@ -251,7 +258,15 @@ export const useRecordAttachments = <T extends AttachmentBase>(
 
     await options.prepareAttachments?.();
 
-    const selectedFiles = Array.from(input.files);
+    const files = Array.from(input.files);
+    const selectedFiles = await withLoading(async () => {
+      const compressedFiles: File[] = [];
+      for (const file of files) {
+        compressedFiles.push(await compressOversizedImage(file));
+      }
+      return compressedFiles;
+    });
+
     const oversizedImages = selectedFiles.filter(
       file => file.size > maxAttachmentSize
         && supportedImageTypes.includes(file.type),

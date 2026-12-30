@@ -1,11 +1,14 @@
 import { getState } from "@/state/state";
-import { deleteAttachment, saveChunkData } from "@/data-flow";
+import { deleteAttachment, saveAttachment, saveChunkData, saveReferenceData } from "@/data-flow";
 import { updateStatistics } from "@/stats";
 import { updateBalance } from "@/balance";
 import type { Transaction, TransactionDirection } from "@/types/data/Transaction";
 import type { ChunkStorage } from "@/types/storage/ChunkStorage";
 import { generateEntityId } from "@/utils/entity";
-import { getLocalMonth } from "@/utils/date";
+import { getLocalDatetime, getLocalMonth } from "@/utils/date";
+import { findInitialAccount, markLastUsed } from "@/utils/account";
+import { encodeBlob } from "@/utils/data";
+import { ReferenceDataKey } from "@/types/AppState";
 
 export const descriptionMaxLength = 200;
 export const commentMaxLength = 2000;
@@ -89,6 +92,36 @@ export const createTransaction = async (
     transaction.direction === "in" ? transaction.amount : -transaction.amount,
   );
   return transaction.id;
+};
+
+export const saveLastUsedAccount = async (accountId: string) => {
+  const accountsStorage = getState().referenceData.accounts;
+  if (accountsStorage === null || accountsStorage.accounts.some(x => x.id === accountId && x.lastUsed)) {
+    return;
+  }
+  await saveReferenceData({
+    key: ReferenceDataKey.Accounts,
+    data: { ...accountsStorage, accounts: markLastUsed(accountsStorage.accounts, accountId) },
+  });
+};
+
+export const createPhotoTransaction = async (photo: File) => {
+  const accountId = findInitialAccount(getState().referenceData.accounts?.accounts ?? [])?.id;
+  if (accountId === undefined) {
+    throw new Error("Required fields are missing");
+  }
+  const attachmentId = generateEntityId("f").slice(2);
+  await saveAttachment(attachmentId, { name: photo.name, type: photo.type, data: encodeBlob(await photo.arrayBuffer()) });
+  const transactionId = await createTransaction({
+    direction: "out",
+    amount: 0,
+    accountId,
+    description: `File: ${photo.name}`,
+    datetime: getLocalDatetime(new Date().toISOString()),
+    attachments: [{ id: attachmentId }],
+  });
+  await saveLastUsedAccount(accountId);
+  return transactionId;
 };
 
 /**

@@ -16,6 +16,7 @@
 
     <a
       v-else
+      v-bind="$attrs"
       :href="href"
       :target="external ? '_blank' : '_self'"
       class="tw-cursor-pointer"

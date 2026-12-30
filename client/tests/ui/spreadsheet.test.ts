@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick, type PropType } from "vue";
 import { useTransactionFilter } from "@/gui/composables/useTransactionFilter";
+import { maxAttachmentSize } from "@/gui/composables/useRecordAttachments";
 import { getState, initializeState } from "@/state/state";
 import { setCreatedTransactionId } from "@/state/created-transaction";
 import Onboarding from "@/gui/views/dashboard/spreadsheet/Onboarding.vue";
@@ -18,6 +19,8 @@ const mocks = vi.hoisted(() => ({
   loadAllChunks: vi.fn(),
   dbGetChunks: vi.fn(),
   scrollToRow: vi.fn(),
+  createPhotoTransaction: vi.fn(),
+  compressImage: vi.fn(),
 }));
 
 vi.mock("@/manifest", () => ({
@@ -35,6 +38,16 @@ vi.mock("@/repository/transaction", () => ({
 
 vi.mock("@/sample-data", () => ({
   importSampleData: vi.fn(),
+}));
+
+vi.mock("@/transaction", async importOriginal => ({
+  ...await importOriginal<typeof import("@/transaction")>(),
+  createPhotoTransaction: mocks.createPhotoTransaction,
+}));
+
+vi.mock("@/gui/composables/useRecordAttachments", async importOriginal => ({
+  ...await importOriginal<typeof import("@/gui/composables/useRecordAttachments")>(),
+  compressImage: mocks.compressImage,
 }));
 
 const metadata = {
@@ -122,6 +135,13 @@ const mountSpreadsheet = (
   return { wrapper: mountWithStubs(), transactions };
 };
 
+const takePhoto = async (wrapper: ReturnType<typeof mount>, files: File[]) => {
+  const input = wrapper.find('input[type="file"]');
+  Object.defineProperty(input.element, "files", { value: files, configurable: true });
+  await input.trigger("change");
+  await flushPromises();
+};
+
 describe("Spreadsheet UI", () => {
   beforeEach(() => {
     initializeState();
@@ -133,6 +153,9 @@ describe("Spreadsheet UI", () => {
     mocks.loadAllChunks.mockResolvedValue({});
     mocks.dbGetChunks.mockReset();
     mocks.dbGetChunks.mockResolvedValue({});
+    mocks.createPhotoTransaction.mockReset();
+    mocks.createPhotoTransaction.mockResolvedValue("t_60");
+    mocks.compressImage.mockReset();
 
     getState().referenceData.accounts = {
       metadata,
@@ -192,6 +215,54 @@ describe("Spreadsheet UI", () => {
     await flushPromises();
 
     expect(mocks.scrollToRow).toHaveBeenLastCalledWith(transactions[60].id);
+  });
+
+  it("opens the camera from the add photo button", async () => {
+    const { wrapper } = mountSpreadsheet("later");
+    const input = wrapper.find('input[type="file"]');
+    const click = vi.spyOn(input.element as HTMLInputElement, "click");
+
+    await wrapper.find('a[aria-label="Add photo"]').trigger("click");
+
+    expect(input.attributes("accept")).toBe("image/*");
+    expect(input.attributes("capture")).toBe("environment");
+    expect(click).toHaveBeenCalledOnce();
+  });
+
+  it("creates a record from a taken photo and links to it", async () => {
+    const { wrapper, transactions } = mountSpreadsheet("later");
+    const photo = new File(["photo"], "image.jpg", { type: "image/jpeg" });
+
+    await takePhoto(wrapper, [photo]);
+
+    expect(mocks.createPhotoTransaction).toHaveBeenCalledWith(photo);
+    expect(mocks.compressImage).not.toHaveBeenCalled();
+
+    mocks.scrollToRow.mockReset();
+    await wrapper.findAll("a")[0].trigger("click");
+    await flushPromises();
+
+    expect(mocks.scrollToRow).toHaveBeenLastCalledWith(transactions[60].id);
+  });
+
+  it("compresses an oversized photo before creating the record", async () => {
+    const compressed = new File(["small"], "image.jpg", { type: "image/jpeg" });
+    mocks.compressImage.mockResolvedValue(compressed);
+    const { wrapper } = mountSpreadsheet("later");
+    const photo = new File([new Uint8Array(maxAttachmentSize + 1)], "image.jpg", { type: "image/jpeg" });
+
+    await takePhoto(wrapper, [photo]);
+
+    expect(mocks.compressImage).toHaveBeenCalledWith(photo);
+    expect(mocks.createPhotoTransaction).toHaveBeenCalledWith(compressed);
+  });
+
+  it("creates nothing when taking a photo is cancelled", async () => {
+    const { wrapper } = mountSpreadsheet("later");
+
+    await takePhoto(wrapper, []);
+
+    expect(mocks.createPhotoTransaction).not.toHaveBeenCalled();
   });
 
   it("goes to the selected date, not the start of its month", async () => {
