@@ -17,4 +17,8 @@ export const getVirtualWindow = (rowCount: number, scrollTop: number, viewportHe
 };
 
 export const useVirtualWindow = (rowCount: Ref<number>, scrollTop: Ref<number>, viewportHeight: Ref<number>, rowHeight: Ref<number>) =>
-  computed(() => getVirtualWindow(rowCount.value, scrollTop.value, viewportHeight.value, rowHeight.value));
+  computed<ReturnType<typeof getVirtualWindow>>(previous => {
+    const next = getVirtualWindow(rowCount.value, scrollTop.value, viewportHeight.value, rowHeight.value);
+    const isSame = previous && Object.entries(next).every(([key, value]) => previous[key as keyof typeof next] === value);
+    return isSame ? previous : next;
+  });

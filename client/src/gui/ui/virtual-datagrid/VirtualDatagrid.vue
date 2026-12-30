@@ -74,11 +74,15 @@ const { getColumnStyle, isFixedColumn, startResize } = useColumnResize(() => pro
 let pendingRowId: string | null = null;
 let resizeObserver: ResizeObserver | null = null;
 let scrollRequestCount = 0;
+let reportedFirst: TItem | null = null;
+let reportedLast: TItem | null = null;
 
 const reportVisibleRows = () => {
   const first = props.rows[virtualWindow.value.firstVisible];
   const last = props.rows[virtualWindow.value.lastVisible];
   if (viewportHeight.value > 0 && first && last) {
+    reportedFirst = first;
+    reportedLast = last;
     emit("visibleChange", first, last);
   }
 };
@@ -116,7 +120,10 @@ const scrollToRow = (id: string) => {
 
 const onScroll = () => {
   scrollTop.value = container.value?.scrollTop ?? 0;
-  reportVisibleRows();
+  const { firstVisible, lastVisible } = virtualWindow.value;
+  if (props.rows[firstVisible] !== reportedFirst || props.rows[lastVisible] !== reportedLast) {
+    reportVisibleRows();
+  }
 };
 
 const measureViewport = () => {

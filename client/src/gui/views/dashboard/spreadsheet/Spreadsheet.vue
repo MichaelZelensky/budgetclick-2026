@@ -120,7 +120,7 @@
 
 <script setup lang="ts">
 import Big from "big.js";
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch, type ComputedRef } from "vue";
 import VirtualDatagrid from "@/gui/ui/virtual-datagrid/VirtualDatagrid.vue";
 import Paperclip from "@/gui/ui/icons/Paperclip.vue";
 import Recurrence from "@/gui/ui/icons/ArrowRepeat.vue";
@@ -140,6 +140,8 @@ import type { SpreadsheetRow } from "@/gui/views/dashboard/spreadsheet/Spreadshe
 import type { TransactionFilter } from "@/gui/views/dashboard/spreadsheet/TransactionFilter.types";
 import type { VirtualDatagridColumn } from "@/gui/ui/virtual-datagrid/VirtualDatagrid.types";
 import { formatNumber } from "@/utils/number";
+
+type MonthRow = Omit<SpreadsheetRow, "balance" | "balanceValue"> & { decimals?: number };
 
 const emit = defineEmits<{
   selectionChange: [transaction: Transaction | null];
@@ -176,22 +178,18 @@ const isMonthPickerOpen = ref(false);
 const isFilterOpen = ref(false);
 const filterError = ref("");
 const visibleMonth = ref(currentDate.slice(0, 7));
-const { months, windowTransactions, isLoading, isLoadingEarlier, isLoadingLater, ensureLoaded, showRecords, jumpToMonth } = useMonthWindow();
+const { months, rangeMonths, isLoading, isLoadingEarlier, isLoadingLater, ensureLoaded, showRecords, jumpToMonth } = useMonthWindow();
 const { filter, isFiltering, applyFilter, clearFilter } = useTransactionFilter();
 const selectedLink = useTransactionLink(() => selectedId.value);
 const createdLink = useTransactionLink(getCreatedTransactionId);
 
-const selectedTransactions = computed<Transaction[]>(() => isFiltering.value
-  ? Object.values(state.chunks).flatMap(chunk => chunk.transactions).filter(transaction => !transaction.isDeleted)
-  : windowTransactions.value
-);
+const monthRows = new Map<string, ComputedRef<MonthRow[]>>();
+const rowCache = new WeakMap<MonthRow, SpreadsheetRow>();
 
-const transactions = computed<SpreadsheetRow[]>(() => {
-  const accounts = state.referenceData.accounts?.accounts ?? [];
-  const allTransactions = [...selectedTransactions.value].sort((a, b) =>
-    a.datetime.localeCompare(b.datetime),
-  );
-  const transactionBalances = new Map<string, number | string>();
+const shownMonths = computed(() => isFiltering.value ? Object.keys(state.chunks).sort() : rangeMonths.value);
+
+const transactionBalances = computed(() => {
+  const result = new Map<string, number | string>();
   const balances = new Map<string, Big>();
   const chunkTransactions = Object.values(state.chunks)
     .flatMap(chunk => chunk.transactions)
@@ -207,7 +205,7 @@ const transactions = computed<SpreadsheetRow[]>(() => {
         x => x.month === month && x.account === transaction.accountId,
       )?.startingBalance;
       if (startingBalance === undefined) {
-        transactionBalances.set(transaction.id, "");
+        result.set(transaction.id, "");
         continue;
       }
       balances.set(balanceKey, new Big(String(startingBalance)));
@@ -222,12 +220,18 @@ const transactions = computed<SpreadsheetRow[]>(() => {
         : new Big(String(transaction.amount)).neg(),
     );
     balances.set(balanceKey, balance);
-    transactionBalances.set(transaction.id, balance.toNumber());
+    result.set(transaction.id, balance.toNumber());
   }
-  return allTransactions
+  return result;
+});
+
+const createMonthRows = (month: string): MonthRow[] => {
+  const accounts = state.referenceData.accounts?.accounts ?? [];
+  return (state.chunks[month]?.transactions ?? [])
+    .filter(transaction => !transaction.isDeleted)
+    .sort((a, b) => a.datetime.localeCompare(b.datetime))
     .map(transaction => {
       const account = accounts.find(x => x.id === transaction.accountId);
-      const balance = transactionBalances.get(transaction.id);
       return {
         id: transaction.id,
         actual: transaction.isActual,
@@ -238,13 +242,39 @@ const transactions = computed<SpreadsheetRow[]>(() => {
         accountId: transaction.accountId,
         categoryId: transaction.categoryId ?? "",
         description: transaction.description,
-        balance: typeof balance === "number" ? formatNumber(balance, account?.decimals) : "",
-        balanceValue: typeof balance === "number" ? balance : null,
+        decimals: account?.decimals,
         hasAttachments: transaction.attachments.some(attachment => !attachment.isDeleted),
         recurrenceId: transaction.recurrenceId ?? null,
       };
     });
-});
+};
+
+const getMonthRows = (month: string) => {
+  let result = monthRows.get(month);
+  if (!result) {
+    result = computed(() => createMonthRows(month));
+    monthRows.set(month, result);
+  }
+  return result.value;
+};
+
+const getRow = (monthRow: MonthRow) => {
+  const balance = transactionBalances.value.get(monthRow.id);
+  const balanceValue = typeof balance === "number" ? balance : null;
+  const cached = rowCache.get(monthRow);
+  if (cached && cached.balanceValue === balanceValue) {
+    return cached;
+  }
+  const row: SpreadsheetRow = {
+    ...monthRow,
+    balance: balanceValue === null ? "" : formatNumber(balanceValue, monthRow.decimals),
+    balanceValue,
+  };
+  rowCache.set(monthRow, row);
+  return row;
+};
+
+const transactions = computed(() => shownMonths.value.flatMap(getMonthRows).map(getRow));
 
 const columns: VirtualDatagridColumn[] = [
   { key: "actual", label: "" },

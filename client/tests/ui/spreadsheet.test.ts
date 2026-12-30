@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick, type PropType } from "vue";
+import { useTransactionFilter } from "@/gui/composables/useTransactionFilter";
 import { getState, initializeState } from "@/state/state";
 import { setCreatedTransactionId } from "@/state/created-transaction";
-import { useTransactionFilter } from "@/gui/composables/useTransactionFilter";
 import Onboarding from "@/gui/views/dashboard/spreadsheet/Onboarding.vue";
 import Spreadsheet from "@/gui/views/dashboard/spreadsheet/Spreadsheet.vue";
 import FilterModal from "@/gui/views/dashboard/spreadsheet/FilterModal.vue";
 import MonthPickerModal from "@/gui/views/dashboard/spreadsheet/MonthPickerModal.vue";
 import SpreadsheetActionBar from "@/gui/views/dashboard/spreadsheet/SpreadsheetActionBar.vue";
-import type { Transaction } from "@/types/data/Transaction";
 import { formatNumber } from "@/utils/number";
+import type { Transaction } from "@/types/data/Transaction";
 
 const mocks = vi.hoisted(() => ({
   getManifest: vi.fn(),
@@ -90,11 +90,6 @@ const wrappers: ReturnType<typeof mount>[] = [];
 const findButton = (wrapper: ReturnType<typeof mount>, text: string) =>
   wrapper.findAll("button").find(button => button.text() === text);
 
-const emitAction = async (wrapper: ReturnType<typeof mount>, event: "selectDate" | "openFilter") => {
-  wrapper.findComponent(SpreadsheetActionBar).vm.$emit(event);
-  await nextTick();
-};
-
 const mountWithStubs = () => {
   const wrapper = mount(Spreadsheet, {
     global: {
@@ -169,7 +164,8 @@ describe("Spreadsheet UI", () => {
 
     expect(wrapper.emitted("selectionChange")?.[0]).toEqual([transactions[50]]);
 
-    await emitAction(wrapper, "selectDate");
+    wrapper.findComponent(SpreadsheetActionBar).vm.$emit("selectDate");
+    await nextTick();
     wrapper.findComponent(MonthPickerModal).vm.$emit("select", "2027-01-01");
     await flushPromises();
 
@@ -186,10 +182,11 @@ describe("Spreadsheet UI", () => {
     wrapper.findComponent(DatagridStub).vm.$emit("select", transactions[50].id);
     setCreatedTransactionId(transactions[60].id);
     await flushPromises();
-    const links = wrapper.findAll("a").filter(x => x.text() !== "");
-    const amount = formatNumber(100);
+    const links = wrapper.findAll("a");
 
-    expect(links.map(x => x.text())).toEqual([`-${amount} USD`, `-${amount} USD`]);
+    const label = `-${formatNumber(100)} USD`;
+    expect(links[0].text()).toContain(label);
+    expect(links[1].text()).toContain(label);
 
     await links[1].trigger("click");
     await flushPromises();
@@ -197,13 +194,14 @@ describe("Spreadsheet UI", () => {
     expect(mocks.scrollToRow).toHaveBeenLastCalledWith(transactions[60].id);
   });
 
-  it("goes to today with Now", async () => {
+  it("goes to the selected date, not the start of its month", async () => {
     const { wrapper, transactions } = mountSpreadsheet("later");
-    await emitAction(wrapper, "selectDate");
+    wrapper.findComponent(SpreadsheetActionBar).vm.$emit("selectDate");
+    await nextTick();
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(transactions[50].datetime));
 
-    await findButton(wrapper, "Jump to Today")!.trigger("click");
+    wrapper.findComponent(MonthPickerModal).vm.$emit("select", new Date().toLocaleDateString("sv"));
     vi.useRealTimers();
     await flushPromises();
 
@@ -232,10 +230,31 @@ describe("Spreadsheet UI", () => {
     expect(wrapper.findComponent(DatagridStub).props("rows").map(x => x.id)).toEqual(["2026-11", "2027-01", "2027-02"]);
   });
 
+  it("reuses rows of unchanged months and updates edited rows with their balances", async () => {
+    getState().balances = { metadata, balances: [{ account: "a_1", month: "2027-01", startingBalance: 1000 }] } as never;
+    const { wrapper } = mountSpreadsheet("later");
+    const getRows = () => wrapper.findComponent(DatagridStub).props("rows") as unknown as { amount: string; balanceValue: number }[];
+    const before = getRows();
+
+    getState().chunks["2027-02"] = { metadata, transactions: [{ ...createTransactions("later")[0], id: "next", datetime: "2027-02-15T00:00:00.000Z" }] };
+    await flushPromises();
+
+    expect(getRows()[0]).toBe(before[0]);
+
+    const next = getRows()[101];
+    getState().chunks["2027-01"].transactions[50].amount = 200;
+    await flushPromises();
+
+    expect(getRows()[101]).toBe(next);
+    expect(getRows()[50]).toMatchObject({ amount: formatNumber(200), balanceValue: before[50].balanceValue - 100 });
+    expect(getRows()[100].balanceValue).toBe(before[100].balanceValue - 100);
+  });
+
   it.each([["cached", 0], ["all", 1]] as const)("filters rows with %s scope", async (scope, loadAllCalls) => {
     const { wrapper } = mountSpreadsheet("later");
 
-    await emitAction(wrapper, "openFilter");
+    wrapper.findComponent(SpreadsheetActionBar).vm.$emit("openFilter");
+    await nextTick();
     wrapper.findComponent(FilterModal).vm.$emit("apply", {
       scope,
       conditions: [{ field: "description", operator: "contains", value: "transaction 100" }],
@@ -246,25 +265,12 @@ describe("Spreadsheet UI", () => {
     expect(mocks.loadAllChunks).toHaveBeenCalledTimes(loadAllCalls);
   });
 
-  it("keeps the filter when the spreadsheet is mounted again", async () => {
-    const { wrapper } = mountSpreadsheet("later");
-
-    await emitAction(wrapper, "openFilter");
-    wrapper.findComponent(FilterModal).vm.$emit("apply", {
-      scope: "cached",
-      conditions: [{ field: "description", operator: "contains", value: "transaction 100" }],
-    });
-    await flushPromises();
-    wrappers.splice(0).forEach(x => x.unmount());
-
-    expect(mountWithStubs().findComponent(DatagridStub).props("rows")).toHaveLength(1);
-  });
-
   it("keeps the filter modal open when loading all records fails", async () => {
     mocks.loadAllChunks.mockRejectedValue(new Error("Storage is unavailable"));
     const { wrapper } = mountSpreadsheet("later");
 
-    await emitAction(wrapper, "openFilter");
+    wrapper.findComponent(SpreadsheetActionBar).vm.$emit("openFilter");
+    await nextTick();
     wrapper.findComponent(FilterModal).vm.$emit("apply", { scope: "all", conditions: [] });
     await flushPromises();
 

@@ -26,9 +26,6 @@ export const useMonthWindow = () => {
     const current = range.value;
     return current ? months.value.filter(x => x >= current.first && x <= current.last) : [];
   });
-  const windowTransactions = computed(() =>
-    rangeMonths.value.flatMap(x => state.chunks[x]?.transactions ?? []).filter(x => !x.isDeleted)
-  );
   const isLoading = computed(() => loadingMonths.value.length > 0);
   const isLoadingEarlier = computed(() => loadingMonths.value.some(x => !!visible.value && x < visible.value.first));
   const isLoadingLater = computed(() => loadingMonths.value.some(x => !visible.value || x > visible.value.last));
@@ -109,5 +106,5 @@ export const useMonthWindow = () => {
     void ensureLoaded();
   });
 
-  return { months, windowTransactions, isLoading, isLoadingEarlier, isLoadingLater, ensureLoaded, showRecords, jumpToMonth };
+  return { months, rangeMonths, isLoading, isLoadingEarlier, isLoadingLater, ensureLoaded, showRecords, jumpToMonth };
 };
