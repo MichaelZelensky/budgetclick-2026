@@ -116,6 +116,7 @@ import { getState } from "@/state/state";
 import type { Option } from "@/gui/ui/lite-select/LiteSelect.types";
 import { rebuildBalances } from "@/balance";
 import { getDefaultCurrency } from "@/utils/account";
+import { formatCompactNumber } from "@/utils/number";
 
 type StatisticsMetric = "income" | "outcome" | "balance";
 
@@ -239,7 +240,7 @@ const chartOptions = {
         label: (context: { parsed: { y: number | null } }): string => {
           const value = context.parsed.y ?? 0;
 
-          return `${value.toLocaleString()} ${currency.value}`;
+          return `${formatCompactNumber(value)} ${currency.value}`;
         },
       },
     },
@@ -248,8 +249,8 @@ const chartOptions = {
     y: {
       beginAtZero: true,
       ticks: {
-        callback: (value: string | number, index: number): string =>
-          index === 0 ? `${value} ${currency.value}` : String(value),
+        callback: (value: string | number): string =>
+          `${formatCompactNumber(Number(value))} ${currency.value}`,
       },
     },
   },

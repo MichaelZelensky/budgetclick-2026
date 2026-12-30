@@ -1,5 +1,9 @@
 const defaultDecimals = 2;
 const numberFormatters = new Map<number, Intl.NumberFormat>();
+const compactNumberFormatter = new Intl.NumberFormat(undefined, {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
 
 const getNumberFormatter = (decimals: number) => {
   let numberFormatter = numberFormatters.get(decimals);
@@ -15,4 +19,8 @@ const getNumberFormatter = (decimals: number) => {
 
 export const formatNumber = (value: number, decimals = defaultDecimals): string => {
   return getNumberFormatter(decimals).format(value);
-}
+};
+
+export const formatCompactNumber = (value: number): string => {
+  return compactNumberFormatter.format(value);
+};

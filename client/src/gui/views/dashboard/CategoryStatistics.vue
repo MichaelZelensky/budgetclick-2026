@@ -50,7 +50,7 @@ import type { TransactionDirection } from "@/types/data/Transaction";
 import type { ChunkStorage } from "@/types/storage/ChunkStorage";
 import { getDefaultCurrency } from "@/utils/account";
 import { getLocalMonth } from "@/utils/date";
-import { formatNumber } from "@/utils/number";
+import { formatCompactNumber } from "@/utils/number";
 import { withLoading } from "@/state/loading";
 
 const state = getState();
@@ -136,13 +136,17 @@ const chartOptions = computed(() => ({
     tooltip: {
       callbacks: {
         label: (context: { parsed: { x: number | null } }) =>
-          `${formatNumber(context.parsed.x ?? 0, account.value?.decimals ?? 2)} ${currency.value}`,
+          `${formatCompactNumber(context.parsed.x ?? 0)} ${currency.value}`,
       },
     },
   },
   scales: {
     x: {
       beginAtZero: true,
+      ticks: {
+        callback: (value: string | number) =>
+          formatCompactNumber(Number(value)),
+      },
     },
     y: {
       ticks: {
