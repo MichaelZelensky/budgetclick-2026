@@ -214,6 +214,7 @@ import { importData } from "@/import";
 import { storageVersion } from "@/migrations/migrate";
 import { validationError } from "@/error";
 import { getDefaultCurrency } from "@/utils/account";
+import { showNotification, NotificationVariant } from "@/state/notification";
 
 const router = useRouter();
 const error = ref<string | null>(null);
@@ -262,6 +263,12 @@ const applySettings = () => {
   error.value = null;
   updateSettings(value);
   saveSettings(value);
+  showNotification({
+    message: "Settings saved successfully",
+    isBlocking: false,
+    variant: NotificationVariant.Success,
+    actions: [],
+  });
 };
 
 const back = () => {

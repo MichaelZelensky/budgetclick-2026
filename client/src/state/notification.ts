@@ -1,5 +1,12 @@
 import { reactive } from "vue";
 
+export enum NotificationVariant {
+  Info = "info",
+  Warning = "warning",
+  Error = "error",
+  Success = "success",
+}
+
 export type NotificationAction = {
   label: string;
   handler?: () => void;
@@ -10,11 +17,12 @@ export type AppNotification = {
   title?: string;
   message: string;
   isBlocking: boolean;
-  variant?: "info" | "warning";
+  variant?: NotificationVariant;
   actions: NotificationAction[];
 };
 
 const notifications = reactive<AppNotification[]>([]);
+const timers = new Map<number, ReturnType<typeof setTimeout>>();
 let nextId = 1;
 
 export const getNotifications = (): AppNotification[] => {
@@ -24,10 +32,21 @@ export const getNotifications = (): AppNotification[] => {
 export const showNotification = (notification: Omit<AppNotification, "id">): number => {
   const id = nextId++;
   notifications.push({ ...notification, id });
+
+  if (!notification.isBlocking) {
+    timers.set(id, setTimeout(() => closeNotification(id), 5000));
+  }
+
   return id;
 };
 
 export const closeNotification = (id: number): void => {
+  const timer = timers.get(id);
+  if (timer) {
+    clearTimeout(timer);
+    timers.delete(id);
+  }
+
   const index = notifications.findIndex(x => x.id === id);
   if (index !== -1) {
     notifications.splice(index, 1);

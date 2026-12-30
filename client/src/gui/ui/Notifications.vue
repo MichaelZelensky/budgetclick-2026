@@ -11,7 +11,7 @@
     >
       <div
         class="tw-border-l-4 tw-py-1 tw-pl-3"
-        :class="accentClasses[x.variant ?? 'info']"
+        :class="accentClasses[x.variant ?? NotificationVariant.Info]"
       >
         {{ x.message }}
       </div>
@@ -24,7 +24,7 @@
         v-for="x in toasts"
         :key="x.id"
         class="tw-pointer-events-auto tw-flex tw-items-center tw-gap-3 tw-rounded tw-border-l-4 tw-px-3 tw-py-1.5 tw-text-sm tw-shadow-lg"
-        :class="toastClasses[x.variant ?? 'info']"
+        :class="toastClasses[x.variant ?? NotificationVariant.Info]"
       >
         <span class="tw-min-w-0 tw-flex-1">
           <span v-if="x.title" class="tw-mr-1 tw-font-semibold"
@@ -50,17 +50,21 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import Modal from "@/gui/ui/Modal.vue";
-import { closeNotification, getNotifications } from "@/state/notification";
+import { closeNotification, getNotifications, NotificationVariant } from "@/state/notification";
 import type { AppNotification } from "@/state/notification";
 
 const accentClasses = {
-  info: "tw-border-sky-500",
-  warning: "tw-border-amber-500",
+  [NotificationVariant.Info]: "tw-border-sky-500",
+  [NotificationVariant.Warning]: "tw-border-amber-500",
+  [NotificationVariant.Error]: "tw-border-red-500",
+  [NotificationVariant.Success]: "tw-border-emerald-500",
 };
 
 const toastClasses = {
-  info: "tw-border-sky-500 tw-bg-sky-950 tw-text-sky-100",
-  warning: "tw-border-amber-500 tw-bg-amber-950 tw-text-amber-100",
+  [NotificationVariant.Info]: "tw-border-sky-500 tw-bg-sky-950 tw-text-sky-100",
+  [NotificationVariant.Warning]: "tw-border-amber-500 tw-bg-amber-950 tw-text-amber-100",
+  [NotificationVariant.Error]: "tw-border-red-500 tw-bg-red-950 tw-text-red-100",
+  [NotificationVariant.Success]: "tw-border-emerald-500 tw-bg-emerald-950 tw-text-emerald-100",
 };
 
 const notifications = getNotifications();
