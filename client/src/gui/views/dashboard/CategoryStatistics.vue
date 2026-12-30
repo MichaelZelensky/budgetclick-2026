@@ -94,11 +94,14 @@ const directionOptions: Option<TransactionDirection>[] = [
   { value: "out", text: "Out" },
 ];
 
+const isUncategorized = (name: string) => name === "Uncategorized";
+
 const totals = computed(() => {
   const chunk = state.chunks[selectedMonth.value] ?? localChunks.value[selectedMonth.value];
   return chunk === undefined
     ? []
-    : calculateCategoryTotals(chunk.transactions, selectedDirection.value, selectedAccount.value);
+    : calculateCategoryTotals(chunk.transactions, selectedDirection.value, selectedAccount.value)
+      .sort((a, b) => Number(isUncategorized(a.name)) - Number(isUncategorized(b.name)));
 });
 
 const account = computed(() =>
@@ -116,7 +119,7 @@ const chartData = computed(() => ({
   datasets: [
     {
       data: totals.value.map(x => x.amount),
-      backgroundColor: "#0ea5e9",
+      backgroundColor: totals.value.map(x => isUncategorized(x.name) ? "#a1a1aa" : "#0ea5e9"),
       borderRadius: 3,
     },
   ],
