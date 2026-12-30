@@ -5,6 +5,7 @@ import CreateRecord from "@/gui/views/dashboard/record/CreateRecord.vue";
 import EditRecord from "@/gui/views/dashboard/record/EditRecord.vue";
 import { saveAttachment, saveChunkData } from "@/data-flow";
 import { dbGetAttachment } from "@/repository/attachment";
+import { getGeoLocation } from "@/utils/geo-location";
 import { getState, initializeState } from "@/state/state";
 import type { Transaction } from "@/types/data/Transaction";
 import { nextTick } from "vue";
@@ -23,6 +24,10 @@ vi.mock("@/repository/attachment", () => ({
 
 vi.mock("@/balance", () => ({
   updateBalance: vi.fn(),
+}));
+
+vi.mock("@/utils/geo-location", () => ({
+  getGeoLocation: vi.fn(),
 }));
 
 const createInputStub = () => ({
@@ -315,6 +320,26 @@ describe("transactions CRUD", () => {
     });
   });
 
+  it("stores the captured location when enabled", async () => {
+    const location = { lat: 43.238949, lng: 76.889709 };
+    getState().settings!.captureGeoLocation = true;
+    vi.mocked(getGeoLocation).mockResolvedValue(location);
+
+    const wrapper = mountCreateRecord();
+    const inputs = wrapper.findAll("input");
+
+    await inputs[0].setValue("5");
+    await inputs[1].setValue("Coffee");
+    await inputs[2].setValue("2026-08-25T09:00");
+
+    await findSaveButton(wrapper)?.trigger("click");
+    await flushPromises();
+
+    const call = vi.mocked(saveChunkData).mock.calls[0][0];
+
+    expect(call.data.transactions[0].geoLocation).toEqual(location);
+  });
+
   it("resets the form after saving", async () => {
     const wrapper = mountCreateRecord();
     const inputs = wrapper.findAll("input");
@@ -358,6 +383,7 @@ describe("transactions CRUD", () => {
       datetime: "2026-08-01T10:00:00.000Z",
       attachments: [{ id: "attachment-1" }],
       isActual: true,
+      geoLocation: { lat: 43.238949, lng: 76.889709 },
     };
 
     vi.mocked(dbGetAttachment).mockResolvedValue({
@@ -435,8 +461,10 @@ describe("transactions CRUD", () => {
       datetime: new Date("2026-08-15T12:30").toISOString(),
       attachments: [{ id: "attachment-1" }],
       isActual: false,
+      geoLocation: transaction.geoLocation,
     });
 
+    expect(getGeoLocation).not.toHaveBeenCalled();
     expect(call.data.transactions[0].updatedAt).not.toBe(
       transaction.updatedAt,
     );

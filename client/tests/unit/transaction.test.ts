@@ -3,6 +3,7 @@ import { commentMaxLength, createPhotoTransaction, createTransaction, deleteTran
 import { deleteAttachment, saveAttachment, saveChunkData, saveReferenceData } from "@/data-flow";
 import { updateBalance } from "@/balance";
 import { updateStatistics } from "@/stats";
+import { getGeoLocation } from "@/utils/geo-location";
 import { getState, initializeState } from "@/state/state";
 import { ReferenceDataKey } from "@/types/AppState";
 import type { Transaction } from "@/types/data/Transaction";
@@ -20,6 +21,10 @@ vi.mock("@/balance", () => ({
 
 vi.mock("@/stats", () => ({
   updateStatistics: vi.fn(),
+}));
+
+vi.mock("@/utils/geo-location", () => ({
+  getGeoLocation: vi.fn(),
 }));
 
 const accountMetadata = {
@@ -155,6 +160,61 @@ describe("createTransaction", () => {
 
     expect(call.data.transactions[0].description).toHaveLength(descriptionMaxLength);
     expect(call.data.transactions[0].comment).toHaveLength(commentMaxLength);
+  });
+
+  const location = { lat: 43.238949, lng: 76.889709 };
+  const input = {
+    direction: "out" as const,
+    amount: 1,
+    accountId: "account-1",
+    description: "Coffee",
+    datetime: "2026-08-25T10:30:00.000Z",
+  };
+  const getSavedTransaction = () => vi.mocked(saveChunkData).mock.calls[0][0].data.transactions[0];
+
+  it("does not capture the location by default", async () => {
+    await createTransaction(input);
+
+    expect(getGeoLocation).not.toHaveBeenCalled();
+    expect(getSavedTransaction().geoLocation).toBeUndefined();
+  });
+
+  it("captures the location when enabled", async () => {
+    getState().settings!.captureGeoLocation = true;
+    vi.mocked(getGeoLocation).mockResolvedValue(location);
+
+    await createTransaction(input);
+
+    expect(getGeoLocation).toHaveBeenCalledOnce();
+    expect(getSavedTransaction().geoLocation).toEqual(location);
+  });
+
+  it("saves the transaction when the location is unavailable", async () => {
+    getState().settings!.captureGeoLocation = true;
+    vi.mocked(getGeoLocation).mockResolvedValue(undefined);
+
+    await createTransaction(input);
+
+    expect(saveChunkData).toHaveBeenCalledOnce();
+    expect(getSavedTransaction().geoLocation).toBeUndefined();
+  });
+
+  it("keeps the provided location when capture is skipped", async () => {
+    getState().settings!.captureGeoLocation = true;
+
+    await createTransaction({ ...input, geoLocation: location }, false);
+
+    expect(getGeoLocation).not.toHaveBeenCalled();
+    expect(getSavedTransaction().geoLocation).toEqual(location);
+  });
+
+  it("does not add a location when capture is skipped", async () => {
+    getState().settings!.captureGeoLocation = true;
+
+    await createTransaction(input, false);
+
+    expect(getGeoLocation).not.toHaveBeenCalled();
+    expect(getSavedTransaction().geoLocation).toBeUndefined();
   });
 });
 

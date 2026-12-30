@@ -365,6 +365,30 @@ describe("EditRecord change confirmation", () => {
     );
     expect(mocks.createTransaction).toHaveBeenCalledWith(
       expect.objectContaining({ accountId: "account-2" }),
+      false,
     );
+  });
+
+  it("displays the location when present", () => {
+    const wrapper = mountEditRecord(createTransactionFixture({ geoLocation: { lat: 43.238949, lng: 76.889709 } }));
+
+    expect(wrapper.text()).toContain("Location: 43.238949, 76.889709");
+  });
+
+  it("does not display the location when missing", () => {
+    const wrapper = mountEditRecord();
+
+    expect(wrapper.text()).not.toContain("Location:");
+  });
+
+  it("keeps the location when the transaction moves to another month", async () => {
+    const geoLocation = { lat: 43.238949, lng: 76.889709 };
+    const wrapper = mountEditRecord(createTransactionFixture({ geoLocation }));
+
+    await changeDatetime(wrapper, "2026-09-01T12:30");
+    await clickButton(wrapper, "Save");
+    await clickButton(wrapper, "OK");
+
+    expect(mocks.createTransaction).toHaveBeenCalledWith(expect.objectContaining({ geoLocation }), false);
   });
 });
