@@ -445,6 +445,40 @@
 
     <p><a href="#" @click.prevent="scrollToTop">Back to top</a></p>
 
+    <h2 id="location" class="tw-mt-8">Location</h2>
+
+    <p>
+      BudgetClick can save where you were when you created a record. This is off
+      by default. To turn it on, open <router-link to="/settings">Settings</router-link>,
+      switch on <strong>Capture location for new transactions</strong>, and press
+      <strong>Save</strong>. The setting applies only to this installation.
+    </p>
+
+    <ul class="tw-list-disc tw-pl-5 tw-mb-4">
+      <li>
+        The location is captured when a record is created, including a quick
+        record from a photo. Your browser may ask for permission first.
+      </li>
+      <li>
+        Saving may take a few seconds. If you deny permission, or the location
+        is not available in time, the record is saved without it.
+      </li>
+      <li>
+        To see it, select the record. The latitude and longitude appear below
+        the Main tab fields.
+      </li>
+      <li>
+        Editing a record, or moving it to another month, does not change its
+        location.
+      </li>
+      <li>
+        Turning the setting off does not remove locations that are already
+        saved.
+      </li>
+    </ul>
+
+    <p><a href="#" @click.prevent="scrollToTop">Back to top</a></p>
+
     <h2 id="spreadsheet" class="tw-mt-8">Spreadsheet</h2>
 
     <p>
@@ -516,7 +550,7 @@
 
     <p>
       The exported ZIP file is not encrypted. Store it securely and do not share
-      it with others.
+      it with others. It also contains any saved record locations.
     </p>
 
     <h3>Import</h3>
@@ -655,6 +689,7 @@ const sections = [
   { id: "offline-use", title: "Offline use" },
   { id: "multi-device-sync", title: "Multiple devices and synchronization" },
   { id: "creating-record", title: "Creating a record" },
+  { id: "location", title: "Location" },
   { id: "spreadsheet", title: "Spreadsheet" },
   { id: "import-export", title: "Import and export" },
   { id: "statistics", title: "Statistics" },
