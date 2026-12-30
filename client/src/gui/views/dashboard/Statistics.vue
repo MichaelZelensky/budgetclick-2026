@@ -38,7 +38,10 @@
       v-if="showPastPlannedModal"
       title="Planned transactions in the past"
       primary-button-label="OK"
+      secondary-button-label="Cancel"
       @ok="confirmPastPlanned"
+      @cancel="showPastPlannedModal=false"
+      @close="showPastPlannedModal=false"
     >
       There are planned transaction in the past (not actual). They will be excluded from calculation.
     </Modal>
