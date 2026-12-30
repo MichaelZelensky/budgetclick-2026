@@ -28,6 +28,8 @@ type CreateTransactionInput = {
   geoLocation?: GeoLocation;
 };
 
+export const captureGeoLocation = async () => getState().settings?.captureGeoLocation ? getGeoLocation() : undefined;
+
 export const createTransaction = async (
   input: CreateTransactionInput,
   captureLocation = true,
@@ -42,7 +44,7 @@ export const createTransaction = async (
     throw new Error("Transaction amount must be a positive number");
   }
 
-  const geoLocation = captureLocation && getState().settings?.captureGeoLocation ? await getGeoLocation() : input.geoLocation;
+  const geoLocation = captureLocation ? await captureGeoLocation() : input.geoLocation;
   const now = transactionDatetime.toISOString();
   const month = getLocalMonth(input.datetime);
   const existingChunk = getState().chunks[month];
@@ -115,6 +117,7 @@ export const createPhotoTransaction = async (photo: File) => {
   if (accountId === undefined) {
     throw new Error("Required fields are missing");
   }
+  const geoLocation = await captureGeoLocation();
   const attachmentId = generateEntityId("f").slice(2);
   await saveAttachment(attachmentId, { name: photo.name, type: photo.type, data: encodeBlob(await photo.arrayBuffer()) });
   const transactionId = await createTransaction({
@@ -124,7 +127,8 @@ export const createPhotoTransaction = async (photo: File) => {
     description: `File: ${photo.name}`,
     datetime: getLocalDatetime(new Date().toISOString()),
     attachments: [{ id: attachmentId }],
-  });
+    geoLocation,
+  }, false);
   await saveLastUsedAccount(accountId);
   return transactionId;
 };

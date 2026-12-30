@@ -73,7 +73,7 @@ import { saveAttachment } from "@/data-flow";
 import { useDirtyGuard } from "@/gui/form-guard";
 import { useRecordForm } from "@/gui/composables/useRecordForm";
 import { useRecordAttachmentList, type RecordAttachment } from "@/gui/composables/useRecordAttachmentList";
-import { createTransaction, saveLastUsedAccount } from "@/transaction";
+import { captureGeoLocation, createTransaction, saveLastUsedAccount } from "@/transaction";
 import { getState } from "@/state/state";
 import { encodeBlob } from "@/utils/data";
 import { getLocalDatetime } from "@/utils/date";
@@ -190,6 +190,7 @@ const persistRecord = async (): Promise<void> => {
 
   const { accountId } = form;
   await withLoading(async () => {
+    const geoLocation = await captureGeoLocation();
     for (const attachment of attachments.value) {
       await saveAttachment(attachment.id, {
         name: attachment.name,
@@ -211,7 +212,8 @@ const persistRecord = async (): Promise<void> => {
       contractorId: form.contractorId,
       isActual: isFutureDate.value ? false : form.isActual,
       comment: form.comment,
-    });
+      geoLocation,
+    }, false);
     setCreatedTransactionId(transactionId);
 
     resetForm();
