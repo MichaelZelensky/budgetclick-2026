@@ -7,7 +7,7 @@ import { loadInitialTransactionChunks, loadRemoteChunk, loadRemoteObject, loadRe
 import { getState, resetStateData, updateChunksState, updateReferenceDataState, updateState } from "@/state/state";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import { showError } from "@/state/error";
-import { closeNotification, getNotifications, showNotification } from "@/state/notification";
+import { closeNotification, getNotifications, NotificationVariant, showNotification } from "@/state/notification";
 import { logger } from "@/logger";
 import { ReferenceDataKey, ReferenceDataTypes } from "@/types/AppState";
 import type { BalanceStorage } from "@/types/storage/BalanceStorage";
@@ -231,7 +231,7 @@ export const requestSync = (): void => {
     title: "Unsaved changes",
     message: "Unsaved changes will be lost. Sync anyway?",
     isBlocking: true,
-    variant: "warning",
+    variant: NotificationVariant.Warning,
     actions: [{ label: "Sync", handler: syncRemoteChanges }, { label: "Cancel" }],
   });
 };
@@ -245,7 +245,7 @@ export const notifyRemoteChanges = (isBlocking: boolean, hasUnsavedChanges = get
     title: "Data changed on another device",
     message: hasUnsavedChanges ? "Saving is unavailable until you sync. Unsaved changes will be lost." : "Sync to load the latest data.",
     isBlocking,
-    variant: hasUnsavedChanges ? "warning" : "info",
+    variant: hasUnsavedChanges ? NotificationVariant.Warning : NotificationVariant.Info,
     actions: isBlocking && hasUnsavedChanges
       ? [{ label: "Sync", handler: syncRemoteChanges }, { label: "Cancel", handler: () => notifyRemoteChanges(false) }]
       : [{ label: "Sync", handler: requestSync }],

@@ -462,6 +462,4 @@ const saveRecord = async (dateChangeConfirmed = false): Promise<void> => {
     setLoadingOff(loadingId);
   }
 };
-
-console.log(originalTransaction.geoLocation)
 </script>
