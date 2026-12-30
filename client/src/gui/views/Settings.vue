@@ -32,6 +32,10 @@
       or use the existing Client ID. This is used to identify your client instance if you reinstall the application.
     </p>
 
+    <LiteToggle :model-value="settings.captureGeoLocation === true" @update:model-value="setCaptureGeoLocation" class="tw-mt-4">
+      Capture location for new transactions
+    </LiteToggle>
+
     <ButtonGroup class="tw-mt-8">
       <LiteButton @click="save" variant="primary">
         Save
@@ -193,6 +197,7 @@ import CheckCircleFill from "@/gui/ui/icons/CheckCircleFill.vue";
 import InlineAlert from "@/gui/ui/InlineAlert.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
 import LiteInputField from "@/gui/ui/LiteInputField.vue";
+import LiteToggle from "@/gui/ui/LiteToggle.vue";
 import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import Modal from "@/gui/ui/Modal.vue";
 import { saveSettings } from "@/settings";
@@ -265,6 +270,10 @@ const back = () => {
 
 const setClientId = (clientId: string) => {
   settings.clientId = clientId;
+};
+
+const setCaptureGeoLocation = (value: boolean) => {
+  settings.captureGeoLocation = value ? true : undefined;
 };
 
 const openImportFile = () => {

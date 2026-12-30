@@ -35,6 +35,10 @@
       </template>
     </RecordFields>
 
+    <p v-if="activeTab === 'main' && originalTransaction.geoLocation" class="tw-pt-2 tw-text-sm tw-text-zinc-400">
+      Location: {{ originalTransaction.geoLocation.lat }}, {{ originalTransaction.geoLocation.lng }}
+    </p>
+
     <div v-if="activeTab === 'recurrence'" class="tw-grid tw-gap-2 tw-pt-2">
       <template v-if="originalTransaction.recurrenceId">
         <p v-if="recurrence">{{ describeRecurrence(recurrence) }}</p>
@@ -448,7 +452,8 @@ const saveRecord = async (dateChangeConfirmed = false): Promise<void> => {
         contractorId: updatedTransaction.contractorId,
         isActual: updatedTransaction.isActual,
         comment: updatedTransaction.comment,
-      });
+        geoLocation: updatedTransaction.geoLocation,
+      }, false);
     }
 
     originalTransaction.value = updatedTransaction;
@@ -457,4 +462,6 @@ const saveRecord = async (dateChangeConfirmed = false): Promise<void> => {
     setLoadingOff(loadingId);
   }
 };
+
+console.log(originalTransaction.geoLocation)
 </script>

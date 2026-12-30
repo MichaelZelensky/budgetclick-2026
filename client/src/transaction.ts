@@ -2,12 +2,13 @@ import { getState } from "@/state/state";
 import { deleteAttachment, saveAttachment, saveChunkData, saveReferenceData } from "@/data-flow";
 import { updateStatistics } from "@/stats";
 import { updateBalance } from "@/balance";
-import type { Transaction, TransactionDirection } from "@/types/data/Transaction";
+import type { GeoLocation, Transaction, TransactionDirection } from "@/types/data/Transaction";
 import type { ChunkStorage } from "@/types/storage/ChunkStorage";
 import { generateEntityId } from "@/utils/entity";
 import { getLocalDatetime, getLocalMonth } from "@/utils/date";
 import { findInitialAccount, markLastUsed } from "@/utils/account";
 import { encodeBlob } from "@/utils/data";
+import { getGeoLocation } from "@/utils/geo-location";
 import { ReferenceDataKey } from "@/types/AppState";
 
 export const descriptionMaxLength = 200;
@@ -24,10 +25,12 @@ type CreateTransactionInput = {
   contractorId?: string;
   isActual?: boolean;
   comment?: string;
+  geoLocation?: GeoLocation;
 };
 
 export const createTransaction = async (
   input: CreateTransactionInput,
+  captureLocation = true,
 ) => {
   const transactionDatetime = new Date(input.datetime);
 
@@ -39,6 +42,7 @@ export const createTransaction = async (
     throw new Error("Transaction amount must be a positive number");
   }
 
+  const geoLocation = captureLocation && getState().settings?.captureGeoLocation ? await getGeoLocation() : input.geoLocation;
   const now = transactionDatetime.toISOString();
   const month = getLocalMonth(input.datetime);
   const existingChunk = getState().chunks[month];
@@ -58,6 +62,7 @@ export const createTransaction = async (
     contractorId: input.contractorId ?? "",
     isActual: input.isActual ?? true,
     comment: (input.comment ?? "").slice(0, commentMaxLength),
+    geoLocation,
   };
 
   const chunk: ChunkStorage = existingChunk ?? {

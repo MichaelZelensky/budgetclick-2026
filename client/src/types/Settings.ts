@@ -20,6 +20,12 @@ export type Settings = {
   clientOnly?: boolean;
 
   /**
+   * Capture the device location when a transaction is created.
+   * Absent means false.
+   */
+  captureGeoLocation?: true;
+
+  /**
    * Persistent client identifier used for synchronization and conflict detection.
    * @pattern ^.+$
    */

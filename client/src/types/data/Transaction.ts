@@ -7,6 +7,11 @@ export type TransactionAttachment = {
   isDeleted?: true;
 };
 
+export type GeoLocation = {
+  lat: number;
+  lng: number;
+};
+
 export type Transaction = Entity & {
   direction: TransactionDirection;
   amount: number;
@@ -19,4 +24,5 @@ export type Transaction = Entity & {
   attachments: TransactionAttachment[];
   isActual: boolean;
   recurrenceId?: string;
+  geoLocation?: GeoLocation;
 };
