@@ -28,8 +28,11 @@ const selectFile = async (file: File) => {
   return { attachments, result };
 };
 
-const createOversizedFile = (name: string, type: string) =>
-  new File([new Uint8Array(maxAttachmentSize + 1)], name, { type });
+const createOversizedFile = (name: string, type: string) => {
+  const file = new File(["image"], name, { type });
+  Object.defineProperty(file, "size", { value: maxAttachmentSize + 1 });
+  return file;
+};
 
 describe("selecting oversized attachments", () => {
   afterEach(() => {

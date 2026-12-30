@@ -249,7 +249,8 @@ describe("Spreadsheet UI", () => {
     const compressed = new File(["small"], "image.jpg", { type: "image/jpeg" });
     mocks.compressImage.mockResolvedValue(compressed);
     const { wrapper } = mountSpreadsheet("later");
-    const photo = new File([new Uint8Array(maxAttachmentSize + 1)], "image.jpg", { type: "image/jpeg" });
+    const photo = new File(["photo"], "image.jpg", { type: "image/jpeg" });
+    Object.defineProperty(photo, "size", { value: maxAttachmentSize + 1 });
 
     await takePhoto(wrapper, [photo]);
 
