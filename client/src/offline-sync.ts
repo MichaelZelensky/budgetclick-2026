@@ -133,6 +133,9 @@ const scheduleReminder = () => {
 
 export const refreshUnsavedChangesIndicator = async () => {
   const hasUnsavedChanges = isManualSaveMode() && hasPendingData(await dbGetOfflineSync());
+  if (synchronizing) {
+    return;
+  }
   if (!hasUnsavedChanges) {
     stopReminder();
     closeOfflineNotification();

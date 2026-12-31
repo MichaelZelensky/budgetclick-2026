@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { initializeOfflineSync, refreshUnsavedChangesIndicator, saveUnsavedChanges } from "@/offline-sync";
+import { dbGetAccounts } from "@/repository/account";
 import { dbGetOfflineSync } from "@/repository/offline-sync";
 import { showError } from "@/state/error";
 import { closeNotification, getNotifications } from "@/state/notification";
@@ -65,6 +66,31 @@ describe("unsaved changes notifications", () => {
     expect(getMessages()).toEqual(["Back online", "Changes are not saved to the storage yet"]);
     await vi.advanceTimersByTimeAsync(5000);
     expect(getMessages()).toEqual(["Changes are not saved to the storage yet"]);
+  });
+
+  it("counts down from 5 minutes", () => {
+    const { cooldown } = getNotifications()[0];
+
+    expect(cooldown!.label(cooldown!.duration)).toBe("Will save in 5 mins");
+    expect(cooldown!.label(75_000)).toBe("Will save in 1 min");
+  });
+
+  it("shows no unsaved notification while saving", async () => {
+    let finishLoading = () => {};
+    vi.mocked(dbGetAccounts).mockReturnValue(new Promise<never>((_, reject) => {
+      finishLoading = () => reject(new Error("Failed to load accounts"));
+    }));
+    vi.mocked(dbGetOfflineSync).mockResolvedValue({
+      ...createOfflineSync(true),
+      manifest: { references: { accounts: {}, categories: {}, contractors: {}, rates: {}, recurrences: {} } } as never,
+    });
+    const saving = saveUnsavedChanges();
+    await vi.advanceTimersByTimeAsync(0);
+    await refreshUnsavedChangesIndicator();
+
+    expect(getMessages()).toEqual([]);
+    finishLoading();
+    await saving;
   });
 
   it("does not attempt to save while offline", async () => {
