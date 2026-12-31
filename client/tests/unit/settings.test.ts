@@ -2,14 +2,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createMemoryHistory, createRouter } from "vue-router";
 import Settings from "@/gui/views/Settings.vue";
+import LiteToggle from "@/gui/ui/LiteToggle.vue";
+import { refreshUnsavedChangesIndicator, saveUnsavedChanges } from "@/offline-sync";
 import { saveSettings } from "@/settings";
 import { currentTermsVersion } from "@/setup";
 import { initializeState, getState } from "@/state/state";
-import { initializeSettings } from "@/state/settings";
+import { initializeSettings, isManualSaveMode } from "@/state/settings";
+import { SettingsSaveMode } from "@/types/Settings";
 
 vi.mock("@/settings", () => ({
   loadSettings: vi.fn(),
   saveSettings: vi.fn(),
+}));
+
+vi.mock("@/offline-sync", () => ({
+  refreshUnsavedChangesIndicator: vi.fn(),
+  saveUnsavedChanges: vi.fn(),
 }));
 
 const createTestRouter = () => createRouter({
@@ -82,6 +90,10 @@ const clickSave = async (wrapper: ReturnType<typeof mount>) => {
   expect(saveButton).toBeDefined();
   await saveButton!.trigger("click");
 };
+
+const findSaveModeToggle = (wrapper: ReturnType<typeof mount>) => wrapper
+  .findAllComponents(LiteToggle)
+  .find(x => x.text() === "Save changes manually");
 
 describe("settings", () => {
   beforeEach(() => {
@@ -158,5 +170,39 @@ describe("settings", () => {
 
     expect((storageInput.element as HTMLInputElement).value).toBe("test-storage");
     expect((storageInput.element as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("treats a missing save mode as instant", () => {
+    expect(isManualSaveMode()).toBe(false);
+  });
+
+  it("saves manual save mode", async () => {
+    const wrapper = await mountSettings();
+
+    findSaveModeToggle(wrapper)!.vm.$emit("update:modelValue", true);
+    await clickSave(wrapper);
+
+    expect(saveSettings).toHaveBeenCalledWith(expect.objectContaining({ saveMode: SettingsSaveMode.Manual }));
+    expect(isManualSaveMode()).toBe(true);
+    expect(refreshUnsavedChangesIndicator).toHaveBeenCalledOnce();
+    expect(saveUnsavedChanges).not.toHaveBeenCalled();
+  });
+
+  it("saves unsaved changes when switching to instant mode", async () => {
+    getState().settings!.saveMode = SettingsSaveMode.Manual;
+    const wrapper = await mountSettings();
+
+    findSaveModeToggle(wrapper)!.vm.$emit("update:modelValue", false);
+    await clickSave(wrapper);
+
+    expect(saveSettings).toHaveBeenCalledWith(expect.objectContaining({ saveMode: SettingsSaveMode.Instant }));
+    expect(saveUnsavedChanges).toHaveBeenCalledOnce();
+  });
+
+  it("hides the save mode toggle in client-only mode", async () => {
+    getState().settings!.clientOnly = true;
+    const wrapper = await mountSettings();
+
+    expect(findSaveModeToggle(wrapper)).toBeUndefined();
   });
 });

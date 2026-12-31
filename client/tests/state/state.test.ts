@@ -18,6 +18,7 @@ describe("state", () => {
       config: null,
       settings: null,
       isOnline: navigator.onLine,
+      isSaveReminderShown: false,
       manifest: null,
       referenceData: {
         accounts: null,
@@ -144,6 +145,7 @@ describe("state", () => {
       config: null,
       settings: null,
       isOnline: navigator.onLine,
+      isSaveReminderShown: false,
       manifest: null,
       referenceData: {
         accounts: null,

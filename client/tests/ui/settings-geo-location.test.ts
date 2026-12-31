@@ -12,7 +12,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("vue-router", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/settings", () => ({ saveSettings: vi.fn() }));
-vi.mock("@/state/settings", () => ({ getSettings: mocks.getSettings, updateSettings: mocks.updateSettings }));
+vi.mock("@/state/settings", () => ({ getSettings: mocks.getSettings, isManualSaveMode: vi.fn(() => false), updateSettings: mocks.updateSettings }));
+vi.mock("@/offline-sync", () => ({ refreshUnsavedChangesIndicator: vi.fn(), saveUnsavedChanges: vi.fn() }));
 vi.mock("@/validators/default/Settings.js", () => ({ default: vi.fn(() => true) }));
 vi.mock("@/repository/data", () => ({ deleteDatabase: vi.fn() }));
 vi.mock("@/manifest", () => ({ getManifest: vi.fn(), manifestKey: "manifest", removeCachedManifest: vi.fn() }));

@@ -15,7 +15,7 @@ export const getSettings = (): Readonly<Settings> => {
   return settings;
 };
 
-export const isManualSaveMode = () => getSettings().saveMode === SettingsSaveMode.Manual;
+export const isManualSaveMode = () => getState().settings?.saveMode === SettingsSaveMode.Manual;
 
 export const updateSettings = (settings: Settings): void => {
   const currentSettings = getState().settings;

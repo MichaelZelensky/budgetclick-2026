@@ -14,6 +14,7 @@ vi.mock("@/database", () => ({
 
 vi.mock("@/offline-sync", () => ({
   initializeOfflineSync: vi.fn(),
+  refreshUnsavedChangesIndicator: vi.fn(),
 }));
 
 vi.mock("@/init-storage", () => ({
