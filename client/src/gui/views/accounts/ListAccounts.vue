@@ -54,7 +54,6 @@ import { getState } from "@/state/state";
 import { ensureBalanceData, getCurrentBalance } from "@/balance";
 import { formatNumber } from "@/utils/number";
 import { withLoading } from "@/state/loading";
-import PlusCircle from "@/gui/ui/icons/PlusCircle.vue";
 
 const router = useRouter();
 const currentAccountBalances = ref<Record<string, number>>({});
