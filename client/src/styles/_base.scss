@@ -17,6 +17,18 @@ body {
   font-size: 14px;
 }
 
+#app:empty {
+  height: 100%;
+  background: url("/icons/icon-192.png") center / 96px no-repeat;
+  animation: splash-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes splash-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
 h1 {
   @apply tw-text-2xl tw-font-semibold tw-text-zinc-200 tw-mb-2;
 }
