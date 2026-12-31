@@ -43,7 +43,7 @@
       <template v-if="originalTransaction.recurrenceId">
         <p v-if="recurrence">{{ describeRecurrence(recurrence) }}</p>
         <p v-else>Recurrence not found</p>
-        <LiteButton v-if="recurrence" @click="editRecurrence">
+        <LiteButton v-if="recurrence" @click="editRecurrence" variant="primary">
           Edit recurrence
         </LiteButton>
       </template>

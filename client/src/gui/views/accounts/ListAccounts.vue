@@ -3,7 +3,7 @@
     <div class="tw-mb-4 tw-flex tw-items-center tw-justify-between">
       <h1>Accounts</h1>
 
-      <LiteButton @click="create">
+      <LiteButton @click="create" variant="primary">
         Create
       </LiteButton>
     </div>
@@ -54,6 +54,7 @@ import { getState } from "@/state/state";
 import { ensureBalanceData, getCurrentBalance } from "@/balance";
 import { formatNumber } from "@/utils/number";
 import { withLoading } from "@/state/loading";
+import PlusCircle from "@/gui/ui/icons/PlusCircle.vue";
 
 const router = useRouter();
 const currentAccountBalances = ref<Record<string, number>>({});

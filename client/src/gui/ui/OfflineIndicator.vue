@@ -15,6 +15,7 @@
       @ok="isModalVisible = false"
       @cancel="isModalVisible = false"
     >
+      <CloudSlashFill class="tw-mx-auto tw-h-10 tw-w-10 tw-text-zinc-500" aria-hidden="true" />
       <p>
         Your device is currently offline. Changes are saved locally and will be
         synchronized when the connection is restored.
