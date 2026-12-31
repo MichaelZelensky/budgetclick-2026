@@ -68,7 +68,7 @@ const requestSave = () => void saveUnsavedChanges();
 
 const formatSaveCountdown = (remainingMs: number) => {
   const minutes = Math.ceil(remainingMs / 60_000);
-  return `Will save in ${minutes} ${minutes === 1 ? "min" : "mins"}`;
+  return `Autosave in ${minutes} ${minutes === 1 ? "min" : "mins"}`;
 };
 
 const closeUnsavedChangesNotification = () => {
@@ -136,6 +136,13 @@ export const saveUnsavedChanges = async () => {
       await synchronizeOfflineData(true);
       if (hasPendingData(await dbGetOfflineSync())) {
         showError("Failed to save changes");
+      } else {
+        showNotification({
+          message: "Saved to storage",
+          isBlocking: false,
+          variant: NotificationVariant.Success,
+          actions: [],
+        });
       }
     }
   }
