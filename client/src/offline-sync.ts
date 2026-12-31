@@ -18,7 +18,7 @@ import { dbGetRecurrences } from "@/repository/recurrence";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import { logger } from "@/logger";
 import { getSettings, isManualSaveMode } from "@/state/settings";
-import { closeNotification, getNotifications, NotificationVariant, showNotification } from "@/state/notification";
+import { closeNotification, NotificationVariant, showNotification } from "@/state/notification";
 import { showError } from "@/state/error";
 
 let synchronizing = false;
@@ -27,13 +27,13 @@ let listenersRegistered = false;
 let probeTimer: number | null = null;
 let reminderTimer: number | null = null;
 let unsavedChangesNotificationId: number | null = null;
-let reminderNotificationId: number | null = null;
 
-const PROBE_MIN_DELAY_MS = 30_000;
-const PROBE_MAX_DELAY_MS = 300_000;
-const UNSAVED_CHANGES_REMINDER_INTERVAL_MS = 300_000;
+const probeMinDelayMs = 30_000;
+const probeMaxDelayMs = 300_000;
+const reminderIntervalMs = 30_000;
+export const reminderCooldownMs = 15_000;
 
-let probeDelay = PROBE_MIN_DELAY_MS;
+let probeDelay = probeMinDelayMs;
 
 const updatePending = async (
   update: (objects: OfflineSync["objects"]) => OfflineSync["objects"],
@@ -64,57 +64,71 @@ const hasPendingData = (offlineSync: OfflineSync): boolean => {
   return offlineSync.manifest !== null || hasPendingObject(offlineSync);
 };
 
-const isNotificationShown = (id: number | null) => getNotifications().some(x => x.id === id);
+const requestSave = () => void saveUnsavedChanges();
 
-const closeUnsavedChangesNotifications = () => {
-  for (const id of [unsavedChangesNotificationId, reminderNotificationId]) {
-    if (id !== null) {
-      closeNotification(id);
-    }
+const formatSaveCountdown = (remainingMs: number) => {
+  const minutes = Math.ceil(remainingMs / 60_000);
+  return `Will save in ${minutes} ${minutes === 1 ? "min" : "mins"}`;
+};
+
+const closeUnsavedChangesNotification = () => {
+  if (unsavedChangesNotificationId !== null) {
+    closeNotification(unsavedChangesNotificationId);
   }
 };
 
-const requestSave = () => void saveUnsavedChanges();
+const stopReminder = () => {
+  if (reminderTimer !== null) {
+    window.clearTimeout(reminderTimer);
+    reminderTimer = null;
+  }
+  getState().isSaveReminderShown = false;
+  closeUnsavedChangesNotification();
+};
+
+const showReminder = () => {
+  reminderTimer = null;
+  if (getState().isOnline) {
+    getState().isSaveReminderShown = true;
+  } else {
+    scheduleReminder();
+  }
+};
+
+const scheduleReminder = () => {
+  stopReminder();
+  const duration = reminderIntervalMs + reminderCooldownMs;
+  reminderTimer = window.setTimeout(showReminder, reminderIntervalMs);
+  unsavedChangesNotificationId = showNotification({
+    title: "Unsaved changes",
+    message: "",
+    isBlocking: false,
+    isPermanent: true,
+    variant: NotificationVariant.Warning,
+    cooldown: { duration, endsAt: Date.now() + duration, label: formatSaveCountdown },
+    actions: [{ label: "Save now", handler: requestSave }],
+  });
+};
 
 export const refreshUnsavedChangesIndicator = async () => {
   const hasUnsavedChanges = isManualSaveMode() && hasPendingData(await dbGetOfflineSync());
   if (!hasUnsavedChanges) {
-    closeUnsavedChangesNotifications();
+    stopReminder();
     return;
   }
-  if (!isNotificationShown(unsavedChangesNotificationId)) {
-    unsavedChangesNotificationId = showNotification({
-      title: "Unsaved changes",
-      message: "Changes are not saved to the storage yet",
-      isBlocking: false,
-      isPermanent: true,
-      variant: NotificationVariant.Warning,
-      actions: [{ label: "Save", handler: requestSave }],
-    });
+  if (reminderTimer === null && !getState().isSaveReminderShown) {
+    scheduleReminder();
   }
 };
 
-const showUnsavedChangesReminder = async () => {
-  if (!isManualSaveMode() || !isPageVisible() || !hasPendingData(await dbGetOfflineSync()) || isNotificationShown(reminderNotificationId)) {
-    return;
+export const postponeSave = () => {
+  if (getState().isSaveReminderShown) {
+    scheduleReminder();
   }
-  reminderNotificationId = showNotification({
-    title: "Unsaved changes",
-    message: "There are unsaved changes",
-    isBlocking: true,
-    variant: NotificationVariant.Warning,
-    actions: [{ label: "Save", handler: requestSave }, { label: "Later" }],
-  });
-};
-
-export const startUnsavedChangesTriggers = async () => {
-  if (reminderTimer === null) {
-    reminderTimer = window.setInterval(() => void showUnsavedChangesReminder(), UNSAVED_CHANGES_REMINDER_INTERVAL_MS);
-  }
-  await refreshUnsavedChangesIndicator();
 };
 
 export const saveUnsavedChanges = async () => {
+  stopReminder();
   if (hasPendingData(await dbGetOfflineSync())) {
     if (!getState().isOnline) {
       showError("Storage is unavailable");
@@ -165,13 +179,13 @@ const probeStorage = async (): Promise<void> => {
   probing = true;
   try {
     await headRawFile(manifestKey);
-    probeDelay = PROBE_MIN_DELAY_MS;
+    probeDelay = probeMinDelayMs;
     if (getState().isOnline) {
       await synchronizeOfflineData();
     }
   } catch {
     // Still unreachable; storage.ts keeps isOnline false.
-    probeDelay = Math.min(probeDelay * 2, PROBE_MAX_DELAY_MS);
+    probeDelay = Math.min(probeDelay * 2, probeMaxDelayMs);
   } finally {
     probing = false;
     scheduleProbe();
@@ -192,7 +206,7 @@ export const initializeOfflineSync = (): void => {
     (isOnline) => {
       if (isOnline) {
         clearProbeTimer();
-        probeDelay = PROBE_MIN_DELAY_MS;
+        probeDelay = probeMinDelayMs;
       } else {
         scheduleProbe();
       }
@@ -202,7 +216,7 @@ export const initializeOfflineSync = (): void => {
 };
 
 const handleOnline = (): void => {
-  probeDelay = PROBE_MIN_DELAY_MS;
+  probeDelay = probeMinDelayMs;
   void probeStorage();
 };
 
@@ -215,7 +229,7 @@ const handleOffline = (): void => {
 
 const handleVisibilityChange = (): void => {
   if (isPageVisible()) {
-    probeDelay = PROBE_MIN_DELAY_MS;
+    probeDelay = probeMinDelayMs;
     void probeStorage();
   } else {
     clearProbeTimer();

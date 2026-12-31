@@ -14,6 +14,7 @@ export type AppState = {
   config: Readonly<Config> | null;
   settings: Settings | null;
   isOnline: boolean;
+  isSaveReminderShown: boolean;
   manifest: Manifest | null;
   referenceData: {
     accounts: AccountsStorage | null;

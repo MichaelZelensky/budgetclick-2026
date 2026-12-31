@@ -12,12 +12,19 @@ export type NotificationAction = {
   handler?: () => void;
 };
 
+export type NotificationCooldown = {
+  duration: number;
+  endsAt: number;
+  label: (remainingMs: number) => string;
+};
+
 export type AppNotification = {
   id: number;
   title?: string;
   message: string;
   isBlocking: boolean;
   isPermanent?: boolean;
+  cooldown?: NotificationCooldown;
   variant?: NotificationVariant;
   actions: NotificationAction[];
 };

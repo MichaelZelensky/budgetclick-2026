@@ -5,7 +5,7 @@ import { initializeDatabase } from "@/database";
 import { initializeConfig } from "@/state/config";
 import { initializeSettings } from "@/state/settings";
 import { initializeState } from "@/state/state";
-import { initializeOfflineSync, startUnsavedChangesTriggers } from "@/offline-sync";
+import { initializeOfflineSync, refreshUnsavedChangesIndicator } from "@/offline-sync";
 import { initializeStorageData } from "@/init-storage";
 import { startSyncTriggers } from "@/sync";
 
@@ -20,5 +20,5 @@ export const initializeApplication = async () => {
   initializeOfflineSync();
   await initializeStorageData();
   startSyncTriggers();
-  await startUnsavedChangesTriggers();
+  await refreshUnsavedChangesIndicator();
 };

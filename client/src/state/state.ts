@@ -6,6 +6,7 @@ const state = reactive<AppState>({
   config: null,
   settings: null,
   isOnline: navigator.onLine,
+  isSaveReminderShown: false,
   manifest: null,
   referenceData: {
     accounts: null,
@@ -41,6 +42,7 @@ export const resetStateData = (): void => {
   state.chunks = {};
   state.statistics = null;
   state.balances = null;
+  state.isSaveReminderShown = false;
   state.sync.hasRemoteChanges = false;
   state.sync.isFormDirty = false;
 };

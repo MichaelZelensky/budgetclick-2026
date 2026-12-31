@@ -28,9 +28,16 @@
       >
         <span class="tw-min-w-0 tw-flex-1">
           <span v-if="x.title" class="tw-mr-1 tw-font-semibold"
-            >{{ x.title }}.</span
+            >{{ x.title }}</span
           >
           {{ x.message }}
+          <CooldownBar
+            v-if="x.cooldown"
+            class="tw-mt-1"
+            :duration="x.cooldown.duration"
+            :ends-at="x.cooldown.endsAt"
+            :label="x.cooldown.label"
+          />
         </span>
 
         <button
@@ -50,6 +57,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import Modal from "@/gui/ui/Modal.vue";
+import CooldownBar from "@/gui/ui/CooldownBar.vue";
 import { closeNotification, getNotifications, NotificationVariant } from "@/state/notification";
 import type { AppNotification } from "@/state/notification";
 

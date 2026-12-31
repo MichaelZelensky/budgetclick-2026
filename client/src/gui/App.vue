@@ -19,6 +19,7 @@
     <SpinnerOverlay />
     <ErrorOverlay />
     <Notifications />
+    <UnsavedChangesOverlay />
   </div>
 </template>
 
@@ -29,6 +30,7 @@ import Footer from "@/gui/layout/Footer.vue";
 import Header from "@/gui/layout/Header.vue";
 import Notifications from "@/gui/ui/Notifications.vue";
 import SpinnerOverlay from "@/gui/ui/overlays/SpinnerOverlay.vue";
+import UnsavedChangesOverlay from "@/gui/ui/overlays/UnsavedChangesOverlay.vue";
 import { useRoute } from "vue-router";
 import { getState } from "@/state/state";
 
