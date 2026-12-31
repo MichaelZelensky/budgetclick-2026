@@ -10,6 +10,7 @@ Only the storage layer (`client/src/storage.ts`) knows the mode. Raw get, head, 
 - The 5 MB object limit still applies, so local data always fits a bucket.
 - `clearData()` preserves `objects`: it is the storage, not a cache.
 - The app is always treated as online.
+- Manual save mode is not offered (`docs/offline-mode.md`).
 - `clientId` is generated automatically and `storage` is `"local"`.
 
 ## Security

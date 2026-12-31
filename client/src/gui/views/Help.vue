@@ -298,11 +298,53 @@
 
     <p><a href="#" @click.prevent="scrollToTop">Back to top</a></p>
 
+    <h2 id="save-mode" class="tw-mt-8">Saving changes manually</h2>
+
+    <p>
+      With a bucket, changes are uploaded to storage as you make them. To collect
+      them and upload them together, open <router-link to="/settings">Settings</router-link>,
+      switch on <strong>Save changes manually</strong>, and press
+      <strong>Save</strong>. The setting is off by default and applies only to
+      this installation.
+    </p>
+
+    <ul class="tw-list-disc tw-pl-5 tw-mb-4">
+      <li>
+        A notification shows that there are unsaved changes and when they will be
+        saved. Press <strong>Save now</strong> to upload them immediately.
+      </li>
+      <li>
+        After 5 minutes a dialog appears. Press <strong>Save</strong> or
+        <strong>Later</strong>. If you do neither, the changes are saved
+        automatically after 15 seconds.
+      </li>
+      <li>
+        While you are offline, nothing is saved and no dialog appears. When you
+        are back online, the countdown starts again.
+      </li>
+      <li>
+        If you close the app, unsaved changes stay on this device. The countdown
+        starts again when you open it.
+      </li>
+      <li>Switching the setting off saves the unsaved changes.</li>
+    </ul>
+
+    <InlineAlert variant="warning">
+      <p>
+        Until you save, your changes exist only on this device and other devices
+        cannot see them. BudgetClick also does not check for their changes in the
+        meantime.
+      </p>
+    </InlineAlert>
+
+    <p><a href="#" @click.prevent="scrollToTop">Back to top</a></p>
+
     <h2 id="multi-device-sync" class="tw-mt-8">Multiple devices and synchronization</h2>
 
     <p>
       You can use the same storage bucket from multiple BudgetClick installations.
-      Changes made on a device are uploaded when storage is reachable, and other
+      Changes made on a device are uploaded when storage is reachable (or when
+      saved, if you <a href="#save-mode" @click.prevent="scrollTo('save-mode')">save changes manually</a>), and other
       devices can download remote changes during synchronization. Device-only
       mode does not synchronize.
     </p>
@@ -327,8 +369,8 @@
 
     <p>
       To reduce conflicts, avoid editing the same storage from multiple devices
-      at the same time. When switching devices, allow the first device to finish
-      synchronizing before making changes on the next one. Keep independent
+      at the same time. When switching devices, save any unsaved changes and allow
+      the first device to finish synchronizing before making changes on the next one. Keep independent
       exports as backups.
     </p>
 
@@ -687,6 +729,7 @@ const sections = [
   { id: "storage", title: "Storage" },
   { id: "encryption-passphrase", title: "Encryption passphrase" },
   { id: "offline-use", title: "Offline use" },
+  { id: "save-mode", title: "Saving changes manually" },
   { id: "multi-device-sync", title: "Multiple devices and synchronization" },
   { id: "creating-record", title: "Creating a record" },
   { id: "location", title: "Location" },

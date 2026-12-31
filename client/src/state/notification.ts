@@ -5,6 +5,7 @@ export enum NotificationVariant {
   Warning = "warning",
   Error = "error",
   Success = "success",
+  Offline = "offline",
 }
 
 export type NotificationAction = {

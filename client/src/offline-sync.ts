@@ -27,10 +27,11 @@ let listenersRegistered = false;
 let probeTimer: number | null = null;
 let reminderTimer: number | null = null;
 let unsavedChangesNotificationId: number | null = null;
+let offlineNotificationId: number | null = null;
 
 const probeMinDelayMs = 30_000;
 const probeMaxDelayMs = 300_000;
-const reminderIntervalMs = 30_000;
+const reminderIntervalMs = 300_000;
 export const reminderCooldownMs = 15_000;
 
 let probeDelay = probeMinDelayMs;
@@ -67,8 +68,8 @@ const hasPendingData = (offlineSync: OfflineSync): boolean => {
 const requestSave = () => void saveUnsavedChanges();
 
 const formatSaveCountdown = (remainingMs: number) => {
-  const minutes = Math.ceil(remainingMs / 60_000);
-  return `Autosave in ${minutes} ${minutes === 1 ? "min" : "mins"}`;
+  const minutes = Math.max(Math.ceil((remainingMs - reminderCooldownMs) / 60_000), 1);
+  return `Will save in ${minutes} ${minutes === 1 ? "min" : "mins"}`;
 };
 
 const closeUnsavedChangesNotification = () => {
@@ -86,12 +87,32 @@ const stopReminder = () => {
   closeUnsavedChangesNotification();
 };
 
+const closeOfflineNotification = () => {
+  if (offlineNotificationId !== null) {
+    closeNotification(offlineNotificationId);
+    offlineNotificationId = null;
+  }
+};
+
+const showOfflineNotification = () => {
+  if (offlineNotificationId === null) {
+    offlineNotificationId = showNotification({
+      title: "Unsaved changes",
+      message: "Will be saved when back online",
+      isBlocking: false,
+      isPermanent: true,
+      variant: NotificationVariant.Offline,
+      actions: [],
+    });
+  }
+};
+
 const showReminder = () => {
   reminderTimer = null;
   if (getState().isOnline) {
     getState().isSaveReminderShown = true;
   } else {
-    scheduleReminder();
+    void refreshUnsavedChangesIndicator();
   }
 };
 
@@ -101,7 +122,7 @@ const scheduleReminder = () => {
   reminderTimer = window.setTimeout(showReminder, reminderIntervalMs);
   unsavedChangesNotificationId = showNotification({
     title: "Unsaved changes",
-    message: "",
+    message: "Changes are not saved to the storage yet",
     isBlocking: false,
     isPermanent: true,
     variant: NotificationVariant.Warning,
@@ -114,11 +135,30 @@ export const refreshUnsavedChangesIndicator = async () => {
   const hasUnsavedChanges = isManualSaveMode() && hasPendingData(await dbGetOfflineSync());
   if (!hasUnsavedChanges) {
     stopReminder();
+    closeOfflineNotification();
     return;
   }
+  if (!getState().isOnline) {
+    stopReminder();
+    showOfflineNotification();
+    return;
+  }
+  closeOfflineNotification();
   if (reminderTimer === null && !getState().isSaveReminderShown) {
     scheduleReminder();
   }
+};
+
+const handleConnectionChange = async () => {
+  if (getState().isOnline && offlineNotificationId !== null) {
+    showNotification({
+      message: "Back online",
+      isBlocking: false,
+      variant: NotificationVariant.Success,
+      actions: [],
+    });
+  }
+  await refreshUnsavedChangesIndicator();
 };
 
 export const postponeSave = () => {
@@ -129,21 +169,17 @@ export const postponeSave = () => {
 
 export const saveUnsavedChanges = async () => {
   stopReminder();
-  if (hasPendingData(await dbGetOfflineSync())) {
-    if (!getState().isOnline) {
-      showError("Storage is unavailable");
-    } else {
-      await synchronizeOfflineData(true);
-      if (hasPendingData(await dbGetOfflineSync())) {
-        showError("Failed to save changes");
-      } else {
-        showNotification({
-          message: "Saved to storage",
-          isBlocking: false,
-          variant: NotificationVariant.Success,
-          actions: [],
-        });
-      }
+  if (getState().isOnline && hasPendingData(await dbGetOfflineSync())) {
+    await synchronizeOfflineData(true);
+    if (!hasPendingData(await dbGetOfflineSync())) {
+      showNotification({
+        message: "Data is saved to storage",
+        isBlocking: false,
+        variant: NotificationVariant.Success,
+        actions: [],
+      });
+    } else if (getState().isOnline) {
+      showError("Failed to save changes");
     }
   }
   await refreshUnsavedChangesIndicator();
@@ -217,6 +253,7 @@ export const initializeOfflineSync = (): void => {
       } else {
         scheduleProbe();
       }
+      void handleConnectionChange();
     },
   );
   scheduleProbe();

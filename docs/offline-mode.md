@@ -4,6 +4,23 @@
 
 **Architecture:** State (memory) → IndexedDB (local copy, exact mirror of remote objects) → OfflineSync (sync metadata, tracked separately) → File Storage.
 
+## Save Mode
+`Settings.saveMode` (`SettingsSaveMode`) is `instant` or `manual`; absent means `instant`. It is per installation and not offered in client-only mode.
+
+- **Instant:** every change is uploaded immediately, as described below.
+- **Manual:** changes accumulate as in offline mode, with the same `OfflineSync` flags. Reconnecting and startup do not upload them.
+
+Manual mode rules:
+- A permanent notification shows the time left until the automatic save, with **Save now**.
+- After 5 minutes a dialog (`UnsavedChangesOverlay.vue`) offers **Save** or **Later**, and saves automatically after 15 seconds. **Later** restarts the cycle.
+- While offline there is no countdown, dialog or save attempt. A notification shows "Unsaved changes. Will be saved when back online".
+- Back online, a "Back online" notification appears and the cycle starts again.
+- Saving runs the normal sync order with a blocking loader, then shows "Data is saved to storage". If anything stays pending, an error is shown.
+- At startup the pending manifest takes precedence over the remote one.
+- Remote change checks are skipped while a manifest is pending.
+- Removed attachments are not deleted from storage, as when offline.
+- Switching back to `instant` saves pending changes.
+
 ## MVP Trade-offs
 - **No pull-before-push:** Push only updates the touched object's manifest entry; all others carry through from this device's *last-known local* manifest, not current remote state. If another device updated an untouched object while this device was offline, that update gets silently reverted. Fix (pull → rebase → push) is top post-MVP priority.
 - **No migration interaction:** Reconnecting clients don't check/run pending migrations before pushing. Deferred; will need integration with `migrations.md`'s exclusive lock.
@@ -45,7 +62,7 @@ Rationale: dependencies flow downward; attachments must be uploaded before trans
 - `navigator.onLine === false` → offline immediately.
 - `navigator.onLine === true` does NOT guarantee reachability — storage requests are authoritative.
 - Failed storage request → preserve change, mark pending, treat as out-of-sync, retry later. Don't treat app errors (auth/validation) as connectivity failures.
-- `online` event triggers sync attempt; also triggerable on startup/other lifecycle events.
+- `online` event triggers sync attempt; also triggerable on startup/other lifecycle events. In manual save mode only the user or the countdown starts it.
 
 **Synchronization (per pending object, in order):**
 ```
