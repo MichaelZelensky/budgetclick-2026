@@ -7,6 +7,7 @@ import { getState, initializeState } from "@/state/state";
 import { initializeDatabase } from "@/database";
 import { initializeOfflineSync } from "@/offline-sync";
 import { initializeStorageData } from "@/init-storage";
+import { sendPing } from "@/ping";
 
 vi.mock("@/database", () => ({
   initializeDatabase: vi.fn(),
@@ -21,9 +22,14 @@ vi.mock("@/init-storage", () => ({
   initializeStorageData: vi.fn(),
 }));
 
+vi.mock("@/ping", () => ({
+  sendPing: vi.fn(),
+}));
+
 const mockedInitializeDatabase = vi.mocked(initializeDatabase);
 const mockedInitializeOfflineSync = vi.mocked(initializeOfflineSync);
 const mockedInitializeStorageData = vi.mocked(initializeStorageData);
+const mockedSendPing = vi.mocked(sendPing);
 
 describe("application initialization", () => {
   beforeEach(() => {
@@ -33,6 +39,7 @@ describe("application initialization", () => {
     mockedInitializeDatabase.mockReset();
     mockedInitializeOfflineSync.mockReset();
     mockedInitializeStorageData.mockReset();
+    mockedSendPing.mockReset().mockResolvedValue(undefined);
 
     vi.stubGlobal(
       "fetch",
@@ -82,5 +89,26 @@ describe("application initialization", () => {
     mockedInitializeStorageData.mockRejectedValue(new Error("boom"));
 
     await expect(initializeApplication()).rejects.toThrow("boom");
+    expect(mockedSendPing).not.toHaveBeenCalled();
+  });
+
+  it("sends a ping after storage data is initialized", async () => {
+    await initializeApplication();
+
+    expect(mockedSendPing).toHaveBeenCalledOnce();
+    expect(mockedInitializeStorageData.mock.invocationCallOrder[0])
+      .toBeLessThan(mockedSendPing.mock.invocationCallOrder[0]);
+  });
+
+  it("ignores ping errors", async () => {
+    mockedSendPing.mockRejectedValue(new Error("offline"));
+
+    await expect(initializeApplication()).resolves.toBeUndefined();
+  });
+
+  it("does not wait for the ping", async () => {
+    mockedSendPing.mockReturnValue(new Promise(() => {}));
+
+    await expect(initializeApplication()).resolves.toBeUndefined();
   });
 });

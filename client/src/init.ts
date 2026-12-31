@@ -8,6 +8,7 @@ import { initializeState } from "@/state/state";
 import { initializeOfflineSync, refreshUnsavedChangesIndicator } from "@/offline-sync";
 import { initializeStorageData } from "@/init-storage";
 import { startSyncTriggers } from "@/sync";
+import { sendPing } from "@/ping";
 
 export const initializeApplication = async () => {
   initializeState();
@@ -21,4 +22,5 @@ export const initializeApplication = async () => {
   await initializeStorageData();
   startSyncTriggers();
   await refreshUnsavedChangesIndicator();
+  void sendPing().catch(() => undefined);
 };

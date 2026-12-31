@@ -42,6 +42,8 @@ export type Settings = {
    */
   clientId: string;
 
+  installationId?: string;
+
   /**
    * Version of the Terms of Use and Privacy Policy accepted by the user.
    * @pattern ^.+$

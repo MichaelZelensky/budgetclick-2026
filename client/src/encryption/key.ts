@@ -69,6 +69,10 @@ export const hasStoredEncryptionKey = async (): Promise<boolean> => {
   return (await getStoredEncryptionKey()) !== undefined;
 };
 
+export const getStoredSalt = async () => {
+  return (await getStoredEncryptionKey())?.salt;
+};
+
 export const initializeStoredEncryptionKey = async (): Promise<boolean> => {
   const storedKey = await getStoredEncryptionKey();
   if (storedKey === undefined) {

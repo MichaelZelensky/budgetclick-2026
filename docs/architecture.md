@@ -35,7 +35,7 @@ All sensitive data is encrypted locally before upload; the storage provider is u
 
 # Identity
 
-No application authentication. Identity derives from storage location, local configuration, and the encryption key. Each install generates a persistent `clientId`, used only for sync/conflict detection — not user identity.
+No application authentication. Identity derives from storage location, local configuration, and the encryption key. Each install generates a persistent `clientId`, used only for sync/conflict detection — not user identity. A separate random `installationId` is used only for usage counting (`docs/usage-tracking.md`).
 
 # Version Types
 
@@ -54,7 +54,7 @@ Every build is tested.
 
 # Non-Goals (MVP)
 
-BudgetClick-managed accounts/cloud storage, banking integrations, server-side analytics, multi-user/shared wallets, social features.
+BudgetClick-managed accounts/cloud storage, banking integrations, server-side analytics beyond the startup usage ping (`docs/usage-tracking.md`), multi-user/shared wallets, social features.
 
 # Clients
 
