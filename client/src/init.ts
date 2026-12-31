@@ -1,11 +1,11 @@
-﻿import { loadConfig } from "@/config";
+import { loadConfig } from "@/config";
 import { loadSettings } from "@/settings";
 import { initializeLogger } from "@/logger";
 import { initializeDatabase } from "@/database";
 import { initializeConfig } from "@/state/config";
 import { initializeSettings } from "@/state/settings";
 import { initializeState } from "@/state/state";
-import { initializeOfflineSync } from "@/offline-sync";
+import { initializeOfflineSync, startUnsavedChangesTriggers } from "@/offline-sync";
 import { initializeStorageData } from "@/init-storage";
 import { startSyncTriggers } from "@/sync";
 
@@ -20,4 +20,5 @@ export const initializeApplication = async () => {
   initializeOfflineSync();
   await initializeStorageData();
   startSyncTriggers();
+  await startUnsavedChangesTriggers();
 };

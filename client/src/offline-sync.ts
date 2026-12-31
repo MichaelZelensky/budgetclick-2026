@@ -17,15 +17,21 @@ import { dbGetRates } from "@/repository/rates";
 import { dbGetRecurrences } from "@/repository/recurrence";
 import { setLoadingOff, setLoadingOn } from "@/state/loading";
 import { logger } from "@/logger";
-import { getSettings } from "@/state/settings";
+import { getSettings, isManualSaveMode } from "@/state/settings";
+import { closeNotification, getNotifications, NotificationVariant, showNotification } from "@/state/notification";
+import { showError } from "@/state/error";
 
 let synchronizing = false;
 let probing = false;
 let listenersRegistered = false;
 let probeTimer: number | null = null;
+let reminderTimer: number | null = null;
+let unsavedChangesNotificationId: number | null = null;
+let reminderNotificationId: number | null = null;
 
 const PROBE_MIN_DELAY_MS = 30_000;
 const PROBE_MAX_DELAY_MS = 300_000;
+const UNSAVED_CHANGES_REMINDER_INTERVAL_MS = 300_000;
 
 let probeDelay = PROBE_MIN_DELAY_MS;
 
@@ -37,6 +43,7 @@ const updatePending = async (
     ...offlineSync,
     objects: update(offlineSync.objects),
   });
+  await refreshUnsavedChangesIndicator();
 };
 
 const hasPendingObject = (offlineSync: OfflineSync): boolean => {
@@ -55,6 +62,70 @@ const hasPendingObject = (offlineSync: OfflineSync): boolean => {
 
 const hasPendingData = (offlineSync: OfflineSync): boolean => {
   return offlineSync.manifest !== null || hasPendingObject(offlineSync);
+};
+
+const isNotificationShown = (id: number | null) => getNotifications().some(x => x.id === id);
+
+const closeUnsavedChangesNotifications = () => {
+  for (const id of [unsavedChangesNotificationId, reminderNotificationId]) {
+    if (id !== null) {
+      closeNotification(id);
+    }
+  }
+};
+
+const requestSave = () => void saveUnsavedChanges();
+
+export const refreshUnsavedChangesIndicator = async () => {
+  const hasUnsavedChanges = isManualSaveMode() && hasPendingData(await dbGetOfflineSync());
+  if (!hasUnsavedChanges) {
+    closeUnsavedChangesNotifications();
+    return;
+  }
+  if (!isNotificationShown(unsavedChangesNotificationId)) {
+    unsavedChangesNotificationId = showNotification({
+      title: "Unsaved changes",
+      message: "Changes are not saved to the storage yet",
+      isBlocking: false,
+      isPermanent: true,
+      variant: NotificationVariant.Warning,
+      actions: [{ label: "Save", handler: requestSave }],
+    });
+  }
+};
+
+const showUnsavedChangesReminder = async () => {
+  if (!isManualSaveMode() || !isPageVisible() || !hasPendingData(await dbGetOfflineSync()) || isNotificationShown(reminderNotificationId)) {
+    return;
+  }
+  reminderNotificationId = showNotification({
+    title: "Unsaved changes",
+    message: "There are unsaved changes",
+    isBlocking: true,
+    variant: NotificationVariant.Warning,
+    actions: [{ label: "Save", handler: requestSave }, { label: "Later" }],
+  });
+};
+
+export const startUnsavedChangesTriggers = async () => {
+  if (reminderTimer === null) {
+    reminderTimer = window.setInterval(() => void showUnsavedChangesReminder(), UNSAVED_CHANGES_REMINDER_INTERVAL_MS);
+  }
+  await refreshUnsavedChangesIndicator();
+};
+
+export const saveUnsavedChanges = async () => {
+  if (hasPendingData(await dbGetOfflineSync())) {
+    if (!getState().isOnline) {
+      showError("Storage is unavailable");
+    } else {
+      await synchronizeOfflineData(true);
+      if (hasPendingData(await dbGetOfflineSync())) {
+        showError("Failed to save changes");
+      }
+    }
+  }
+  await refreshUnsavedChangesIndicator();
 };
 
 const getPendingManifest = async () => {
@@ -344,8 +415,8 @@ const synchronizeBalances = async (): Promise<void> => {
   }
 };
 
-export const synchronizeOfflineData = async (): Promise<void> => {
-  if (!getState().isOnline || synchronizing) {
+export const synchronizeOfflineData = async (isRequestedByUser = false): Promise<void> => {
+  if (!getState().isOnline || synchronizing || (isManualSaveMode() && !isRequestedByUser)) {
     return;
   }
   const offlineSync = await dbGetOfflineSync();

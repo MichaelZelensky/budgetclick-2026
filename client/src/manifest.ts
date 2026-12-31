@@ -1,6 +1,7 @@
 import type { Manifest } from "@/types/storage/Manifest";
 import validateManifest from "@/validators/default/Manifest.js";
 import { getState } from "@/state/state";
+import { isManualSaveMode } from "@/state/settings";
 import { getFile, getRawFile, isFileNotFoundError, isStorageUnavailableError, putFile } from "@/storage";
 import { dbGetOfflineSync, dbSaveOfflineSync } from "@/repository/offline-sync";
 import { decodeData, encodeData } from "@/utils/data";
@@ -115,7 +116,9 @@ export const fetchManifest = async (): Promise<Manifest> => {
 
 export const initializeManifest = async (): Promise<boolean> => {
   try {
-    applyManifest(await fetchManifest());
+    const remoteManifest = await fetchManifest();
+    const { manifest: pendingManifest } = await dbGetOfflineSync();
+    applyManifest(isManualSaveMode() && pendingManifest !== null ? pendingManifest : remoteManifest);
     return true;
   } catch (error) {
     if (isFileNotFoundError(error)) {

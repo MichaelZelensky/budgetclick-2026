@@ -32,9 +32,17 @@
       or use the existing Client ID. This is used to identify your client instance if you reinstall the application.
     </p>
 
-    <LiteToggle :model-value="settings.captureGeoLocation === true" @update:model-value="setCaptureGeoLocation" class="tw-mt-4">
-      Capture location for new transactions
-    </LiteToggle>
+    <div>
+      <LiteToggle :model-value="settings.captureGeoLocation === true" @update:model-value="setCaptureGeoLocation" class="tw-mt-4">
+        Capture location for new transactions
+      </LiteToggle>
+    </div>
+
+    <div>
+      <LiteToggle v-if="!settings.clientOnly" :model-value="settings.saveMode === SettingsSaveMode.Manual" @update:model-value="setManualSaveMode" class="tw-mt-4">
+        Save changes manually
+      </LiteToggle>
+    </div>
 
     <ButtonGroup class="tw-mt-8">
       <LiteButton @click="save" variant="primary">
@@ -208,7 +216,9 @@ import { encodeData } from "@/utils/data";
 import { getState } from "@/state/state";
 import validateSettings from "@/validators/default/Settings.js";
 import { generateClientId } from "@/client-id";
-import { getSettings, updateSettings } from "@/state/settings";
+import { getSettings, isManualSaveMode, updateSettings } from "@/state/settings";
+import { refreshUnsavedChangesIndicator, saveUnsavedChanges } from "@/offline-sync";
+import { SettingsSaveMode } from "@/types/Settings";
 import { exportData } from "@/export";
 import { importData } from "@/import";
 import { storageVersion } from "@/migrations/migrate";
@@ -261,8 +271,14 @@ const applySettings = () => {
   }
 
   error.value = null;
+  const wasManualSaveMode = isManualSaveMode();
   updateSettings(value);
   saveSettings(value);
+  if (wasManualSaveMode && !isManualSaveMode()) {
+    void saveUnsavedChanges();
+  } else {
+    void refreshUnsavedChangesIndicator();
+  }
   showNotification({
     message: "Settings saved successfully",
     isBlocking: false,
@@ -281,6 +297,10 @@ const setClientId = (clientId: string) => {
 
 const setCaptureGeoLocation = (value: boolean) => {
   settings.captureGeoLocation = value ? true : undefined;
+};
+
+const setManualSaveMode = (value: boolean) => {
+  settings.saveMode = value ? SettingsSaveMode.Manual : SettingsSaveMode.Instant;
 };
 
 const openImportFile = () => {

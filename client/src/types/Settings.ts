@@ -1,3 +1,8 @@
+export enum SettingsSaveMode {
+  Instant = "instant",
+  Manual = "manual",
+}
+
 /**
  * Settings.
  */
@@ -24,6 +29,12 @@ export type Settings = {
    * Absent means false.
    */
   captureGeoLocation?: true;
+
+  /**
+   * Manual accumulates changes until the user saves them.
+   * Absent means instant.
+   */
+  saveMode?: SettingsSaveMode;
 
   /**
    * Persistent client identifier used for synchronization and conflict detection.

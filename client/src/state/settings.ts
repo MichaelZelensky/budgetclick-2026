@@ -1,3 +1,4 @@
+import { SettingsSaveMode } from "@/types/Settings";
 import type { Settings } from "@/types/Settings";
 import { getState } from "@/state/state";
 import { reactive } from "vue";
@@ -13,6 +14,8 @@ export const getSettings = (): Readonly<Settings> => {
   }
   return settings;
 };
+
+export const isManualSaveMode = () => getSettings().saveMode === SettingsSaveMode.Manual;
 
 export const updateSettings = (settings: Settings): void => {
   const currentSettings = getState().settings;

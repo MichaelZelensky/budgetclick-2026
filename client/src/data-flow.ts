@@ -1,5 +1,6 @@
 import { toRaw } from "vue";
 import { getState, updateReferenceDataState, updateChunksState, updateState } from "@/state/state";
+import { isManualSaveMode } from "@/state/settings";
 import { getManifest, saveManifest, clearManifestPending, manifestKey } from "@/manifest";
 import { deleteFile, getFile, putFile } from "@/storage";
 import { referenceDataSavers } from "@/repository/data";
@@ -186,7 +187,7 @@ const withLoading = async (task: () => Promise<void>): Promise<void> => {
 
 // Remote failures are logged, not thrown: the pending flag stays set.
 const whenOnline = async (failureMessage: string, task: () => Promise<void>): Promise<void> => {
-  if (!getState().isOnline) {
+  if (!getState().isOnline || isManualSaveMode()) {
     return;
   }
   try {

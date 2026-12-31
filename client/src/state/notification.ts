@@ -17,6 +17,7 @@ export type AppNotification = {
   title?: string;
   message: string;
   isBlocking: boolean;
+  isPermanent?: boolean;
   variant?: NotificationVariant;
   actions: NotificationAction[];
 };
@@ -33,7 +34,7 @@ export const showNotification = (notification: Omit<AppNotification, "id">): num
   const id = nextId++;
   notifications.push({ ...notification, id });
 
-  if (!notification.isBlocking) {
+  if (!notification.isBlocking && !notification.isPermanent) {
     timers.set(id, setTimeout(() => closeNotification(id), 5000));
   }
 
