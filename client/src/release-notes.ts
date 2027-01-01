@@ -6,7 +6,6 @@ export const releaseNotes: ReleaseNote[] = [
     date: "2027-01-01",
     title: "New features",
     items: [
-      "Usage tracking: Count installations and app starts without collecting financial data",
       "Manual save mode: Collect changes and upload them together, with reminders and automatic saving",
       "Transaction location: Optionally save where a transaction was created",
       "Quick photo records: Take a photo from the spreadsheet to create a record instantly",
