@@ -35,6 +35,17 @@ describe("setup routing", () => {
     expect(await getRequiredSetupRoute()).toBeNull();
   });
 
+  it("does not send a configured installation back when the terms change", async () => {
+    getState().settings = {
+      schemaVersion: 3,
+      termsVersion: "0.0.0",
+      clientId: "client-123",
+      storage: "test-storage",
+    };
+
+    expect(await getRequiredSetupRoute()).not.toBe("/setup/before-you-start");
+  });
+
   it("requires client ID", async () => {
     getState().settings = {
       schemaVersion: 1,
