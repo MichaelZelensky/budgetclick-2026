@@ -5,6 +5,8 @@ import { getSettings, updateSettings } from "@/state/settings";
 const pingUrl = "/ping.txt";
 const storageIdPrefix = "tracking:";
 
+export const trackUsage = () => void sendPing().catch(() => undefined);
+
 const getInstallationId = () => {
   const settings = getSettings();
   if (settings.installationId !== undefined) {
