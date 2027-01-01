@@ -1,17 +1,19 @@
 import { getStoredSalt } from "@/encryption/key";
 import { saveSettings } from "@/settings";
-import { getSettings } from "@/state/settings";
+import { getSettings, updateSettings } from "@/state/settings";
 
 const pingUrl = "/ping";
 const storageIdPrefix = "tracking:";
 
 const getInstallationId = () => {
   const settings = getSettings();
-  if (settings.installationId === undefined) {
-    settings.installationId = crypto.randomUUID().slice(0, 8);
-    saveSettings(settings);
+  if (settings.installationId !== undefined) {
+    return settings.installationId;
   }
-  return settings.installationId;
+  const installationId = crypto.randomUUID().slice(0, 8);
+  updateSettings({ ...settings, installationId });
+  saveSettings(getSettings());
+  return installationId;
 };
 
 const getStorageId = async () => {

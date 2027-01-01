@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendPing } from "@/ping";
 import { getStoredSalt } from "@/encryption/key";
 import { saveSettings } from "@/settings";
-import { getSettings } from "@/state/settings";
+import { getSettings, updateSettings } from "@/state/settings";
 
 vi.mock("@/encryption/key", () => ({
   getStoredSalt: vi.fn(),
@@ -15,11 +15,13 @@ vi.mock("@/settings", () => ({
 
 vi.mock("@/state/settings", () => ({
   getSettings: vi.fn(),
+  updateSettings: vi.fn(),
 }));
 
 const mockedGetStoredSalt = vi.mocked(getStoredSalt);
 const mockedSaveSettings = vi.mocked(saveSettings);
 const mockedGetSettings = vi.mocked(getSettings);
+const mockedUpdateSettings = vi.mocked(updateSettings);
 const mockedFetch = vi.fn();
 const salt = Uint8Array.from({ length: 16 }, (_, index) => index + 1).buffer;
 
@@ -36,6 +38,9 @@ describe("usage ping", () => {
     mockedGetStoredSalt.mockReset().mockResolvedValue(salt);
     mockedSaveSettings.mockReset();
     mockedGetSettings.mockReset();
+    mockedUpdateSettings.mockReset().mockImplementation(x => {
+      Object.assign(mockedGetSettings(), x);
+    });
     mockedFetch.mockReset().mockResolvedValue({ ok: true });
     vi.stubGlobal("fetch", mockedFetch);
     vi.stubEnv("PROD", true);
@@ -61,6 +66,7 @@ describe("usage ping", () => {
     await sendPing();
 
     expect(settings.installationId).toMatch(/^[0-9a-f]{8}$/);
+    expect(mockedUpdateSettings).toHaveBeenCalledOnce();
     expect(mockedSaveSettings).toHaveBeenCalledExactlyOnceWith(settings);
     expect(getPingParameters().get("i")).toBe(settings.installationId);
   });
