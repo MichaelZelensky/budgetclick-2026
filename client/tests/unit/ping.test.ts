@@ -56,7 +56,7 @@ describe("usage ping", () => {
 
     await sendPing();
 
-    expect(mockedFetch).toHaveBeenCalledExactlyOnceWith("/ping?i=abcd1234&s=eafb6c4b34d64e9c", { cache: "no-store" });
+    expect(mockedFetch).toHaveBeenCalledExactlyOnceWith("/ping.txt?i=abcd1234&s=eafb6c4b34d64e9c", { cache: "no-store" });
     expect(mockedSaveSettings).not.toHaveBeenCalled();
   });
 
