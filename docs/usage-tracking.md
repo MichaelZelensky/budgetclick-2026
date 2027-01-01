@@ -6,7 +6,7 @@ Count installations, how often they are used, and how many installations share o
 
 ## Request
 
-`GET /ping` on the app origin (`client/src/ping.ts`).
+`GET /ping.txt` on the app origin (`client/src/ping.ts`).
 
 | Parameter | Value | Sent |
 | --------- | ----- | ---- |

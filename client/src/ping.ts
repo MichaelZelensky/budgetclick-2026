@@ -2,7 +2,7 @@ import { getStoredSalt } from "@/encryption/key";
 import { saveSettings } from "@/settings";
 import { getSettings, updateSettings } from "@/state/settings";
 
-const pingUrl = "/ping";
+const pingUrl = "/ping.txt";
 const storageIdPrefix = "tracking:";
 
 const getInstallationId = () => {
