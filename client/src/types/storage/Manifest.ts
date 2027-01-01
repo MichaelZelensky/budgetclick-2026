@@ -8,6 +8,7 @@ export type Manifest = {
   updatedAt: string;
   updatedBy: string;
   resetAt?: string;
+  releaseNotesVersion?: number;
   references: ManifestReferences;
   chunks: Record<Month, ManifestEntry>;
   statistics: ManifestEntry;

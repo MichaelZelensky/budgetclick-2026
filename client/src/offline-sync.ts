@@ -47,7 +47,7 @@ const updatePending = async (
   await refreshUnsavedChangesIndicator();
 };
 
-const hasPendingObject = (offlineSync: OfflineSync): boolean => {
+export const hasPendingObject = (offlineSync: OfflineSync): boolean => {
   return (
     Object.values(offlineSync.objects.attachments).some(Boolean) ||
     Object.values(offlineSync.objects.chunks).some(Boolean) ||
@@ -496,6 +496,9 @@ export const synchronizeOfflineData = async (isRequestedByUser = false): Promise
     await synchronizeBalances();
     const updatedOfflineSync = await dbGetOfflineSync();
     if (!hasPendingObject(updatedOfflineSync) && updatedOfflineSync.manifest !== null) {
+      if (!hasPendingObject({ ...offlineSync, objects: { ...offlineSync.objects, attachments: {} } })) {
+        await putFile(manifestKey, encodeData(updatedOfflineSync.manifest));
+      }
       await dbSaveOfflineSync({
         ...updatedOfflineSync,
         manifest: null,

@@ -5,7 +5,7 @@ import Settings from "@/gui/views/Settings.vue";
 import LiteToggle from "@/gui/ui/LiteToggle.vue";
 import { refreshUnsavedChangesIndicator, saveUnsavedChanges } from "@/offline-sync";
 import { saveSettings } from "@/settings";
-import { currentTermsVersion } from "@/setup";
+import { currentTermsVersion } from "@/terms";
 import { initializeState, getState } from "@/state/state";
 import { initializeSettings, isManualSaveMode } from "@/state/settings";
 import { SettingsSaveMode } from "@/types/Settings";

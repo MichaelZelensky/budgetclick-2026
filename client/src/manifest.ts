@@ -7,6 +7,7 @@ import { dbGetOfflineSync, dbSaveOfflineSync } from "@/repository/offline-sync";
 import { decodeData, encodeData } from "@/utils/data";
 import { generateObjectKey } from "@/utils/key";
 import { storageVersion } from "@/migrations/migrate";
+import { releaseNotesVersion } from "@/release-notes";
 
 export const manifestKey = "manifest";
 
@@ -53,6 +54,7 @@ export const createManifest = (clientId: string): Manifest => {
     createdAt: now,
     updatedAt: now,
     updatedBy: clientId,
+    releaseNotesVersion,
     references: {
       accounts: {
         objectKey: generateObjectKey(),
@@ -163,9 +165,12 @@ export const clearManifestPending = async (): Promise<void> => {
   });
 };
 
-export const initializeNewManifest = async (clientId: string): Promise<void> => {
-  const manifest = createManifest(clientId);
+export const commitManifest = async (manifest: Manifest): Promise<void> => {
   await saveManifest(manifest);
   await putFile(manifestKey, encodeData(manifest));
   await clearManifestPending();
+};
+
+export const initializeNewManifest = async (clientId: string): Promise<void> => {
+  await commitManifest(createManifest(clientId));
 };

@@ -9,6 +9,7 @@ import { initializeOfflineSync, refreshUnsavedChangesIndicator } from "@/offline
 import { initializeStorageData } from "@/init-storage";
 import { startSyncTriggers } from "@/sync";
 import { trackUsage } from "@/ping";
+import { notifyReleaseNotes } from "@/state/release-notes";
 
 export const initializeApplication = async () => {
   initializeState();
@@ -23,4 +24,5 @@ export const initializeApplication = async () => {
   await initializeStorageData();
   startSyncTriggers();
   await refreshUnsavedChangesIndicator();
+  notifyReleaseNotes();
 };

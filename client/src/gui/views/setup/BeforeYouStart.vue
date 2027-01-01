@@ -60,7 +60,7 @@ import { ref } from "vue";
 import { useRouter } from "vue-router";
 import ButtonGroup from "@/gui/ui/ButtonGroup.vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
-import { currentTermsVersion } from "@/setup";
+import { currentTermsVersion } from "@/terms";
 import { getSettings, updateSettings } from "@/state/settings";
 import { getSetupState } from "@/state/setup";
 import { getState } from "@/state/state";

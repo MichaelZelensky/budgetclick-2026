@@ -4,8 +4,8 @@ import { getManifest } from "@/manifest";
 import { putFile } from "@/storage";
 import { ReferenceDataKey } from "@/types/AppState";
 import { encodeData } from "@/utils/data";
+import { currentTermsVersion } from "@/terms";
 
-export const currentTermsVersion = "1.0.0";
 const setupSteps = ["/setup/before-you-start", "/setup/client-id", "/setup/storage"];
 
 export const saveInitialStorageObjects = async (): Promise<void> => {
@@ -38,7 +38,8 @@ export const getRequiredSetupRoute = async (): Promise<string | null> => {
   if (settings === null) {
     return null;
   }
-  if (settings.termsVersion !== currentTermsVersion) {
+  const isStorageConfigured = settings.clientId !== "-" && settings.storage !== "-";
+  if (settings.termsVersion !== currentTermsVersion && !isStorageConfigured) {
     return "/setup/before-you-start";
   }
   if (settings.clientId === "-") {

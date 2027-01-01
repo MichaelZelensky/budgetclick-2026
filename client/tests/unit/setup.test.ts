@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
-import { currentTermsVersion, getRequiredSetupRoute } from "@/setup";
+import { getRequiredSetupRoute } from "@/setup";
+import { currentTermsVersion } from "@/terms";
 import { getState, initializeState } from "@/state/state";
 import { resetSetupState, getSetupState } from "@/state/setup";
 import CreateAccount from "@/gui/views/setup/CreateAccount.vue";

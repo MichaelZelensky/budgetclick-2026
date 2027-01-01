@@ -567,6 +567,25 @@ describe("offline-sync", () => {
     expect(currentOfflineSync.manifest).toBeNull();
   });
 
+  it("uploads a pending manifest without pending objects", async () => {
+    getState().isOnline = true;
+
+    const manifest = createManifest();
+    const offlineSync = createOfflineSync();
+
+    offlineSync.manifest = manifest;
+
+    vi.mocked(dbGetOfflineSync).mockResolvedValue(offlineSync);
+
+    await synchronizeOfflineData();
+
+    expect(putFile).toHaveBeenCalledWith(manifestKey, manifest);
+    expect(dbSaveOfflineSync).toHaveBeenCalledWith({
+      ...offlineSync,
+      manifest: null,
+    });
+  });
+
   it("keeps an object pending when object upload fails", async () => {
     getState().isOnline = true;
 
