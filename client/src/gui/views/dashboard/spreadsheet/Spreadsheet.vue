@@ -10,6 +10,8 @@
       :selected-id="blinkId ?? selectedId"
       :loading-earlier="!isFiltering && isLoadingEarlier"
       :loading-later="!isFiltering && isLoadingLater"
+      :earlier-notice="!isFiltering && isUnavailableEarlier ? offlineNotice : undefined"
+      :later-notice="!isFiltering && isUnavailableLater ? offlineNotice : undefined"
       @select="toggleSelection"
       @visible-change="onVisibleChange"
     >
@@ -169,6 +171,7 @@ const getLocalMonth = (datetime: string): string => {
   return `${year}-${month}`;
 };
 
+const offlineNotice = "Cannot load more in offline";
 const currentDate = getLocalDate(new Date().toISOString());
 const state = getState();
 const selectedRecurrenceId = ref<string | null>(null);
@@ -178,7 +181,18 @@ const isMonthPickerOpen = ref(false);
 const isFilterOpen = ref(false);
 const filterError = ref("");
 const visibleMonth = ref(currentDate.slice(0, 7));
-const { months, rangeMonths, isLoading, isLoadingEarlier, isLoadingLater, ensureLoaded, showRecords, jumpToMonth } = useMonthWindow();
+const {
+  months,
+  rangeMonths,
+  isLoading,
+  isLoadingEarlier,
+  isLoadingLater,
+  isUnavailableEarlier,
+  isUnavailableLater,
+  ensureLoaded,
+  showRecords,
+  jumpToMonth,
+} = useMonthWindow();
 const { filter, isFiltering, applyFilter, clearFilter } = useTransactionFilter();
 const selectedLink = useTransactionLink(() => selectedId.value);
 const createdLink = useTransactionLink(getCreatedTransactionId);

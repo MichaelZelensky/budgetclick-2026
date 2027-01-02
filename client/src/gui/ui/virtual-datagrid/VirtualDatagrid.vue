@@ -8,8 +8,8 @@
         @resize-start="startResize"
       />
       <tbody>
-        <tr v-if="loadingEarlier" class="loading-row">
-          <td :colspan="columns.length">loading...</td>
+        <tr v-if="loadingEarlier || earlierNotice" class="loading-row">
+          <td :colspan="columns.length">{{ loadingEarlier ? "loading..." : earlierNotice }}</td>
         </tr>
         <tr aria-hidden="true">
           <td class="spacer" :colspan="columns.length" :style="{ height: `${virtualWindow.topHeight}px` }" />
@@ -31,8 +31,8 @@
         <tr aria-hidden="true">
           <td class="spacer" :colspan="columns.length" :style="{ height: `${virtualWindow.bottomHeight}px` }" />
         </tr>
-        <tr v-if="loadingLater" class="loading-row">
-          <td :colspan="columns.length">loading...</td>
+        <tr v-if="loadingLater || laterNotice" class="loading-row">
+          <td :colspan="columns.length">{{ loadingLater ? "loading..." : laterNotice }}</td>
         </tr>
       </tbody>
     </table>
@@ -54,6 +54,8 @@ const props = defineProps<{
   selectedId?: string | null;
   loadingEarlier?: boolean;
   loadingLater?: boolean;
+  earlierNotice?: string;
+  laterNotice?: string;
 }>();
 
 const emit = defineEmits<{
@@ -138,7 +140,7 @@ const measureViewport = () => {
   reportVisibleRows();
 };
 
-watch([() => props.rows, () => !!props.loadingEarlier], async ([rows, loading], [previousRows, wasLoading]) => {
+watch([() => props.rows, () => !!(props.loadingEarlier || props.earlierNotice)], async ([rows, loading], [previousRows, wasLoading]) => {
   const previousTop = container.value?.scrollTop ?? 0;
   const lead = loading ? rowHeight.value : 0;
   const previousLead = wasLoading ? rowHeight.value : 0;

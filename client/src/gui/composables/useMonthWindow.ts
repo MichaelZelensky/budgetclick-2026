@@ -17,6 +17,8 @@ export const useMonthWindow = () => {
   const visible = ref<MonthRange | null>(null);
   const loadingMonths = ref<string[]>([]);
   const attemptedMonths = new Set<string>();
+  // Months that failed to load are not retried until the connection is back or data is synced
+  const failedMonths = ref<string[]>([]);
   const months = computed(() => {
     const manifestChunks = state.manifest ? getManifest().chunks : {};
     const remoteMonths = Object.keys(manifestChunks).filter(x => manifestChunks[x].version !== 0);
@@ -29,6 +31,12 @@ export const useMonthWindow = () => {
   const isLoading = computed(() => loadingMonths.value.length > 0);
   const isLoadingEarlier = computed(() => loadingMonths.value.some(x => !!visible.value && x < visible.value.first));
   const isLoadingLater = computed(() => loadingMonths.value.some(x => !visible.value || x > visible.value.last));
+
+  const unavailableMonths = computed(() =>
+    state.isOnline ? [] : rangeMonths.value.filter(x => failedMonths.value.includes(x) && !state.chunks[x])
+  );
+  const isUnavailableEarlier = computed(() => unavailableMonths.value.some(x => !!visible.value && x <= visible.value.first));
+  const isUnavailableLater = computed(() => unavailableMonths.value.some(x => !visible.value || x >= visible.value.last));
 
   const hasRecords = (month: string) => !!state.chunks[month]?.transactions.some(x => !x.isDeleted);
 
@@ -51,13 +59,14 @@ export const useMonthWindow = () => {
       return false;
     }
     const shown = visible.value;
+    const failed = rangeMonths.value.filter(x => failedMonths.value.includes(x) && !state.chunks[x]);
     const next = months.value.find(x => x > current.last);
-    if (next && !rangeMonths.value.some(x => (!shown || x > shown.last) && hasRecords(x))) {
+    if (next && !failed.some(x => !shown || x >= shown.last) && !rangeMonths.value.some(x => (!shown || x > shown.last) && hasRecords(x))) {
       range.value = { ...current, last: next };
       return true;
     }
     const previous = [...months.value].reverse().find(x => x < current.first);
-    if (previous && !rangeMonths.value.some(x => (!shown || x < shown.first) && hasRecords(x))) {
+    if (previous && !failed.some(x => !shown || x <= shown.first) && !rangeMonths.value.some(x => (!shown || x < shown.first) && hasRecords(x))) {
       range.value = { ...current, first: previous };
       return true;
     }
@@ -66,12 +75,21 @@ export const useMonthWindow = () => {
 
   const loadRange = async () => {
     do {
-      const missing = rangeMonths.value.filter(x => !state.chunks[x] && !attemptedMonths.has(x));
+      const missing = rangeMonths.value.filter(
+        x => !state.chunks[x] && !attemptedMonths.has(x) && !failedMonths.value.includes(x),
+      );
       if (missing.length > 0) {
         loadingMonths.value = missing;
         try {
           await loadMoreTransactionChunks(getManifest(), missing, Infinity);
           missing.forEach(x => attemptedMonths.add(x));
+        } catch (error) {
+          failedMonths.value = [...failedMonths.value, ...missing.filter(x => !state.chunks[x])];
+          // Offline is shown in the spreadsheet, other errors are reported as before
+          if (state.isOnline) {
+            throw error;
+          }
+          return;
         } finally {
           loadingMonths.value = [];
         }
@@ -103,8 +121,27 @@ export const useMonthWindow = () => {
 
   watch([() => state.sync.syncVersion, () => state.chunks], () => {
     attemptedMonths.clear();
+    failedMonths.value = [];
     void ensureLoaded();
   });
 
-  return { months, rangeMonths, isLoading, isLoadingEarlier, isLoadingLater, ensureLoaded, showRecords, jumpToMonth };
+  watch(() => state.isOnline, isOnline => {
+    if (isOnline && failedMonths.value.length > 0) {
+      failedMonths.value = [];
+      void ensureLoaded();
+    }
+  });
+
+  return {
+    months,
+    rangeMonths,
+    isLoading,
+    isLoadingEarlier,
+    isLoadingLater,
+    isUnavailableEarlier,
+    isUnavailableLater,
+    ensureLoaded,
+    showRecords,
+    jumpToMonth,
+  };
 };
