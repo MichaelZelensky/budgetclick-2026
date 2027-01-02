@@ -16,7 +16,7 @@ const m = vi.hoisted(() => ({
   updateState: vi.fn(),
   getManifest: vi.fn(),
   saveManifest: vi.fn(),
-  clearManifestPending: vi.fn(),
+  completeManifestUpload: vi.fn(),
   deleteFile: vi.fn(),
   getFile: vi.fn(),
   putFile: vi.fn(),
@@ -115,7 +115,7 @@ describe("saveReferenceData", () => {
     expect(m.putFile).toHaveBeenNthCalledWith(1, "accounts-key", updated);
     expect(m.putFile).toHaveBeenNthCalledWith(2, "manifest-key", updatedManifest);
     expect(m.clearReferenceDataPending).toHaveBeenCalledWith("accounts");
-    expect(m.clearManifestPending).toHaveBeenCalled();
+    expect(m.completeManifestUpload).toHaveBeenCalled();
   });
 
   it("keeps the order: local write, pending, manifest, remote", async () => {
@@ -126,6 +126,7 @@ describe("saveReferenceData", () => {
     expect(order(m.setReferenceDataPending)).toBeLessThan(order(m.saveManifest));
     expect(order(m.saveManifest)).toBeLessThan(order(m.putFile));
     expect(order(m.putFile, 1)).toBeLessThan(order(m.clearReferenceDataPending));
+    expect(order(m.clearReferenceDataPending)).toBeLessThan(order(m.completeManifestUpload));
   });
 
   it("fails without writing when no account has the default currency", async () => {
@@ -187,7 +188,7 @@ describe("saveChunkData", () => {
     expect(m.setChunkPending).toHaveBeenCalledWith("2026-01");
     expect(m.putFile).not.toHaveBeenCalled();
     expect(m.clearChunkPending).not.toHaveBeenCalled();
-    expect(m.clearManifestPending).not.toHaveBeenCalled();
+    expect(m.completeManifestUpload).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -203,7 +204,7 @@ describe("saveChunkData", () => {
 
     expect(m.warn).toHaveBeenCalled();
     expect(m.clearChunkPending).not.toHaveBeenCalled();
-    expect(m.clearManifestPending).not.toHaveBeenCalled();
+    expect(m.completeManifestUpload).not.toHaveBeenCalled();
     expect(m.showError).not.toHaveBeenCalled();
   });
 

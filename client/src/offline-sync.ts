@@ -5,7 +5,7 @@ import { ReferenceDataKey } from "@/types/AppState";
 import type { OfflineSync } from "@/types/data/OfflineSync";
 import { headRawFile, putFile } from "@/storage";
 import { encodeData } from "@/utils/data";
-import { manifestKey } from "@/manifest";
+import { clearManifestPending, getManifest, manifestKey } from "@/manifest";
 import { dbGetChunks } from "@/repository/transaction";
 import { dbGetAttachment } from "@/repository/attachment";
 import { dbGetStatistics } from "@/repository/statistics";
@@ -63,6 +63,11 @@ export const hasPendingObject = (offlineSync: OfflineSync): boolean => {
 
 const hasPendingData = (offlineSync: OfflineSync): boolean => {
   return offlineSync.manifest !== null || hasPendingObject(offlineSync);
+};
+
+// Attachments are not listed in the manifest.
+const hasPendingManifestObject = (offlineSync: OfflineSync): boolean => {
+  return Boolean(hasPendingObject({ ...offlineSync, objects: { ...offlineSync.objects, attachments: {} } }));
 };
 
 const requestSave = () => void saveUnsavedChanges();
@@ -188,13 +193,7 @@ export const saveUnsavedChanges = async () => {
   await refreshUnsavedChangesIndicator();
 };
 
-const getPendingManifest = async () => {
-  const offlineSync = await dbGetOfflineSync();
-  if (offlineSync.manifest === null) {
-    throw new Error("Offline sync manifest not found");
-  }
-  return offlineSync.manifest;
-};
+const getSyncManifest = async () => (await dbGetOfflineSync()).manifest ?? getManifest();
 
 const isPageVisible = (): boolean => {
   return document.visibilityState === "visible";
@@ -344,16 +343,25 @@ export const setObjectPending = (key: "statistics" | "balances", pending: boolea
   }));
 };
 
-const saveObject = async (objectKey: string, data: unknown): Promise<void> => {
-  const manifest = await getPendingManifest();
-  logger.debug(`Saving object: ${objectKey}`, data);
-  await putFile(objectKey, encodeData(data));
-  await putFile(manifestKey, encodeData(manifest));
+const saveObject = async (
+  entry: { objectKey: string; version: number },
+  data: { metadata: { version: number } },
+): Promise<void> => {
+  const { manifest } = await dbGetOfflineSync();
+  // Without a pending manifest, a later save has already uploaded one that lists this object.
+  if (manifest === null && data.metadata.version !== entry.version) {
+    throw new Error(`Pending object version does not match the manifest: ${entry.objectKey}`);
+  }
+  logger.debug(`Saving object: ${entry.objectKey}`, data);
+  await putFile(entry.objectKey, encodeData(data));
+  if (manifest !== null) {
+    await putFile(manifestKey, encodeData(manifest));
+  }
 };
 
 const synchronizeReferenceData = async (): Promise<void> => {
   const offlineSync = await dbGetOfflineSync();
-  const manifest = await getPendingManifest();
+  const manifest = await getSyncManifest();
 
   const referenceData = {
     accounts: {
@@ -385,11 +393,11 @@ const synchronizeReferenceData = async (): Promise<void> => {
     }
     logger.debug(`Synchronizing reference data: ${key}`);
     const value = referenceData[key];
-    if (value.data === null) {
-      throw new Error(`Reference data not found: ${key}`);
-    }
     try {
-      await saveObject(value.entry.objectKey, value.data);
+      if (value.data === null) {
+        throw new Error(`Reference data not found: ${key}`);
+      }
+      await saveObject(value.entry, value.data);
       await clearReferenceDataPending(key);
     } catch (error) {
       logger.error(`Failed to synchronize reference data: ${key}`, error);
@@ -419,7 +427,7 @@ const synchronizeAttachments = async (): Promise<void> => {
 
 const synchronizeChunks = async (): Promise<void> => {
   const offlineSync = await dbGetOfflineSync();
-  const manifest = await getPendingManifest();
+  const manifest = await getSyncManifest();
   const chunks = await dbGetChunks();
 
   for (const [month, pending] of Object.entries(offlineSync.objects.chunks)) {
@@ -428,11 +436,11 @@ const synchronizeChunks = async (): Promise<void> => {
     }
     const chunk = chunks[month];
     const entry = manifest.chunks[month];
-    if (chunk === undefined || entry === undefined) {
-      throw new Error(`Chunk not found: ${month}`);
-    }
     try {
-      await saveObject(entry.objectKey, chunk);
+      if (chunk === undefined || entry === undefined) {
+        throw new Error(`Chunk not found: ${month}`);
+      }
+      await saveObject(entry, chunk);
       await clearChunkPending(month);
     } catch (error) {
       logger.error(`Failed to synchronize chunk: ${month}`, error);
@@ -449,9 +457,9 @@ const synchronizeStatistics = async (): Promise<void> => {
   if (statistics === null) {
     throw new Error("Statistics not found");
   }
-  const manifest = await getPendingManifest();
+  const manifest = await getSyncManifest();
   try {
-    await saveObject(manifest.statistics.objectKey, statistics);
+    await saveObject(manifest.statistics, statistics);
     await setObjectPending("statistics", false);
   } catch (error) {
     logger.error("Failed to synchronize statistics", error);
@@ -467,9 +475,9 @@ const synchronizeBalances = async (): Promise<void> => {
   if (balances === null) {
     throw new Error("Balances not found");
   }
-  const manifest = await getPendingManifest();
+  const manifest = await getSyncManifest();
   try {
-    await saveObject(manifest.balances.objectKey, balances);
+    await saveObject(manifest.balances, balances);
     await setObjectPending("balances", false);
   } catch (error) {
     logger.error("Failed to synchronize balances", error);
@@ -495,8 +503,8 @@ export const synchronizeOfflineData = async (isRequestedByUser = false): Promise
     await synchronizeStatistics();
     await synchronizeBalances();
     const updatedOfflineSync = await dbGetOfflineSync();
-    if (!hasPendingObject(updatedOfflineSync) && updatedOfflineSync.manifest !== null) {
-      if (!hasPendingObject({ ...offlineSync, objects: { ...offlineSync.objects, attachments: {} } })) {
+    if (!hasPendingManifestObject(updatedOfflineSync) && updatedOfflineSync.manifest !== null) {
+      if (!hasPendingManifestObject(offlineSync)) {
         await putFile(manifestKey, encodeData(updatedOfflineSync.manifest));
       }
       await dbSaveOfflineSync({
@@ -510,5 +518,14 @@ export const synchronizeOfflineData = async (isRequestedByUser = false): Promise
     setLoadingOff(loadingId);
     logger.info("Offline data synchronization completed.");
     synchronizing = false;
+  }
+};
+
+// Called after a successful direct upload: the manifest stays pending while earlier uploads are.
+export const completeManifestUpload = async (): Promise<void> => {
+  if (hasPendingManifestObject(await dbGetOfflineSync())) {
+    await synchronizeOfflineData();
+  } else {
+    await clearManifestPending();
   }
 };

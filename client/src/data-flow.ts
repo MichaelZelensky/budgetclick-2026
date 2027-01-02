@@ -1,7 +1,7 @@
 import { toRaw } from "vue";
 import { getState, updateReferenceDataState, updateChunksState, updateState } from "@/state/state";
 import { isManualSaveMode } from "@/state/settings";
-import { getManifest, saveManifest, clearManifestPending, manifestKey } from "@/manifest";
+import { getManifest, saveManifest, manifestKey } from "@/manifest";
 import { deleteFile, getFile, putFile } from "@/storage";
 import { referenceDataSavers } from "@/repository/data";
 import { dbSaveChunk } from "@/repository/transaction";
@@ -21,6 +21,7 @@ import {
   clearAttachmentPending,
   clearChunkPending,
   clearReferenceDataPending,
+  completeManifestUpload,
   setAttachmentPending,
   setChunkPending,
   setReferenceDataPending,
@@ -147,7 +148,7 @@ const commit = async ({ label, objectKey, data, writeLocal, markPending, clearPe
     await putFile(objectKey, encodeData(data));
     await putFile(manifestKey, encodeData(manifest));
     await clearPending();
-    await clearManifestPending();
+    await completeManifestUpload();
   });
 };
 
