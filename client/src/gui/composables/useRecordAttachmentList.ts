@@ -1,6 +1,8 @@
 import { computed, ref, unref, type Ref } from "vue";
 import { getAttachment } from "@/data-flow";
 import { useRecordAttachments } from "@/gui/composables/useRecordAttachments";
+import { NotificationVariant, showNotification } from "@/state/notification";
+import { getState } from "@/state/state";
 import { decodeBlob } from "@/utils/data";
 import { generateEntityId } from "@/utils/entity";
 
@@ -37,7 +39,17 @@ export const useRecordAttachmentList = (
       return attachment.file;
     }
 
-    const data = await getAttachment(attachment.id);
+    const data = await getAttachment(attachment.id).catch((error: unknown) => {
+      if (!getState().isOnline) {
+        showNotification({
+          message: "Attachment cannot be loaded in offline",
+          isBlocking: false,
+          variant: NotificationVariant.Offline,
+          actions: [],
+        });
+      }
+      throw error;
+    });
 
     return new File([decodeBlob(data.data)], data.name, { type: data.type });
   };
@@ -80,7 +92,16 @@ export const useRecordAttachmentList = (
             return;
           }
 
-          const data = await getAttachment(attachment.id);
+          // Offline, an attachment that is not cached must not stop new ones from being added
+          const data = await getAttachment(attachment.id).catch((error: unknown) => {
+            if (getState().isOnline) {
+              throw error;
+            }
+            return null;
+          });
+          if (data === null) {
+            return;
+          }
           attachment.name = data.name;
           attachment.type = data.type;
           attachment.size = decodeBlob(data.data).byteLength;
