@@ -1,6 +1,6 @@
 import type { ErrorObject } from "ajv";
 import type { Recurrence } from "@/types/data/Recurrence";
-import validateDefault from "./default/Recurrence.js";
+import validateDefault from "@/validators/default/Recurrence.js";
 
 type RecurrenceValidator = {
   (data: unknown): data is Recurrence;
