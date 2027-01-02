@@ -35,7 +35,24 @@ const main = async () => {
   app.mount("#app");
 };
 
+const isServerReachable = async () => {
+  try {
+    // The query string bypasses the service worker precache
+    const response = await fetch(`${import.meta.env.BASE_URL}config.json?_r=${Date.now()}`, { cache: "no-store" });
+    return response.ok;
+  } catch {
+    return false;
+  }
+};
+
+const offlineNotice = "Go online to clear the cache. The app cannot be reinstalled offline.";
+
 const clearCacheAndRestart = async () => {
+  // Without the server, clearing the cache would leave no app to load
+  if (!await isServerReachable()) {
+    document.getElementById("offline")!.textContent = offlineNotice;
+    return;
+  }
   try {
     const registrations = await navigator.serviceWorker?.getRegistrations() ?? [];
     await Promise.all(registrations.map(r => r.unregister()));
@@ -53,8 +70,17 @@ main().catch(error => {
     <h1>Startup failed</h1>
     <pre></pre>
     <button id="fix">Try to clear cache and restart/reinstall the app</button>
+    <p id="offline"></p>
     <p>Your data is not deleted. Only the app cache is cleared.</p>
   `;
   document.querySelector("pre")!.textContent = String(error);
-  document.getElementById("fix")!.onclick = () => void clearCacheAndRestart();
+  const button = document.querySelector<HTMLButtonElement>("#fix")!;
+  button.onclick = () => void clearCacheAndRestart();
+  const updateButton = () => {
+    button.disabled = !navigator.onLine;
+    document.getElementById("offline")!.textContent = navigator.onLine ? "" : offlineNotice;
+  };
+  window.addEventListener("online", updateButton);
+  window.addEventListener("offline", updateButton);
+  updateButton();
 });
