@@ -4,18 +4,28 @@ import type { OfflineSync } from "@/types/data/OfflineSync";
 const objectStoreName = "offlineSync";
 const recordKey = "offlineSync";
 
+const createEmptyOfflineSync = (): OfflineSync => ({
+  manifest: null,
+  objects: {
+    chunks: {},
+    statistics: false,
+    accounts: false,
+    categories: false,
+    contractors: false,
+    rates: false,
+    recurrences: false,
+    balances: false,
+    attachments: {},
+  },
+});
+
 export const dbGetOfflineSync = async (): Promise<OfflineSync> => {
   const database = await getDatabase();
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(objectStoreName, "readonly");
     const request = transaction.objectStore(objectStoreName).get(recordKey);
-    request.onsuccess = () => {
-      if (request.result === undefined) {
-        reject(new Error("Offline sync has not been initialized"));
-        return;
-      }
-      resolve(request.result as OfflineSync);
-    };
+    // The record is absent after clearData(), which a reset sync runs.
+    request.onsuccess = () => resolve((request.result as OfflineSync | undefined) ?? createEmptyOfflineSync());
     request.onerror = () => reject(request.error ?? new Error("Failed to get offline sync"));
   });
 };
