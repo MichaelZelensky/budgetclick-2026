@@ -272,7 +272,6 @@ const openAttachment = async (attachment: RecordAttachment, event: MouseEvent): 
     attachment.type = file.type;
     attachment.size = file.size;
     attachment.url = url;
-    attachment.file = file;
 
     if (windowReference !== null) {
       windowReference.location.href = url;

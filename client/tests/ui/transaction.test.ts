@@ -3,6 +3,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, type PropType } from "vue";
 import { getState, initializeState } from "@/state/state";
 import EditRecord from "@/gui/views/dashboard/record/EditRecord.vue";
+import RecordAttachments from "@/gui/views/dashboard/record/RecordAttachments.vue";
 import type { Transaction } from "@/types/data/Transaction";
 import type { Manifest } from "@/types/storage/Manifest";
 
@@ -365,6 +366,27 @@ describe("EditRecord change confirmation", () => {
 
     expect(mocks.deleteTransaction).not.toHaveBeenCalled();
     expect(errorHandler).toHaveBeenCalledWith(error, expect.anything(), expect.anything());
+  });
+
+  it("does not upload an attachment again after it is opened", async () => {
+    // jsdom does not implement object URLs
+    URL.createObjectURL = vi.fn(() => "blob:attachment");
+    URL.revokeObjectURL = vi.fn();
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    mocks.getAttachment.mockResolvedValue({ name: "note.txt", type: "text/plain", data: btoa("text") });
+    const wrapper = mountEditRecord(createTransactionFixture({ attachments: [{ id: "attachment-1" }] }));
+    await flushPromises();
+
+    const attachments = wrapper.findComponent(RecordAttachments);
+    attachments.vm.$emit("open", attachments.props("attachments")[0], { preventDefault: vi.fn() });
+    await flushPromises();
+    await wrapper.find('input[placeholder="Description"]').setValue("Updated description");
+    await clickButton(wrapper, "Save");
+
+    expect(mocks.getAttachment).toHaveBeenCalledWith("attachment-1");
+    expect(mocks.saveChunkData).toHaveBeenCalledOnce();
+    expect(mocks.saveAttachment).not.toHaveBeenCalled();
+    open.mockRestore();
   });
 
   it("asks for confirmation when the account changes", async () => {
