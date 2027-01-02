@@ -5,6 +5,7 @@ import { useTransactionFilter } from "@/gui/composables/useTransactionFilter";
 import { maxAttachmentSize } from "@/gui/composables/useRecordAttachments";
 import { getState, initializeState } from "@/state/state";
 import { setCreatedTransactionId } from "@/state/created-transaction";
+import Modal from "@/gui/ui/Modal.vue";
 import Onboarding from "@/gui/views/dashboard/spreadsheet/Onboarding.vue";
 import Spreadsheet from "@/gui/views/dashboard/spreadsheet/Spreadsheet.vue";
 import FilterModal from "@/gui/views/dashboard/spreadsheet/FilterModal.vue";
@@ -256,6 +257,27 @@ describe("Spreadsheet UI", () => {
 
     expect(mocks.compressImage).toHaveBeenCalledWith(photo);
     expect(mocks.createPhotoTransaction).toHaveBeenCalledWith(compressed);
+  });
+
+  it.each([
+    ["ok", 1],
+    ["cancel", 0],
+  ])("asks before uploading a photo that stays too big: %s", async (answer, calls) => {
+    const photo = new File(["photo"], "image.jpg", { type: "image/jpeg" });
+    Object.defineProperty(photo, "size", { value: maxAttachmentSize + 1 });
+    mocks.compressImage.mockResolvedValue(photo);
+    const { wrapper } = mountSpreadsheet("later");
+
+    await takePhoto(wrapper, [photo]);
+
+    expect(mocks.createPhotoTransaction).not.toHaveBeenCalled();
+    const modal = wrapper.findComponent(SpreadsheetActionBar).findComponent(Modal);
+
+    modal.vm.$emit(answer);
+    await flushPromises();
+
+    expect(mocks.createPhotoTransaction).toHaveBeenCalledTimes(calls);
+    expect(wrapper.findComponent(SpreadsheetActionBar).findComponent(Modal).exists()).toBe(false);
   });
 
   it("creates nothing when taking a photo is cancelled", async () => {

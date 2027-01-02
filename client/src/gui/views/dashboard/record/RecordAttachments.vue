@@ -15,7 +15,7 @@
         class="tw-grid tw-grid-cols-[auto_minmax(0,1fr)_auto_auto] tw-items-center tw-gap-x-3 tw-gap-y-1"
       >
         <template v-for="attachment in attachments" :key="attachment.id">
-          <AttachmentTypeIcon :type="attachment.type" :name="attachment.name" :size="18" />
+          <AttachmentTypeIcon :type="attachment.type" :name="attachment.name" :size="18" @click="emit('open', attachment, $event)" class="tw-cursor-pointer" />
           <a
             :href="attachment.url"
             :title="attachment.name"
@@ -61,15 +61,17 @@
     </Modal>
     <Modal
       v-if="showAttachmentSizeModal"
-      title="Attachment Too Large"
+      title="File Too Big"
+      secondary-button-label="Cancel"
       @close="emit('closeAttachmentSize')"
-      @ok="emit('closeAttachmentSize')"
+      @cancel="emit('closeAttachmentSize')"
+      @ok="emit('editOversizedImage', 'upload')"
     >
-      Attachments must be smaller than 5 MB.
+      This file is larger than 5 MB. Upload anyway?
       <div v-if="pendingOversizedImage" class="tw-mt-2 tw-break-all accent accent-info">
         {{ getShortFileName(pendingOversizedImage.name) }}
       </div>
-      <div v-if="pendingOversizedImage" class="tw-flex tw-gap-2">
+      <div v-if="pendingOversizedImage && isSupportedImage(pendingOversizedImage.type)" class="tw-flex tw-gap-2">
         <LiteButton @click="emit('editOversizedImage', 'edit')">
           Edit
         </LiteButton>
@@ -165,7 +167,7 @@ const emit = defineEmits<{
   remove: [id: string];
   closeDuplicate: [];
   closeAttachmentSize: [];
-  editOversizedImage: [action: "edit" | "compress"];
+  editOversizedImage: [action: "edit" | "compress" | "upload"];
   cancelCompress: [];
   confirmCompress: [];
   closeCompressNoGain: [];

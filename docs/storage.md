@@ -131,7 +131,7 @@ The attachment object is then encrypted and stored under its attachment ID.
 - **Reference objects:** relatively static data (accounts, categories, contractors, rates, recurrences), synced independently of transactions.
 - **Monthly chunks:** primary sync unit; each holds metadata + transaction records. The month comes from the manifest entry, not duplicated in the chunk.
 - **Attachments:** encrypted JSON objects stored using their attachment ID as the object key. They have no metadata, version, or manifest entry. The `type` field preserves the MIME type required to recreate the browser Blob.
-- **File size limit:** Every storage object must be no larger than 5 MB, including monthly chunks and attachments. The client enforces this before upload to keep storage usage under control.
+- **File size limit:** 5 MB per storage object is a soft limit. The client logs a warning and still uploads larger objects. For a selected file or photo over 5 MB, the app asks before adding it (images are compressed first). Encoding can make a smaller file exceed 5 MB, and it is uploaded without asking. A server may still reject an upload with status 413.
 
 # Metadata & Versioning
 

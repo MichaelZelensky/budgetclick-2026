@@ -201,11 +201,17 @@ export const useRecordAttachments = <T extends AttachmentBase>(
   };
 
   const editOversizedImage = (
-    action: "edit" | "compress" = "edit",
+    action: "edit" | "compress" | "upload" = "edit",
   ): void => {
     const file = pendingOversizedImage.value;
 
     if (file === undefined) {
+      return;
+    }
+
+    if (action === "upload") {
+      addAttachment(file);
+      advanceOversizedImageQueue();
       return;
     }
 
@@ -267,10 +273,7 @@ export const useRecordAttachments = <T extends AttachmentBase>(
       return compressedFiles;
     });
 
-    const oversizedImages = selectedFiles.filter(
-      file => file.size > maxAttachmentSize
-        && supportedImageTypes.includes(file.type),
-    );
+    const oversizedFiles = selectedFiles.filter(file => file.size > maxAttachmentSize);
 
     const selectedAttachments = selectedFiles.filter(file => {
       if (file.size > maxAttachmentSize) {
@@ -295,13 +298,10 @@ export const useRecordAttachments = <T extends AttachmentBase>(
 
     pendingOversizedImages.value = [
       ...pendingOversizedImages.value,
-      ...oversizedImages,
+      ...oversizedFiles,
     ];
 
-    if (
-      pendingOversizedImages.value.length > 0
-      || selectedFiles.some(file => file.size > maxAttachmentSize)
-    ) {
+    if (pendingOversizedImages.value.length > 0) {
       showAttachmentSizeModal.value = true;
     }
 

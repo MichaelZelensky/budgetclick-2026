@@ -39,7 +39,7 @@ Download → decrypt → validate → verify version matches manifest
 Save to IndexedDB → update application state
 ```
 
-**Local → remote** is handled by normal app writes (save to IndexedDB → update state → encrypt → upload → update manifest). The sync engine only pulls remote changes; pending uploads are tracked by `OfflineSync` and retried on reconnect. In manual save mode uploads wait for a manual or timed save (`docs/offline-mode.md`).
+**Local → remote** is handled by normal app writes (save to IndexedDB → update state → encrypt → upload → update manifest). The sync engine only pulls remote changes; pending uploads are tracked by `OfflineSync` and retried on reconnect or after the next successful upload. In manual save mode uploads wait for a manual or timed save (`docs/offline-mode.md`).
 
 ## Initial Setup / Import
 

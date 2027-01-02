@@ -157,7 +157,7 @@ export const headRawFile = async (key: string): Promise<boolean> => {
 
 export const putRawFile = async (key: string, body: Uint8Array): Promise<void> => {
   if (body.byteLength > MAX_FILE_SIZE) {
-    throw createFileTooLargeError(key);
+    logger.warn(`File exceeds the size limit: ${key} (${body.byteLength} bytes)`);
   }
   if (getSettings().clientOnly) {
     await dbSaveObject(key, getArrayBuffer(body));

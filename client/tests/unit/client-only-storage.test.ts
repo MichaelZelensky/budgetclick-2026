@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getRawFile, headRawFile, listRawFiles, putRawFile, removeRawFile } from "@/storage";
+import { logger } from "@/logger";
 import { dbDeleteObject, dbGetObject, dbListObjectKeys, dbSaveObject } from "@/repository/client-only-object";
 
 const { getSettings } = vi.hoisted(() => ({ getSettings: vi.fn() }));
 
 vi.mock("@/state/settings", () => ({ getSettings }));
 vi.mock("@/encryption/encryption", () => ({ encryptData: vi.fn(), decryptData: vi.fn() }));
-vi.mock("@/logger", () => ({ logger: { debug: vi.fn() } }));
+vi.mock("@/logger", () => ({ logger: { debug: vi.fn(), warn: vi.fn() } }));
 vi.mock("@/repository/client-only-object", () => ({
   dbGetObject: vi.fn(),
   dbSaveObject: vi.fn(),
@@ -32,12 +33,11 @@ describe("client-only storage", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("enforces the file size limit", async () => {
-    await expect(putRawFile("big", new Uint8Array(5 * 1024 * 1024 + 1))).rejects.toMatchObject({
-      name: "FileTooLargeError",
-    });
+  it("saves a file over the soft size limit with a warning", async () => {
+    await putRawFile("big", new Uint8Array(5 * 1024 * 1024 + 1));
 
-    expect(dbSaveObject).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalled();
+    expect(dbSaveObject).toHaveBeenCalledWith("big", expect.anything());
   });
 
   it("reads, checks, lists and deletes locally", async () => {

@@ -7,7 +7,7 @@ const port = Number(process.env.PORT ?? 3000);
 const rootDirectory = normalize(join(fileURLToPath(new URL("../../storage/", import.meta.url))));
 const app = express();
 
-app.use(express.raw({ type: "application/octet-stream", limit: "10mb" }));
+app.use(express.raw({ type: "application/octet-stream", limit: "100mb" }));
 
 app.use((request, response, next) => {
   response.header("Access-Control-Allow-Origin", "http://localhost:5173");

@@ -18,12 +18,23 @@
         <FunnelIcon v-else />
       </LiteButton>
     </div>
+    <Modal
+      v-if="oversizedPhoto"
+      title="File Too Big"
+      secondary-button-label="Cancel"
+      @close="oversizedPhoto = undefined"
+      @cancel="oversizedPhoto = undefined"
+      @ok="confirmOversizedPhoto"
+    >
+      This file is larger than 5 MB. Upload anyway?
+    </Modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, shallowRef } from "vue";
 import LiteButton from "@/gui/ui/LiteButton.vue";
+import Modal from "@/gui/ui/Modal.vue";
 import CalendarEventIcon from "@/gui/ui/icons/CalendarEvent.vue";
 import CameraPlusIcon from "@/gui/ui/icons/CameraPlus.vue";
 import FunnelIcon from "@/gui/ui/icons/Funnel.vue";
@@ -50,6 +61,11 @@ const emit = defineEmits<{
   show: [id: string];
 }>();
 const photoInput = ref<HTMLInputElement>();
+const oversizedPhoto = shallowRef<File>();
+
+const savePhoto = async (photo: File) => {
+  setCreatedTransactionId(await createPhotoTransaction(photo));
+};
 
 const takePhoto = async (event: Event) => {
   const input = event.target as HTMLInputElement;
@@ -59,8 +75,21 @@ const takePhoto = async (event: Event) => {
     return;
   }
   await withLoading(async () => {
-    const file = photo.size > maxAttachmentSize ? await compressImage(photo) : photo;
-    setCreatedTransactionId(await createPhotoTransaction(file));
+    // A photo that cannot be compressed is offered as it is
+    const file = photo.size > maxAttachmentSize ? await compressImage(photo).catch(() => photo) : photo;
+    if (file.size > maxAttachmentSize) {
+      oversizedPhoto.value = file;
+      return;
+    }
+    await savePhoto(file);
   });
+};
+
+const confirmOversizedPhoto = async () => {
+  const photo = oversizedPhoto.value;
+  oversizedPhoto.value = undefined;
+  if (photo !== undefined) {
+    await withLoading(() => savePhoto(photo));
+  }
 };
 </script>

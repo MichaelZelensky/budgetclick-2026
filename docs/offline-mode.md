@@ -72,10 +72,15 @@ upload object → success?
       → no: leave flag true (retry object+manifest together next time)
 ```
 
+The pending manifest is kept while any manifest-backed object is pending. In instant mode, the next successful upload retries them. An object left pending without a manifest is uploaded only if its version matches the manifest entry.
+
 Attachments are not represented in the manifest, so attachment synchronization is simply `upload attachment → success → clear OfflineSync.objects.attachments[id]`. The manifest is pushed after each manifest-backed object.
 
 ## Unloaded Chunks
-A transaction write may only change a loaded chunk. Before creating a transaction, or moving one to another month, the client loads the target chunk from IndexedDB or storage. An empty chunk is started only if the month has no stored chunk in the manifest (no entry, or version `0`). If the chunk can't be loaded because storage is unavailable, a warning is shown and nothing is saved or deleted. Recurrences don't apply this rule yet.
+A transaction write may only change a loaded chunk. A month is unloaded when the manifest has stored data for it (version above `0`) and the chunk is not in state. Until merge is implemented, creating a transaction in an unloaded month, or moving one to it, is blocked with a warning before anything is saved or deleted. The client does not load the chunk itself. Recurrences don't apply this rule.
+
+## Moving a Transaction
+A move to another month creates the new transaction first and deletes the original only if that succeeds. A failure in between can leave a duplicate, but not lose the record.
 
 ## Crash/Reload Safety
 `OfflineSync` must be persisted *before* attempting remote sync, so any interruption (reload/crash/close) leaves pending state recoverable. DB persists: local data, full manifest, and sync state.
@@ -84,6 +89,8 @@ A transaction write may only change a loaded chunk. Before creating a transactio
 ```json
 {"manifest": null, "objects": {"chunks": {}, "attachments": {}, "statistics": false, "balances": false, "accounts": false, "categories": false, "contractors": false, "rates": false, "recurrences": false}}
 ```
+
+A missing `OfflineSync` record, as after a reset sync clears local data, is read as this state. Pending changes are discarded by the reset.
 
 ## Failure/Recovery
 Persisted `OfflineSync` means any interruption is resumable: local data stays available, pending state persists, next sync attempt resumes. Object-upload-success-but-manifest-failure leaves the object flagged pending (safe to re-upload). App stays locally usable throughout.
