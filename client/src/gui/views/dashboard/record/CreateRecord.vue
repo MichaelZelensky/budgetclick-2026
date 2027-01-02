@@ -73,10 +73,10 @@ import { saveAttachment } from "@/data-flow";
 import { useDirtyGuard } from "@/gui/form-guard";
 import { useRecordForm } from "@/gui/composables/useRecordForm";
 import { useRecordAttachmentList, type RecordAttachment } from "@/gui/composables/useRecordAttachmentList";
-import { captureGeoLocation, createTransaction, saveLastUsedAccount } from "@/transaction";
+import { assertMonthLoaded, captureGeoLocation, createTransaction, saveLastUsedAccount } from "@/transaction";
 import { getState } from "@/state/state";
 import { encodeBlob } from "@/utils/data";
-import { getLocalDatetime } from "@/utils/date";
+import { getLocalDatetime, getLocalMonth } from "@/utils/date";
 import { withLoading } from "@/state/loading";
 import { setCreatedTransactionId } from "@/state/created-transaction";
 import { findInitialAccount } from "@/utils/account";
@@ -188,6 +188,7 @@ const persistRecord = async (): Promise<void> => {
     throw new Error("Required fields are missing");
   }
 
+  assertMonthLoaded(getLocalMonth(form.datetime));
   const { accountId } = form;
   await withLoading(async () => {
     const geoLocation = await captureGeoLocation();

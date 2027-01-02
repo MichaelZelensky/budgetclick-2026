@@ -1,4 +1,5 @@
 import { getState } from "@/state/state";
+import { NotificationVariant, showNotification } from "@/state/notification";
 import { deleteAttachment, saveAttachment, saveChunkData, saveReferenceData } from "@/data-flow";
 import { updateStatistics } from "@/stats";
 import { updateBalance } from "@/balance";
@@ -30,6 +31,29 @@ type CreateTransactionInput = {
 
 export const captureGeoLocation = async () => getState().settings?.captureGeoLocation ? getGeoLocation() : undefined;
 
+export const blockUnloadedMonth = (month: string, message: string) => {
+  const version = getState().manifest?.chunks[month]?.version ?? 0;
+  if (version === 0 || getState().chunks[month] !== undefined) {
+    return false;
+  }
+
+  showNotification({
+    title: "Month is not loaded",
+    message,
+    isBlocking: true,
+    variant: NotificationVariant.Warning,
+    actions: [{ label: "OK" }],
+  });
+  return true;
+};
+
+export const assertMonthLoaded = (month: string) => {
+  const message = `Creating transaction in unloaded month ${month} is not possible during offline mode. Load the month data when online.`;
+  if (blockUnloadedMonth(month, message)) {
+    throw new Error(message);
+  }
+};
+
 export const createTransaction = async (
   input: CreateTransactionInput,
   captureLocation = true,
@@ -44,6 +68,7 @@ export const createTransaction = async (
     throw new Error("Transaction amount must be a positive number");
   }
 
+  assertMonthLoaded(getLocalMonth(input.datetime));
   const geoLocation = captureLocation ? await captureGeoLocation() : input.geoLocation;
   const now = transactionDatetime.toISOString();
   const month = getLocalMonth(input.datetime);
@@ -117,6 +142,7 @@ export const createPhotoTransaction = async (photo: File) => {
   if (accountId === undefined) {
     throw new Error("Required fields are missing");
   }
+  assertMonthLoaded(getLocalMonth(new Date().toISOString()));
   const geoLocation = await captureGeoLocation();
   const attachmentId = generateEntityId("f").slice(2);
   await saveAttachment(attachmentId, { name: photo.name, type: photo.type, data: encodeBlob(await photo.arrayBuffer()) });

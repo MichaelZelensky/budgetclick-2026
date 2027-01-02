@@ -135,7 +135,7 @@ import { dbGetAttachment } from "@/repository/attachment";
 import { updateStatistics } from "@/stats";
 import { updateBalance } from "@/balance";
 import { describeRecurrence } from "@/recurrence";
-import { commentMaxLength, createTransaction, deleteTransaction, descriptionMaxLength } from "@/transaction";
+import { blockUnloadedMonth, commentMaxLength, createTransaction, deleteTransaction, descriptionMaxLength } from "@/transaction";
 import { getState } from "@/state/state";
 import type { Transaction } from "@/types/data/Transaction";
 import { decodeBlob, encodeBlob } from "@/utils/data";
@@ -327,6 +327,14 @@ const saveRecord = async (dateChangeConfirmed = false): Promise<void> => {
   const transactionDatetime = new Date(form.datetime);
   if (Number.isNaN(transactionDatetime.getTime())) {
     throw new Error("Datetime must be valid");
+  }
+
+  const targetMonth = getLocalMonth(transactionDatetime.toISOString());
+  if (
+    targetMonth !== getLocalMonth(originalTransaction.value.datetime)
+    && blockUnloadedMonth(targetMonth, `Moving transaction to unloaded month ${targetMonth} is not possible during offline mode. Load the month data when online.`)
+  ) {
+    return;
   }
 
   if ((dateChanged.value || accountChanged.value) && !dateChangeConfirmed) {

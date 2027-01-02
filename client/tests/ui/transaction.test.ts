@@ -4,6 +4,7 @@ import { defineComponent, h, type PropType } from "vue";
 import { getState, initializeState } from "@/state/state";
 import EditRecord from "@/gui/views/dashboard/record/EditRecord.vue";
 import type { Transaction } from "@/types/data/Transaction";
+import type { Manifest } from "@/types/storage/Manifest";
 
 const mocks = vi.hoisted(() => ({
   saveChunkData: vi.fn(),
@@ -14,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   updateStatistics: vi.fn(),
   createTransaction: vi.fn(),
   deleteTransaction: vi.fn(),
+  blockUnloadedMonth: vi.fn(),
 }));
 
 vi.mock("@/data-flow", () => ({
@@ -40,6 +42,7 @@ vi.mock("@/transaction", () => ({
   descriptionMaxLength: 500,
   createTransaction: mocks.createTransaction,
   deleteTransaction: mocks.deleteTransaction,
+  blockUnloadedMonth: mocks.blockUnloadedMonth,
 }));
 
 const metadata = {
@@ -224,6 +227,7 @@ describe("EditRecord change confirmation", () => {
     mocks.updateStatistics.mockResolvedValue(undefined);
     mocks.createTransaction.mockResolvedValue(undefined);
     mocks.deleteTransaction.mockResolvedValue(undefined);
+    mocks.blockUnloadedMonth.mockReturnValue(false);
   });
 
   it("asks for confirmation when the transaction date changes within the same month", async () => {
@@ -302,6 +306,34 @@ describe("EditRecord change confirmation", () => {
     expect(mocks.saveChunkData).not.toHaveBeenCalled();
     expect(mocks.createTransaction).not.toHaveBeenCalled();
     expect(mocks.deleteTransaction).not.toHaveBeenCalled();
+  });
+
+  it("blocks moving the transaction to an unloaded month", async () => {
+    mocks.blockUnloadedMonth.mockReturnValue(true);
+    const wrapper = mountEditRecord();
+
+    await changeDatetime(wrapper, "2026-09-01T12:30");
+    await clickButton(wrapper, "Save");
+
+    expect(mocks.blockUnloadedMonth).toHaveBeenCalledWith("2026-09", expect.any(String));
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+    expect(mocks.saveChunkData).not.toHaveBeenCalled();
+    expect(mocks.saveAttachment).not.toHaveBeenCalled();
+    expect(mocks.createTransaction).not.toHaveBeenCalled();
+    expect(mocks.deleteTransaction).not.toHaveBeenCalled();
+    expect(mocks.updateBalance).not.toHaveBeenCalled();
+    expect(mocks.updateStatistics).not.toHaveBeenCalled();
+  });
+
+  it("does not check for an unloaded month when the month is unchanged", async () => {
+    mocks.blockUnloadedMonth.mockReturnValue(true);
+    const wrapper = mountEditRecord();
+
+    await changeDatetime(wrapper, "2026-08-01T14:30");
+    await clickButton(wrapper, "Save");
+
+    expect(mocks.blockUnloadedMonth).not.toHaveBeenCalled();
+    expect(mocks.saveChunkData).toHaveBeenCalledOnce();
   });
 
   it("asks for confirmation when the account changes", async () => {
@@ -390,5 +422,57 @@ describe("EditRecord change confirmation", () => {
     await clickButton(wrapper, "OK");
 
     expect(mocks.createTransaction).toHaveBeenCalledWith(expect.objectContaining({ geoLocation }), false);
+  });
+});
+
+describe("unloaded month guard", () => {
+  const importTransaction = () => vi.importActual<typeof import("@/transaction")>("@/transaction");
+
+  const setStoredMonth = (version: number) => {
+    getState().manifest = {
+      chunks: { "2026-09": { objectKey: "chunk-key", version } },
+    } as unknown as Manifest;
+  };
+
+  beforeEach(() => {
+    initializeState();
+    vi.clearAllMocks();
+  });
+
+  it("blocks a stored month that is not loaded", async () => {
+    const { blockUnloadedMonth } = await importTransaction();
+    setStoredMonth(1);
+
+    expect(blockUnloadedMonth("2026-09", "Blocked")).toBe(true);
+  });
+
+  it("allows a loaded month", async () => {
+    const { blockUnloadedMonth } = await importTransaction();
+    setStoredMonth(1);
+    getState().chunks["2026-09"] = { metadata, transactions: [] };
+
+    expect(blockUnloadedMonth("2026-09", "Blocked")).toBe(false);
+  });
+
+  it("allows a month without stored data", async () => {
+    const { blockUnloadedMonth } = await importTransaction();
+    setStoredMonth(0);
+
+    expect(blockUnloadedMonth("2026-09", "Blocked")).toBe(false);
+    expect(blockUnloadedMonth("2026-10", "Blocked")).toBe(false);
+  });
+
+  it("does not create a transaction in an unloaded month", async () => {
+    const { createTransaction } = await importTransaction();
+    setStoredMonth(1);
+
+    await expect(createTransaction({
+      direction: "out",
+      amount: 1,
+      accountId: "account-1",
+      description: "Coffee",
+      datetime: "2026-09-01T12:30",
+    }, false)).rejects.toThrow();
+    expect(mocks.saveChunkData).not.toHaveBeenCalled();
   });
 });
