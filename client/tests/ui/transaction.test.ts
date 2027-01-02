@@ -163,7 +163,10 @@ const createGlobalStubs = () => ({
   },
 });
 
-const mountEditRecord = (transaction = createTransactionFixture()) => {
+const mountEditRecord = (
+  transaction = createTransactionFixture(),
+  errorHandler?: (error: unknown) => void,
+) => {
   getState().chunks["2026-08"] = {
     metadata,
     transactions: [transaction],
@@ -173,6 +176,7 @@ const mountEditRecord = (transaction = createTransactionFixture()) => {
     props: { transaction },
     global: {
       stubs: createGlobalStubs(),
+      config: errorHandler ? { errorHandler } : {},
     },
   });
 };
@@ -334,6 +338,33 @@ describe("EditRecord change confirmation", () => {
 
     expect(mocks.blockUnloadedMonth).not.toHaveBeenCalled();
     expect(mocks.saveChunkData).toHaveBeenCalledOnce();
+  });
+
+  it("creates the moved transaction before deleting the original", async () => {
+    const wrapper = mountEditRecord();
+
+    await changeDatetime(wrapper, "2026-09-01T12:30");
+    await clickButton(wrapper, "Save");
+    await clickButton(wrapper, "OK");
+
+    expect(mocks.createTransaction).toHaveBeenCalledOnce();
+    expect(mocks.deleteTransaction).toHaveBeenCalledOnce();
+    expect(mocks.createTransaction.mock.invocationCallOrder[0])
+      .toBeLessThan(mocks.deleteTransaction.mock.invocationCallOrder[0]);
+  });
+
+  it("keeps the original transaction when creating the moved one fails", async () => {
+    const error = new Error("Create failed");
+    const errorHandler = vi.fn();
+    mocks.createTransaction.mockRejectedValue(error);
+    const wrapper = mountEditRecord(createTransactionFixture(), errorHandler);
+
+    await changeDatetime(wrapper, "2026-09-01T12:30");
+    await clickButton(wrapper, "Save");
+    await clickButton(wrapper, "OK");
+
+    expect(mocks.deleteTransaction).not.toHaveBeenCalled();
+    expect(errorHandler).toHaveBeenCalledWith(error, expect.anything(), expect.anything());
   });
 
   it("asks for confirmation when the account changes", async () => {

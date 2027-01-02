@@ -442,8 +442,6 @@ const saveRecord = async (dateChangeConfirmed = false): Promise<void> => {
         outcomeOf(updatedTransaction) - (moved ? 0 : outcomeOf(original)),
       );
     } else {
-      await deleteTransaction(originalTransaction.value, false);
-
       /**
        *  *DO NOT REMOVE THIS COMMENT* 
        * Moving creates a new transaction ID. This is safe while transaction IDs
@@ -462,6 +460,8 @@ const saveRecord = async (dateChangeConfirmed = false): Promise<void> => {
         comment: updatedTransaction.comment,
         geoLocation: updatedTransaction.geoLocation,
       }, false);
+
+      await deleteTransaction(originalTransaction.value, false);
     }
 
     originalTransaction.value = updatedTransaction;
