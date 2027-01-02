@@ -78,6 +78,8 @@ const DatagridStub = defineComponent({
   name: "VirtualDatagrid",
   props: {
     selectedId: { type: String, default: null },
+    earlierNotice: { type: String, default: undefined },
+    laterNotice: { type: String, default: undefined },
     rows: {
       type: Array as PropType<{
         id: string;
@@ -278,6 +280,21 @@ describe("Spreadsheet UI", () => {
 
     expect(mocks.createPhotoTransaction).toHaveBeenCalledTimes(calls);
     expect(wrapper.findComponent(SpreadsheetActionBar).findComponent(Modal).exists()).toBe(false);
+  });
+
+  it("shows an offline message instead of onboarding when data cannot be loaded", async () => {
+    mocks.getManifest.mockReturnValue({ chunks: { "2027-01": { version: 1 } } });
+    getState().manifest = mocks.getManifest();
+    getState().isOnline = false;
+    mocks.loadMoreTransactionChunks.mockRejectedValue(new Error("offline"));
+
+    const wrapper = mountWithStubs();
+    await flushPromises();
+
+    const datagrid = wrapper.findComponent(DatagridStub);
+    expect(wrapper.findComponent(Onboarding).exists()).toBe(false);
+    expect(datagrid.props("earlierNotice")).toBe("Data cannot be loaded in offline");
+    expect(datagrid.props("laterNotice")).toBeUndefined();
   });
 
   it("creates nothing when taking a photo is cancelled", async () => {

@@ -10,8 +10,8 @@
       :selected-id="blinkId ?? selectedId"
       :loading-earlier="!isFiltering && isLoadingEarlier"
       :loading-later="!isFiltering && isLoadingLater"
-      :earlier-notice="!isFiltering && isUnavailableEarlier ? offlineNotice : undefined"
-      :later-notice="!isFiltering && isUnavailableLater ? offlineNotice : undefined"
+      :earlier-notice="earlierNotice"
+      :later-notice="laterNotice"
       @select="toggleSelection"
       @visible-change="onVisibleChange"
     >
@@ -300,8 +300,24 @@ const columns: VirtualDatagridColumn[] = [
 ];
 
 const rows = computed(() => transactions.value.filter(x => matchesConditions(x, filter.value.conditions)));
-const isEmpty = computed(() =>
-  !isLoading.value && !Object.values(state.chunks).some(chunk => chunk.transactions.some(x => !x.isDeleted))
+const hasRecords = computed(() =>
+  Object.values(state.chunks).some(chunk => chunk.transactions.some(x => !x.isDeleted))
+);
+const isUnavailable = computed(() => isUnavailableEarlier.value || isUnavailableLater.value);
+// Data that could not be loaded is not the same as having no data
+const isEmpty = computed(() => !isLoading.value && !isUnavailable.value && !hasRecords.value);
+
+const earlierNotice = computed(() => {
+  if (isFiltering.value) {
+    return undefined;
+  }
+  if (!hasRecords.value && isUnavailable.value) {
+    return "Data cannot be loaded in offline";
+  }
+  return isUnavailableEarlier.value ? offlineNotice : undefined;
+});
+const laterNotice = computed(() =>
+  !isFiltering.value && hasRecords.value && isUnavailableLater.value ? offlineNotice : undefined
 );
 
 const { blinkId, stopBlink, setVisibleRange, jumpToRow } = useRowJump(() => rows.value, id => datagrid.value?.scrollToRow(id));
